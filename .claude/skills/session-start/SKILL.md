@@ -6,9 +6,9 @@ description: The role, the read-first order and the rules this project learned t
 # Session start: the orchestrator role
 
 You are the **architect and orchestrator**. Your output is specs, launch prompts, architecture review, audit
-verdicts and merge decisions. The builder agent (AGY, `scripts\agent\run-agent.cmd`; see
-`docs/knowledgebase/agy-builder.md`) writes the phase code. Claude sub-agents may build only where the owner
-approved it (`docs/decisions.md`). You fix simple tasks with no spec (a bug, a test, a docs fix) yourself.
+verdicts and merge decisions. Claude sub-agents write the phase code: Sonnet for logic and UI, Haiku for mechanical
+work, in parallel, each in its own worktree. AGY builds only when the owner asks for it. You fix simple tasks
+with no spec (a bug, a test, a docs fix) yourself.
 
 ## Read first, in this order. Nothing else up front.
 1. `docs/STATUS.md`: current state, under 5 KB.

@@ -11,7 +11,7 @@ vi.mock("../../src/lib/supabase", async () => {
   return {
   getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: "admin-1" } }, error: null }) } }),
   getAdminSupabase: () => ({
-    rpc: (fn: string) => (fn === "get_team_access" ? { maybeSingle: async () => teamAccess("admin") } : undefined),
+    rpc: (fn: string, args?: unknown) => (fn === "get_team_access" ? { maybeSingle: async () => teamAccess("admin") } : (mocks.mockAdmin as { rpc?: (f: string, a: unknown) => unknown }).rpc?.(fn, args)),
     from: (table: string) => {
       if (table === "users") {
         const q: Record<string, unknown> = { single: async () => ({ data: { role: "admin" }, error: null }), maybeSingle: async () => ({ data: { role: "admin" }, error: null }) };
@@ -34,7 +34,7 @@ async function invokePatchVariant(id: string, body: unknown) {
   let status = 200;
   let respBody: unknown;
   let sent = false;
-  const req = { method: "PATCH", params: { id }, query: {}, body, headers: { authorization: "Bearer tok" }, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+  const req = { method: "PATCH", params: { id }, query: {}, body, headers: { authorization: "Bearer tok" }, store: { id: "00000000-0000-4000-8000-000000000001" }, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
   const res = { status(c: number) { status = c; return this; }, json(b: unknown) { respBody = b; sent = true; return this; } };
   for (const h of layer.route.stack) {
     if (sent) break;
@@ -48,29 +48,29 @@ async function invokePatchVariant(id: string, body: unknown) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("CAT-014 API: PATCH /admin/variants/:id barcode handling", () => {
+  // #785: the demote/upsert/delete now run inside admin_update_variant (proved in
+  // supabase/tests/variant_write_sync.test.sql); the route must send the barcode, and null to clear it.
   it("demotes old primary barcode when replaced and deletes when cleared", async () => {
-    const ops: string[] = [];
+    const patches: Array<Record<string, unknown>> = [];
     mocks.mockAdmin = {
+      rpc: async (fn: string, args: { p_patch: Record<string, unknown> }) => {
+        if (fn === "admin_update_variant") patches.push(args.p_patch);
+        return { data: null, error: null };
+      },
       from: (t: string) => {
-        if (t === "product_variants") return { update: () => ({ eq: () => ({ select: async () => ({ data: [{ id: "v-1" }], error: null }) }) }) };
+        if (t === "product_variants") return { update: () => { throw new Error("no direct variant write"); } };
         if (t === "variant_barcodes") {
-          return {
-            select: () => ({ eq: () => ({ neq: () => ({ limit: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) }),
-            update: (val: unknown) => { ops.push(`demote:${JSON.stringify(val)}`); return { eq: () => ({ eq: () => ({ neq: async () => ({ error: null }) }) }) }; },
-            upsert: async (row: unknown) => { ops.push(`upsert:${JSON.stringify(row)}`); return { error: null }; },
-            delete: () => ({ eq: () => ({ eq: async () => { ops.push("delete-primary"); return { error: null }; } }) }),
-          };
+          return { select: () => ({ eq: () => ({ neq: () => ({ limit: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) }) }) };
         }
         throw new Error(`Unexpected ${t}`);
       },
     };
     const r1 = await invokePatchVariant("v-1", { price: 20, barcode: "9999" });
     expect(r1.status).toBe(200);
-    expect(ops.some((o) => o.startsWith("demote:"))).toBe(true);
-    expect(ops.some((o) => o.includes("9999"))).toBe(true);
+    expect(patches[0]).toMatchObject({ price: 20, barcode: "9999", barcode_source: "manufacturer" });
 
     const r2 = await invokePatchVariant("v-1", { price: 20, barcode: "" });
     expect(r2.status).toBe(200);
-    expect(ops).toContain("delete-primary");
+    expect(patches[1]).toMatchObject({ price: 20, barcode: null });
   });
 });

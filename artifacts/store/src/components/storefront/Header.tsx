@@ -6,8 +6,7 @@ import MobileBottomNav from "./MobileBottomNav";
 import AnnouncementBar from "./AnnouncementBar";
 import { SearchBar } from "./HeaderSearchBar";
 import { LocaleSwitcher } from "./LocaleSwitcher";
-import { createClient } from "@/lib/supabase/client";
-import { setSentryUser } from "@/lib/sentry";
+import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { useI18n } from "@/lib/i18n/context";
 import { useSettings } from "@/lib/settings/context";
 import { cn } from "@/lib/utils";
@@ -41,33 +40,16 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
   const openMenu = () => { setMenuMounted(true); setMobileOpen(true); };
   const openCart = () => { setCartMounted(true); setCartOpen(true); };
   const openLogin = () => { setLoginMounted(true); setLoginOpen(true); };
-  const [user, setUser] = useState<any>(null);
+  const { user, signOut } = useStorefrontAuth();
   const { t } = useI18n();
   const { settings, getStoreName } = useSettings();
   const headerPages = useHeaderPages(locale);
   const links = useHeaderLinks(locale, headerPages);
-  const supabase = createClient();
   const sentinelRef = useRef<HTMLDivElement>(null);
   const scrolled = useScrolledPast(sentinelRef);
 
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }: any) => {
-      const nextUser = data.user ?? null;
-      setUser(nextUser);
-      setSentryUser(nextUser?.id ?? null);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => {
-      const nextUser = session?.user ?? null;
-      setUser(nextUser);
-      setSentryUser(nextUser?.id ?? null);
-    });
-    return () => subscription.unsubscribe();
-  }, []);
-
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    setSentryUser(null);
-    setUser(null);
+    await signOut();
   };
 
   const storeName = getStoreName(locale);
@@ -117,11 +99,13 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
 
           <HeaderNav links={links} locale={locale} />
 
-          <div className="hidden min-w-0 flex-1 md:block lg:w-64 lg:flex-none lg:transition-[width] lg:duration-300 lg:ease-d lg:focus-within:w-80">
+          <div className="hidden min-w-0 flex-1 md:block lg:w-72 lg:flex-none lg:transition-[width] lg:duration-300 lg:ease-d lg:focus-within:w-[22rem]">
             <SearchBar locale={locale} onClose={() => {}} inline />
           </div>
 
           <div className="-mr-2 flex shrink-0 items-center gap-0.5">
+            <LocaleSwitcher currentLocale={locale} className="mr-1 hidden lg:block" />
+
             <button
               type="button"
               onClick={() => setSearchOpen((v) => !v)}
@@ -140,7 +124,6 @@ export default function StorefrontHeader({ locale }: { locale: string }) {
 
             <AccountMenu locale={locale} user={user} onSignIn={openLogin} onSignOut={handleSignOut} />
             <CartIconButton onClick={openCart} />
-            <LocaleSwitcher currentLocale={locale} className="ml-1 hidden lg:flex" />
           </div>
         </div>
 

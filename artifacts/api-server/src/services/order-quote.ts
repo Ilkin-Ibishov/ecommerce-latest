@@ -2,6 +2,8 @@ import { calculateDiscount } from "../lib/coupon-calc";
 import { quoteDelivery, goodsTotal, orderTotal } from "@workspace/order-pricing";
 import type { storeDb } from "../lib/store-db";
 import { chooseDelivery, loadDeliveryMethods } from "./delivery-methods";
+import { variantTitle as variantTitleFor } from "../lib/variant-title";
+import { productSaleRefusal, type SaleChannel } from "./product-sale-status";
 
 export type OrderDb = ReturnType<typeof storeDb>;
 
@@ -19,6 +21,17 @@ export interface OrderQuoteInput {
   /** S10: the city and method chosen; required once the store has delivery methods (pickup needs no city, #508). */
   city?: string | null;
   deliveryMethodId?: string | null;
+  /**
+   * #772 (§2): "online" (default) sells only active products; "manual" (phone orders) also sells hidden ones, as at
+   * the till, and refuses only archived ones. The database checks the same (ST215 archived, ST216 hidden online).
+   */
+  channel?: SaleChannel;
+  /**
+   * #913: the packaging of a gift order, one unit of a variant of the shop's packaging product
+   * (services/recipient-wrap.ts). It may be hidden from the shop window and cost 0; otherwise it is an ordinary line
+   * (coupon, delivery threshold, returns). A refusal on it answers 409 wrap_unavailable, so the checkout reloads it.
+   */
+  wrapItem?: OrderItemInput | null;
 }
 
 export type QuotedOrderItem = {
@@ -53,21 +66,25 @@ export type OrderQuoteResult =
  * that the total the shopper saw still matches. Reads only; placing the order stays in lib/place-order.ts.
  */
 export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<OrderQuoteResult> {
-  const { items } = input;
-  const productIds = items.map((i) => i.product_id);
+  const lines = [
+    ...input.items.map((item) => ({ item, wrap: false })),
+    ...(input.wrapItem ? [{ item: input.wrapItem, wrap: true }] : []),
+  ];
+  const productIds = lines.map((l) => l.item.product_id);
 
-  const { data: products } = await db
+  const { data: products, error: prodErr } = await db
     .from("products")
-    .select("id, price, stock, kind, status, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default)")
+    .select("id, price, stock, kind, status, product_translations(lang_code, title), product_variants(id, price, on_hand, sku, is_default, track_stock, archived_at, variant_option_values(product_option_values(value, product_option_types(name, sort_order))))")
     .in("id", productIds);
 
-  if (!products) return { ok: false, status: 500, body: { error: "Failed to fetch products" } };
+  if (prodErr || !products) return { ok: false, status: 500, body: { error: "Failed to fetch products" } };
 
   const productMap = new Map(products.map((p) => [p.id, p]));
   const allVariantIds = products.flatMap((p: any) => ((p.product_variants ?? []) as any[]).map((v) => v.id)).filter(Boolean);
-  const { data: availRows } = allVariantIds.length > 0
+  const { data: availRows, error: availErr } = allVariantIds.length > 0
     ? await (db as any).from("product_variant_availability").select("variant_id, available_quantity").in("variant_id", allVariantIds)
-    : { data: [] };
+    : { data: [], error: null };
+  if (availErr) return { ok: false, status: 500, body: { error: "Failed to check stock availability" } };
   const availMap = new Map<string, number | null>();
   for (const r of availRows ?? []) {
     availMap.set(r.variant_id, r.available_quantity === null ? null : Number(r.available_quantity));
@@ -77,31 +94,51 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
   // Gift box lines (S13): coupons skip them; the minimum order still counts them.
   let boxSubtotal = 0;
   const orderItems: QuotedOrderItem[] = [];
+  const requestedByVariant = new Map<string, number>();
 
-  for (const item of items) {
+  for (const { item, wrap } of lines) {
     const product = productMap.get(item.product_id);
     if (!product) return { ok: false, status: 400, body: { error: `Product not found: ${item.product_id}` } };
-    // #658: only active products are sold online; the database refuses the rest too (ST215 / ST216).
-    if (((product as { status?: string }).status ?? "active") !== "active") {
-      return { ok: false, status: 409, body: { error: "product_not_for_sale", product_id: item.product_id } };
-    }
+    // The packaging is sold online while hidden, like a phone order sells a hidden product; never archived.
+    const refusal = productSaleRefusal((product as { status?: string }).status, wrap ? "manual" : input.channel ?? "online");
+    if (refusal) return { ok: false, status: 409, body: wrap ? { error: "wrap_unavailable" } : { error: refusal, product_id: item.product_id } };
 
     const variants = ((product as any).product_variants ?? []) as any[];
+    const activeVariants = variants.filter((v: any) => !v.archived_at);
     const variant = item.variant_id
       ? variants.find((v: any) => v.id === item.variant_id)
-      : (variants.find((v: any) => v.is_default) ?? variants[0]);
+      : (activeVariants.find((v: any) => v.is_default) ?? activeVariants[0]);
 
+    if (item.variant_id && !variant) {
+      return { ok: false, status: 400, body: { error: "Variant not found", product_id: item.product_id, variant_id: item.variant_id } };
+    }
+    if (variant?.archived_at) {
+      return { ok: false, status: 409, body: { error: "variant_archived", product_id: item.product_id, variant_id: variant.id } };
+    }
+    // H4: do not fall back to products.price/stock when every variant is archived.
+    if (!variant && variants.length > 0 && activeVariants.length === 0) {
+      return { ok: false, status: 409, body: { error: "variant_archived", product_id: item.product_id } };
+    }
+
+    // H3: untracked variants are always unlimited; sum cumulative requested qty per variant.
     const availableStock = variant
-      ? (availMap.has(variant.id) ? availMap.get(variant.id)! : Number(variant.on_hand))
+      ? (variant.track_stock === false
+          ? null
+          : (availMap.has(variant.id) ? availMap.get(variant.id)! : 0))
       : (product.stock ?? 0);
-    if (availableStock !== null && availableStock < item.quantity) {
+    const cumulativeQty = variant ? (requestedByVariant.get(variant.id) ?? 0) + item.quantity : item.quantity;
+    if (variant) requestedByVariant.set(variant.id, cumulativeQty);
+    if (availableStock !== null && availableStock < cumulativeQty) {
+      if (wrap) return { ok: false, status: 409, body: { error: "wrap_unavailable" } };
       return { ok: false, status: 400, body: { error: `Insufficient stock`, product_id: item.product_id } };
     }
 
     const title = product.product_translations.find((t) => t.lang_code === "az")?.title
       ?? product.product_translations[0]?.title ?? "Product";
+    // M8: deterministic tie-break by option type name; C2: store option label only to avoid double titles.
+    const variantTitle = variantTitleFor(variant?.variant_option_values, title);
     const itemPrice = variant ? Number(variant.price) : Number(product.price);
-    if (!Number.isFinite(itemPrice) || itemPrice <= 0) {
+    if (!Number.isFinite(itemPrice) || itemPrice < 0 || (itemPrice === 0 && !wrap)) {
       return { ok: false, status: 400, body: { error: "Product is unavailable for purchase", product_id: item.product_id } };
     }
     const lineTotal = itemPrice * item.quantity;
@@ -113,7 +150,7 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
       quantity: item.quantity,
       product_price_snapshot: itemPrice,
       product_title_snapshot: title,
-      variant_title_snapshot: title,
+      variant_title_snapshot: variantTitle,
       sku_snapshot: variant?.sku ?? null,
       line_total: lineTotal,
     });
@@ -188,15 +225,19 @@ export async function quoteOrder(db: OrderDb, input: OrderQuoteInput): Promise<O
 
   if (isTotalMismatch || isDeliveryFeeMismatch) {
     const prices: Record<string, number> = {};
+    const variant_prices: Record<string, number> = {};
     for (const p of products) {
-      const variants = ((p as any).product_variants ?? []) as any[];
+      const variants = (((p as any).product_variants ?? []) as any[]).filter((v: any) => !v.archived_at);
       const defaultVariant = variants.find((v: any) => v.is_default) ?? variants[0];
       prices[p.id] = defaultVariant ? Number(defaultVariant.price) : Number(p.price);
+      for (const v of variants) {
+        if (v.id) variant_prices[v.id] = Number(v.price);
+      }
     }
     return {
       ok: false,
       status: 409,
-      body: { error: "total_changed", subtotal, discount: discountAmount, delivery_fee: deliveryFee, total: totalAzn, prices },
+      body: { error: "total_changed", subtotal, discount: discountAmount, delivery_fee: deliveryFee, total: totalAzn, prices, variant_prices },
     };
   }
 

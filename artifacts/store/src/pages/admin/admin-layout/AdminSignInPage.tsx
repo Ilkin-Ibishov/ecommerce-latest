@@ -1,5 +1,7 @@
 import { useI18n } from "@/lib/i18n/context";
+import { LocaleSwitcher } from "@/components/admin/LocaleSwitcher";
 import { SatioWordmark } from "@/components/design/SatioWordmark";
+import { platformSupportWhatsapp } from "@/lib/host-store";
 import { BrandMark } from "./BrandMark";
 import { useAdminSignIn } from "./useAdminSignIn";
 import { LoginView, NewPasswordView, PhoneView, WaitView } from "./AdminSignInViews";
@@ -9,17 +11,21 @@ import { LoginView, NewPasswordView, PhoneView, WaitView } from "./AdminSignInVi
  * The Satio teal is set only inside `.admin-signin-theme`, so the store badge keeps the shop's own accent.
  */
 export function AdminSignInPage({
-  bootstrapAvailable, onLoginSuccess, storeName, logoUrl, expired = false,
+  bootstrapAvailable, onLoginSuccess, storeName, logoUrl, expired = false, adminLocale, onChangeLocale,
 }: {
   bootstrapAvailable: boolean;
   onLoginSuccess: () => void;
   storeName?: string;
   logoUrl?: string | null;
   expired?: boolean;
+  adminLocale?: string;
+  onChangeLocale?: (locale: string) => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const s = useAdminSignIn(onLoginSuccess);
   const wordmark = t("Admin.Login.brandWordmark");
+  // #757: empty hides the help line rather than showing a made-up number.
+  const supportPhone = platformSupportWhatsapp();
   return (
     <div className="admin-theme grid min-h-dvh bg-background text-foreground lg:grid-cols-[560px_minmax(0,1fr)]">
       <aside className="admin-signin-aside hidden min-h-dvh flex-col justify-between px-14 py-12 lg:flex">
@@ -28,11 +34,24 @@ export function AdminSignInPage({
           <h2 className="text-4xl font-semibold leading-[1.15] tracking-[-0.02em]">{t("Admin.Login.asideTitle")}</h2>
           <p className="admin-signin-aside-sub text-base leading-relaxed">{t("Admin.Login.asideSubtitle")}</p>
         </div>
-        <span className="admin-signin-aside-help text-[13px]">{t("Admin.Login.asideHelp")}</span>
+        {supportPhone ? (
+          <span className="admin-signin-aside-help text-[13px]">{t("Admin.Login.asideHelp").replace("{phone}", supportPhone)}</span>
+        ) : <span />}
       </aside>
       <main className="flex justify-center px-6 pb-8 pt-14 lg:items-center lg:px-10 lg:py-16">
         <div className="d-rise flex w-full max-w-[400px] flex-col gap-5">
-          <SatioWordmark label={wordmark} className="admin-signin-theme text-[28px] text-brand lg:hidden" />
+          <div className="flex items-center justify-between gap-3">
+            <SatioWordmark label={wordmark} className="admin-signin-theme text-[28px] text-brand lg:hidden" />
+            {onChangeLocale && (
+              <div className="ml-auto">
+                <LocaleSwitcher
+                  current={adminLocale ?? locale}
+                  onChange={onChangeLocale}
+                  locales={["az", "ru"]}
+                />
+              </div>
+            )}
+          </div>
           {expired && s.view === "login" && (
             <div role="status" className="admin-signin-expired rounded-xl px-3.5 py-3 text-sm leading-snug">
               {t("Admin.Login.sessionExpired")}

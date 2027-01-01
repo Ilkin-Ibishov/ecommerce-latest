@@ -1,6 +1,8 @@
 import type { DashboardKpis, RecentOrder, SignalsSummary } from "@/components/admin/dashboard/dashboard-summary";
 import { AGED_HOLD_HOURS_DEFAULT, agedOrderHoldsHref } from "@/lib/queries/order-aged-holds";
 import type { LowStockSignalVariant } from "./types";
+import { pluralKey } from "@/lib/i18n/plural";
+import { extractLowStockProductIds } from "@/lib/inventory/low-stock-ids";
 import { orderLabel } from "@workspace/common";
 
 export type QueueTone = "urgent" | "warn" | "calm";
@@ -19,9 +21,12 @@ export interface QueueItem {
 
 const MAX_ORDER_ROWS = 3;
 
-/** Products low on stock: the signals summary when loaded, else the length of the loaded list. */
-export function lowStockCount(signals: SignalsSummary | null, lowStockSignals: LowStockSignalVariant[]): number {
-  return signals?.low_stock_count ?? lowStockSignals.length;
+/**
+ * Distinct products shown by `/admin/inventory?filter=low_stock` (excludes `status === "out"`, aligned with
+ * `useInventoryData` / CAT-023). Never falls back to `signals.low_stock_count` (which counts variant rows).
+ */
+export function lowStockOnlyCount(lowStockSignals: LowStockSignalVariant[]): number {
+  return extractLowStockProductIds(lowStockSignals).size;
 }
 
 /**
@@ -36,6 +41,7 @@ export function buildQueue(
   signals: SignalsSummary | null,
   lowStockSignals: LowStockSignalVariant[],
   agedOrderHoldsCount = 0,
+  locale?: string,
 ): QueueItem[] {
   const items: QueueItem[] = [];
   const pending = recentOrders.filter((o) => o.status === "pending");
@@ -68,20 +74,27 @@ export function buildQueue(
     items.push({
       id: "aged-order-holds",
       tone: "warn",
-      title: t("Admin.Shell.todayAgedHolds").replace("{count}", String(agedOrderHoldsCount)).replace("{hours}", AGED_HOLD_HOURS_DEFAULT),
+      title: t(pluralKey(locale, agedOrderHoldsCount, {
+        one: "Admin.Shell.todayAgedHoldsOne",
+        few: "Admin.Shell.todayAgedHoldsFew",
+        many: "Admin.Shell.todayAgedHolds",
+      })).replace("{count}", String(agedOrderHoldsCount)).replace("{hours}", AGED_HOLD_HOURS_DEFAULT),
       meta: t("Admin.Shell.todayAgedHoldsMeta"),
       href: agedOrderHoldsHref(),
       actionKey: "Admin.Shell.todaySeeList",
     });
   }
-  const low = lowStockCount(signals, lowStockSignals);
-  if (low > 0) {
-    const out = signals?.out_of_stock_count ?? lowStockSignals.filter((s) => s.status === "out" || s.available_quantity <= 0).length;
+  const low = lowStockOnlyCount(lowStockSignals);
+  const out = signals?.out_of_stock_count ?? lowStockSignals.filter((s) => s.status === "out" || s.available_quantity <= 0).length;
+  if (low > 0 || out > 0) {
     items.push({
       id: "low-stock",
       tone: "warn",
-      title: t("Admin.Shell.todayLowStock").replace("{count}", String(low)),
-      meta: out > 0 ? t("Admin.Shell.todayLowStockMeta").replace("{count}", String(out)) : t("Admin.Shell.todayLowStockMetaNone"),
+      // Only sold-out variants left: say so, instead of "0 running low".
+      title: low > 0
+        ? t("Admin.Shell.todayLowStock").replace("{count}", String(low))
+        : t("Admin.Shell.todayOutOfStockOnly").replace("{count}", String(out)),
+      meta: low > 0 && out > 0 ? t("Admin.Shell.todayLowStockMeta").replace("{count}", String(out)) : t("Admin.Shell.todayLowStockMetaNone"),
       href: "/admin/inventory?filter=low_stock",
       actionKey: "Admin.Shell.todaySeeList",
     });

@@ -17,8 +17,10 @@ You own the rules, not the code. `docs/business-rules.md` is the bible: an index
 5. A rule the slice needs that is P or O in the bible is an owner question: batch it for the PM before G1.
 
 ## An issue outside a slice
-If it adds or changes behaviour, write `## Acceptance criteria` (Given / When / Then) into the issue before any
-code, from the rules it touches. A missing rule is an owner question, as in G0.
+If it adds or changes behaviour (tier M or L, skill `dev-cycle`), write `## Acceptance criteria` (Given / When / Then)
+into the issue before any code, from the rules it touches. Start from the journeys and walk every row of
+`.claude/skills/dev-cycle/cases.md`: a criterion, or one line on why it does not apply. A missing rule is an owner
+question, as in G0.
 
 ## A gap arrives (`G-<slice>-<n>` in the builder's notes)
 1. Grep the bible and `docs/decisions.md` for the topic. If the answer is there, point to the line and close the gap.

@@ -13,10 +13,40 @@ interface MovementRecord {
   reason: string;
   reference_type: string | null;
   reference_id: string | null;
+  reference_label?: string | null;
   unit_cost: number | null;
   note: string | null;
   created_at: string;
   users: { id: string; full_name: string | null; role: string } | null;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function formatMovementNote(note: string | null, t: (key: string) => string): string | null {
+  if (!note) return null;
+  if (note === "Received from courier") return t("Admin.Variants.noteReceivedFromCourier");
+  if (note === "Initial variant opening balance") return t("Admin.Variants.noteOpeningBalance");
+  const ret = /^return:(.+)$/.exec(note.trim());
+  if (ret) return t("Admin.Variants.noteReturnNumber").replace("{num}", ret[1]);
+  return note;
+}
+
+export function formatMovementRef(m: Pick<MovementRecord, "reference_type" | "reference_id" | "reference_label">, t: (key: string) => string): string | null {
+  const { reference_type: type, reference_id: id, reference_label: label } = m;
+  if (label) {
+    if (type === "goods_receipt_line" || type === "goods_receipt") return t("Admin.Variants.refReceipt").replace("{id}", label);
+    if (type === "order") return t("Admin.Variants.refOrder").replace("{id}", label);
+    if (type === "stocktake") return t("Admin.Variants.refStocktake").replace("{id}", label);
+    if (type === "counter_sale") return t("Admin.Variants.refCounterSale").replace("{id}", label);
+    return t("Admin.Variants.ref").replace("{id}", label);
+  }
+  if (!id) return null;
+  if (type === "order") {
+    return t("Admin.Variants.refOrder").replace("{id}", `#${id.slice(0, 8).toUpperCase()}`);
+  }
+  // Never show raw internal UUIDs when no human-readable document number is available.
+  if (UUID_RE.test(id)) return null;
+  return t("Admin.Variants.ref").replace("{id}", id);
 }
 
 const REASON_KEYS: Record<string, string> = {
@@ -102,6 +132,8 @@ export function VariantMovementHistoryModal({
                 const formattedDate = formatDateTime(m.created_at);
                 const reasonLabel = REASON_KEYS[m.reason] ? t(REASON_KEYS[m.reason]) : m.reason;
                 const actorName = m.users?.full_name || m.users?.role || t("Admin.Variants.system");
+                const noteText = formatMovementNote(m.note, t);
+                const refText = formatMovementRef(m, t);
 
                 return (
                   <div key={m.id} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border bg-background/50 hover:bg-muted/30 transition text-sm">
@@ -118,8 +150,8 @@ export function VariantMovementHistoryModal({
                         </div>
                         <div className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1">
                           <span className="whitespace-nowrap">{formattedDate}</span>
-                          {m.note && <span className="break-words">• {m.note}</span>}
-                          {m.reference_id && <span className="break-all">• {t("Admin.Variants.ref").replace("{id}", m.reference_id)}</span>}
+                          {noteText && <span className="break-words">• {noteText}</span>}
+                          {refText && <span className="break-words">• {refText}</span>}
                         </div>
                       </div>
                     </div>

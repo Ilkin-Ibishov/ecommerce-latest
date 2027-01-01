@@ -2,8 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { ArrowRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 import { cn, getTranslatedField } from "@/lib/utils";
+import { getProxyLogoUrl } from "@/lib/image-proxy";
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
+import { PriceText } from "@/components/storefront/product-card/PriceText";
 
 function useCountdown(targetHour = 0) {
   const getSecondsLeft = useCallback(() => {
@@ -42,6 +45,8 @@ export interface DealProduct {
   slug: string;
   price: number;
   original_price?: number | null;
+  /** Lowest variant price when the variants' prices differ (#785 US-4). */
+  fromPrice?: number | null;
   product_translations?: Array<Record<string, unknown>> | null;
   product_images?: Array<{ url: string }> | null;
 }
@@ -56,7 +61,7 @@ export function DealOfDayCard({ deal, locale }: { deal: DealProduct; locale: str
   const countdown = useCountdown(0);
   const title = getTranslatedField(deal.product_translations, locale, "title", "Product");
   const image = deal.product_images?.[0]?.url;
-  const onSale = deal.original_price != null && deal.original_price > deal.price;
+  const onSale = deal.fromPrice == null && deal.original_price != null && deal.original_price > deal.price;
 
   return (
     <section aria-labelledby="home-deal">
@@ -71,15 +76,15 @@ export function DealOfDayCard({ deal, locale }: { deal: DealProduct; locale: str
           </h2>
           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 tabular-nums">
             <p className={cn("text-2xl font-semibold md:text-[28px]", onSale ? "text-destructive" : "text-foreground")}>
-              {Number(deal.price).toFixed(2)} AZN
+              <PriceText price={deal.price} fromPrice={deal.fromPrice} />
             </p>
             {onSale && (
-              <p className="text-base text-subtle line-through">{Number(deal.original_price).toFixed(2)} AZN</p>
+              <p className="text-base text-subtle line-through">{formatAzn(deal.original_price)}</p>
             )}
           </div>
           {INSTALLMENTS_ENABLED && (
             <p className="text-sm text-muted-foreground">
-              {t("ProductCard.installment").replace("{amount}", (deal.price / INSTALLMENT_MONTHS).toFixed(2)).replace("{months}", String(INSTALLMENT_MONTHS))}
+              {t("ProductCard.installment").replace("{amount}", formatAmount(deal.price / INSTALLMENT_MONTHS)).replace("{months}", String(INSTALLMENT_MONTHS))}
             </p>
           )}
           <div className="flex flex-col gap-2">
@@ -100,8 +105,13 @@ export function DealOfDayCard({ deal, locale }: { deal: DealProduct; locale: str
         {image && (
           <div className="relative min-h-[240px] overflow-hidden bg-secondary md:min-h-[360px]">
             <img
-              src={image}
+              src={getProxyLogoUrl(image, 800)}
               alt=""
+              loading="lazy"
+              decoding="async"
+              onError={(e) => {
+                if (e.currentTarget.getAttribute("src") !== image) e.currentTarget.setAttribute("src", image);
+              }}
               className="absolute inset-0 h-full w-full object-cover transition-transform duration-[400ms] ease-d motion-safe:group-hover:scale-[1.03]"
             />
           </div>

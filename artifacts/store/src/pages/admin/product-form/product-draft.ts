@@ -1,4 +1,5 @@
 import { defaultTranslations, type ImageItem, type SpecRow } from "./constants";
+import { createMatrixOption, type MatrixOptionDraft, type MatrixRowDraft } from "./variant-matrix";
 
 export interface ProductTranslationRow {
   lang_code: string;
@@ -25,6 +26,9 @@ export interface ProductDraft {
   images: ImageItem[];
   categoryIds: string[];
   specs: SpecRow[];
+  matrixEnabled?: boolean;
+  matrixOptions?: MatrixOptionDraft[];
+  matrixRows?: MatrixRowDraft[];
 }
 
 export function emptyProductDraft(): ProductDraft {
@@ -45,6 +49,9 @@ export function emptyProductDraft(): ProductDraft {
     images: [],
     categoryIds: [],
     specs: [],
+    matrixEnabled: false,
+    matrixOptions: [createMatrixOption()],
+    matrixRows: [],
   };
 }
 
@@ -70,7 +77,9 @@ export function hasDraftContent(draft: ProductDraft): boolean {
     draft.isDeal ||
     draft.images.length > 0 ||
     draft.categoryIds.length > 0 ||
-    draft.specs.length > 0
+    draft.specs.length > 0 ||
+    draft.matrixEnabled ||
+    (draft.matrixRows?.length ?? 0) > 0
   ) {
     return true;
   }
@@ -79,11 +88,35 @@ export function hasDraftContent(draft: ProductDraft): boolean {
 
 function getStorage(storage?: Storage): Storage | null {
   if (storage) return storage;
-  try {
-    return typeof window !== "undefined" ? window.localStorage : null;
-  } catch {
-    return null;
-  }
+  try { return typeof window !== "undefined" ? window.localStorage : null; } catch { return null; }
+}
+
+function parseMatrixOptions(raw: unknown): MatrixOptionDraft[] {
+  if (!Array.isArray(raw) || raw.length === 0) return [createMatrixOption()];
+  return raw
+    .filter((o): o is Record<string, unknown> => typeof o === "object" && o !== null)
+    .map((o) => ({
+      id: typeof o.id === "string" && o.id ? o.id : createMatrixOption().id,
+      name: typeof o.name === "string" ? o.name : "",
+      rawValues: typeof o.rawValues === "string" ? o.rawValues : "",
+    }));
+}
+
+function parseMatrixRows(raw: unknown): MatrixRowDraft[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((r): r is Record<string, unknown> => typeof r === "object" && r !== null && typeof r.key === "string")
+    .map((r) => ({
+      key: r.key as string,
+      optionValues: Array.isArray(r.optionValues) ? r.optionValues.map(String) : [],
+      sku: typeof r.sku === "string" ? r.sku : "",
+      barcode: typeof r.barcode === "string" ? r.barcode : "",
+      price: typeof r.price === "string" ? r.price : "",
+      cost: typeof r.cost === "string" ? r.cost : "",
+      costIsFree: Boolean(r.costIsFree),
+      stock: typeof r.stock === "string" ? r.stock : "0",
+      trackStock: r.trackStock !== false,
+    }));
 }
 
 export function readProductDraft(storeId: string, userId: string, storage?: Storage): ProductDraft | null {
@@ -114,6 +147,13 @@ export function readProductDraft(storeId: string, userId: string, storage?: Stor
       images: Array.isArray(parsed.images) ? parsed.images : base.images,
       categoryIds: Array.isArray(parsed.categoryIds) ? parsed.categoryIds : base.categoryIds,
       specs: Array.isArray(parsed.specs) ? parsed.specs : base.specs,
+      ...(parsed.matrixEnabled || (Array.isArray(parsed.matrixRows) && parsed.matrixRows.length > 0)
+        ? {
+            matrixEnabled: Boolean(parsed.matrixEnabled),
+            matrixOptions: parseMatrixOptions(parsed.matrixOptions),
+            matrixRows: parseMatrixRows(parsed.matrixRows),
+          }
+        : {}),
     };
     return hasDraftContent(draft) ? draft : null;
   } catch {
@@ -126,10 +166,7 @@ export function writeProductDraft(storeId: string, userId: string, draft: Produc
   if (!s || !storeId || !userId) return;
   try {
     const key = draftStorageKey(storeId, userId);
-    if (!hasDraftContent(draft)) {
-      s.removeItem(key);
-      return;
-    }
+    if (!hasDraftContent(draft)) { s.removeItem(key); return; }
     s.setItem(key, JSON.stringify(draft));
   } catch {
     // Storage quota full or unavailable — ignore silently.
@@ -139,9 +176,5 @@ export function writeProductDraft(storeId: string, userId: string, draft: Produc
 export function clearProductDraft(storeId: string, userId: string, storage?: Storage): void {
   const s = getStorage(storage);
   if (!s || !storeId || !userId) return;
-  try {
-    s.removeItem(draftStorageKey(storeId, userId));
-  } catch {
-    // Storage unavailable — ignore silently.
-  }
+  try { s.removeItem(draftStorageKey(storeId, userId)); } catch { /* ignore */ }
 }

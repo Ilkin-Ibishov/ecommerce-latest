@@ -2,30 +2,25 @@ import { useEffect, useState, useRef, useCallback } from "react";
 import { Link } from "wouter";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { withFromPrice } from "@/lib/queries/storefront-reads";
+import { PriceText } from "@/components/storefront/product-card/PriceText";
 import { useI18n } from "@/lib/i18n/context";
 import { getProxyUrl } from "@/lib/image-proxy";
 import { getTranslatedField } from "@/lib/utils";
+import { readStored, writeStored } from "@/lib/safe-storage";
 
 const STORAGE_KEY = "ilk_recently_viewed";
 const MAX_ITEMS = 8;
 
-export function trackView(productId: string) {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    const ids: string[] = raw ? JSON.parse(raw) : [];
-    const filtered = ids.filter((id) => id !== productId);
-    const updated = [productId, ...filtered].slice(0, MAX_ITEMS);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-  } catch {}
-}
+const isStringList = (v: unknown): v is string[] => Array.isArray(v) && v.every((id) => typeof id === "string");
 
 export function getRecentlyViewedIds(): string[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch {
-    return [];
-  }
+  return readStored(STORAGE_KEY, isStringList) ?? [];
+}
+
+export function trackView(productId: string) {
+  const filtered = getRecentlyViewedIds().filter((id) => id !== productId);
+  writeStored(STORAGE_KEY, [productId, ...filtered].slice(0, MAX_ITEMS));
 }
 
 export default function RecentlyViewed({ locale, excludeId }: { locale: string; excludeId?: string }) {
@@ -48,7 +43,7 @@ export default function RecentlyViewed({ locale, excludeId }: { locale: string; 
       .then(({ data }: any) => {
         if (!data) return;
         const ordered = ids.map((id) => data.find((p: any) => p.id === id)).filter(Boolean);
-        setProducts(ordered);
+        return withFromPrice(supabase, ordered).then(setProducts);
       });
   }, [excludeId]);
 
@@ -145,7 +140,7 @@ export default function RecentlyViewed({ locale, excludeId }: { locale: string; 
                     {getTitle(p)}
                   </p>
                   <p className="tabular text-[15px] font-semibold text-foreground">
-                    {Number(p.price).toFixed(2)} AZN
+                    <PriceText price={p.price} fromPrice={p.fromPrice} />
                   </p>
                 </div>
               </Link>

@@ -5,14 +5,12 @@
  * control-plane-schema): the control plane shares the store's Supabase project
  * but never its `public` tables. This is the ONLY client that `routes/platform/*` may use.
  *
- * The existing `getSupabase()`/`getAdminSupabase()` (store database) are
+ * The existing `getSupabase()`/`getAdminSupabase(scope)` (store database) are
  * unchanged and are never used by platform routes.
  */
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { ControlPlaneDatabase } from "@workspace/supabase-types";
-import { resolveControlPlaneEnv } from "./env";
-
-const { url, serviceKey } = resolveControlPlaneEnv(process.env);
+import { config } from "./config";
 
 /** The Postgres schema that holds the control-plane tables. */
 export const CONTROL_PLANE_SCHEMA = "control_plane" as const;
@@ -23,6 +21,7 @@ export const CONTROL_PLANE_SCHEMA = "control_plane" as const;
  * Auth: no autoRefresh, no persistSession (mirrors the store client pattern).
  */
 export function getControlPlaneSupabase(): SupabaseClient<ControlPlaneDatabase, typeof CONTROL_PLANE_SCHEMA> {
+  const { url, serviceKey } = config.controlPlane;
   return createClient<ControlPlaneDatabase, typeof CONTROL_PLANE_SCHEMA>(url, serviceKey, {
     auth: { autoRefreshToken: false, persistSession: false },
     db: { schema: CONTROL_PLANE_SCHEMA },

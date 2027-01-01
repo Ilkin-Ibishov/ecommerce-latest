@@ -3,6 +3,7 @@ import { apiUrl } from "@/lib/api";
 import { getStoreId } from "@/lib/store-context";
 import { addSentryBreadcrumb } from "@/lib/sentry";
 import { captureEvent } from "@/lib/posthog";
+import { RATE_LIMIT_RETRY_MAX_MS, rateLimitText, retryAfterMs, sleep } from "@/lib/rate-limit";
 
 /**
  * The one HTTP client for the API server. Every request gets the `x-store-id` header; `auth` picks
@@ -54,6 +55,10 @@ function handleUnauthorizedSession(): void {
     });
 }
 
+function urlOf(input: RequestInfo | URL): string {
+  return typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
+}
+
 export async function apiRequest(input: RequestInfo | URL, init: ApiInit = {}): Promise<Response> {
   const { auth = "none", ...rest } = init;
   const headers = new Headers(rest.headers);
@@ -75,11 +80,23 @@ export async function apiRequest(input: RequestInfo | URL, init: ApiInit = {}): 
     headers.set("Content-Type", "application/json");
   }
 
-  const res = await fetch(input, { ...rest, headers });
+  let res = await fetch(input, { ...rest, headers });
+  // #702: a read that hit the rate limit waits Retry-After (when short) and tries once more.
+  const method = (rest.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
+  if (res.status === 429) {
+    addSentryBreadcrumb("http.api", "API 429", { url: urlOf(input).split("?")[0], status: 429 }, "warning");
+    // No Retry-After (a business 429 such as too_many_pending_orders) means no retry.
+    const wait = retryAfterMs(res, Number.POSITIVE_INFINITY);
+    const signal = rest.signal ?? (input instanceof Request ? input.signal : undefined);
+    if ((method === "GET" || method === "HEAD") && wait <= RATE_LIMIT_RETRY_MAX_MS && !signal?.aborted) {
+      if (await sleep(wait, signal)) {
+        res = await fetch(input, { ...rest, headers });
+      }
+    }
+  }
   if (res.status >= 500) {
     const requestId = res.headers?.get?.("x-request-id") ?? undefined;
-    const rawUrl = typeof input === "string" ? input : input instanceof URL ? input.pathname : input.url;
-    const cleanUrl = rawUrl.split("?")[0];
+    const cleanUrl = urlOf(input).split("?")[0];
     let route = cleanUrl;
     try {
       route = new URL(cleanUrl, "http://local").pathname;
@@ -130,6 +147,7 @@ export async function apiRequestJson<T = unknown>(input: RequestInfo | URL, init
   if (!res.ok) {
     const obj = parsedOk && typeof data === "object" && data !== null ? (data as Record<string, unknown>) : null;
     const message =
+      (res.status === 429 && obj?.code === "rate_limited" && rateLimitText()) ||
       (typeof obj?.error === "string" && obj.error) ||
       (typeof obj?.message === "string" && obj.message) ||
       `Request failed (${res.status})`;

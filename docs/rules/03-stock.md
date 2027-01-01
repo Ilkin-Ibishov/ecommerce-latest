@@ -110,5 +110,15 @@ Status letters and sources: `docs/business-rules.md`.
   on top [Ilkin 2026-12-13, stock audit Q14].
 - D Labels: A4 sticker sheets on an ordinary printer; no label printer in v1 [Ilkin 2026-12-13, stock audit Q15;
   printer delegated 2026-12-13, stock audit follow-up]
-- D No suppliers in v1: a goods receipt names no supplier and there are no returns to a supplier. Suppliers come
-  after v1 [Ilkin 2026-12-13].
+- D Suppliers in v1 are a name list: a goods receipt may name one, optionally, with nothing preselected (#486). There are
+  no returns to a supplier and no supplier price lists in v1 [delegated 2026-12-13, suppliers as a name list; #486; Ilkin 2026-12-23, supplier from a draft].
+- D A product's page shows its purchases to `stock.view`: the newest posted receipts with its lines (supplier, receipt and
+  invoice number, date, quantity), up to 5 and the total count; drafts and reversed receipts are not shown. With
+  `money.view` it adds the invoice cost, the landed cost when it differs, a later cost correction, and with no receipt
+  the opening cost [Ilkin 2027-01-01, #939].
+
+## Variants
+
+- B A variant can be archived. Archiving is refused when it is the default, is in an active gift box, or has active reservations.
+- B An archived variant cannot be sold or added to orders or till lines (codes ST217–ST222).
+- B A variant can be restored [#754].

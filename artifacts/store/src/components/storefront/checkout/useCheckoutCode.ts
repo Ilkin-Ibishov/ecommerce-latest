@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { requestCodeDetailed, type RequestCodeResult } from "@/components/auth/login-flow";
 import type { MessageKey } from "@/lib/i18n/messages/schema";
+import { isRecord, readStored, removeStored, writeStored } from "@/lib/safe-storage";
 
 /** The server's own limits: a new code after 60 seconds, a code lives 5 minutes (api-server lib/otp.ts). */
 export const CODE_COOLDOWN_MS = 60_000;
@@ -21,16 +22,16 @@ interface CodeStep {
 
 const CLOSED: CodeStep = { open: false, phone: "", sentAt: 0, usable: false };
 
+/** `open` and `usable` are read as false unless true, so only these two have to be there. */
+const isStoredStep = (v: unknown): v is Partial<CodeStep> & Pick<CodeStep, "phone" | "sentAt"> =>
+  isRecord(v) && typeof v.phone === "string" && typeof v.sentAt === "number";
+
 function loadStep(): CodeStep {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(STEP_KEY) ?? "null") as Partial<CodeStep> | null;
-    if (!saved || typeof saved.phone !== "string" || typeof saved.sentAt !== "number") return CLOSED;
-    const age = Date.now() - saved.sentAt;
-    if (age < 0 || age >= CODE_TTL_MS) return CLOSED;
-    return { open: saved.open === true, phone: saved.phone, sentAt: saved.sentAt, usable: saved.usable === true };
-  } catch {
-    return CLOSED;
-  }
+  const saved = readStored(STEP_KEY, isStoredStep, "session");
+  if (!saved) return CLOSED;
+  const age = Date.now() - saved.sentAt;
+  if (age < 0 || age >= CODE_TTL_MS) return CLOSED;
+  return { open: saved.open === true, phone: saved.phone, sentAt: saved.sentAt, usable: saved.usable === true };
 }
 
 /**
@@ -46,10 +47,8 @@ export function useCheckoutCode(onInvalidPhone: () => void) {
   const request = useRef(0);
 
   useEffect(() => {
-    try {
-      if (step.phone && step.sentAt) sessionStorage.setItem(STEP_KEY, JSON.stringify(step));
-      else sessionStorage.removeItem(STEP_KEY);
-    } catch { /* private mode: the step does not survive a reload */ }
+    if (step.phone && step.sentAt) writeStored(STEP_KEY, step, "session");
+    else removeStored(STEP_KEY, "session");
   }, [step]);
 
   const send = useCallback(async (phone: string) => {

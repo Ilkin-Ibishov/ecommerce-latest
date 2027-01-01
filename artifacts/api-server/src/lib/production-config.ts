@@ -39,6 +39,10 @@ export function checkProductionConfig(env: NodeJS.ProcessEnv): ProductionConfigR
       errors.push(`${name} must not be set in production: it turns off the request rate limit`);
     }
   }
+  const allowDefault = (env.ALLOW_DEFAULT_STORE ?? "").trim().toLowerCase();
+  if (allowDefault === "1" || allowDefault === "true") {
+    errors.push("ALLOW_DEFAULT_STORE must not be set in production: requests without a store host must fail closed");
+  }
   const supabase = resolveSupabaseEnv(env);
   // resolveSupabaseEnv prefers VITE_SUPABASE_URL; a stale copy from the test host would point at the wrong project.
   const viteUrl = (env.VITE_SUPABASE_URL ?? "").trim();

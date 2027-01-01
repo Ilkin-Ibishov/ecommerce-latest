@@ -25,12 +25,12 @@ export function TodayQueue({
         <h2 id="today-queue" className="text-xl font-semibold tracking-[-0.02em] text-ink">{t("Admin.Shell.todayQueueTitle")}</h2>
         <span className="text-[13px] text-muted-foreground">{t("Admin.Shell.todayQueueSub")}</span>
       </div>
-      <div className="border-t border-border">
+      <div className={cn("border-t border-border", loading && "min-h-[216px]")}>
         {loading ? (
           showSkeleton && [0, 1, 2].map((i) => (
-            <div key={i} className="flex items-center gap-3.5 border-b border-border px-2 py-4">
-              <Skeleton className="size-2 rounded-full" />
-              <div className="flex flex-1 flex-col gap-2"><Skeleton className="h-4 w-2/3 rounded-md" /><Skeleton className="h-3 w-1/2 rounded-md" /></div>
+            <div key={i} className="flex min-h-[72px] items-center gap-3.5 border-b border-border px-2 py-3.5">
+              <Skeleton className="size-2 shrink-0 rounded-full" />
+              <div className="flex flex-1 flex-col gap-1.5"><Skeleton className="h-4 w-2/3 rounded-md" /><Skeleton className="h-3.5 w-1/2 rounded-md" /></div>
               <Skeleton className="h-9 w-16 rounded-lg" />
             </div>
           ))
@@ -48,7 +48,7 @@ export function TodayQueue({
               <li
                 key={item.id}
                 style={{ "--i": i } as CSSProperties}
-                className="d-rise grid grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-border px-2 py-3.5 transition-colors duration-(--d-touch) hover:bg-muted"
+                className="d-rise grid min-h-[72px] grid-cols-[10px_minmax(0,1fr)_auto] items-center gap-3.5 border-b border-border px-2 py-3.5 transition-colors duration-(--d-touch) hover:bg-muted"
               >
                 <span aria-hidden="true" className={cn("size-2 rounded-full", DOT[item.tone])} />
                 <span className="flex min-w-0 flex-col gap-0.5">

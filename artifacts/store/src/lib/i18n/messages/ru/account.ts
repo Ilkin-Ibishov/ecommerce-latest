@@ -89,7 +89,7 @@ Profile: {
   orderDiscount: "Скидка:",
 },
 LoginModal: {
-  signInWithWhatsApp: "Войти через WhatsApp",
+  signInWithWhatsApp: "Войти",
   phoneDescription: "Введите номер телефона и пароль.",
   sendCode: "Отправить код",
   sending: "Отправка...",
@@ -149,6 +149,7 @@ OrderTracking: {
   delivery: "Доставка",
   deliveryToldAtConfirmation: "Сообщается при подтверждении",
   free: "Бесплатно",
+  note: "Заметка",
 },
 Toast: {
   cartAdd: "{name} добавлен в корзину",

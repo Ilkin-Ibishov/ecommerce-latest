@@ -9,6 +9,7 @@ export default {
       picks: "Seçimlər",
       sale: "Endirimlər",
       language: "Dil",
+      switchToLang: "{lang} dilinə keç",
     },
     bottomNav: {
       label: "Alt menyu",

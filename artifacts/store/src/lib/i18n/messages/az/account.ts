@@ -87,7 +87,7 @@ Profile: {
   orderDiscount: "Endirim:",
 },
 LoginModal: {
-  signInWithWhatsApp: "WhatsApp ilə daxil olun",
+  signInWithWhatsApp: "Daxil olun",
   phoneDescription: "Telefon nömrənizi və şifrənizi daxil edin.",
   sendCode: "Kod göndər",
   sending: "Göndərilir...",
@@ -147,6 +147,7 @@ OrderTracking: {
   delivery: "Çatdırılma",
   deliveryToldAtConfirmation: "Təsdiq zamanı bildirilir",
   free: "Pulsuz",
+  note: "Qeyd",
 },
 Toast: {
   cartAdd: "{name} səbətə əlavə edildi",

@@ -1,3 +1,4 @@
+import { UUID_RE } from "./param";
 import { createHash } from "node:crypto";
 import type { Request } from "express";
 
@@ -6,7 +7,6 @@ import type { Request } from "express";
 // attempt. The server turns the key into the row's own id, scoped to the store, the user and the action, so a
 // retry hits the primary key inside the same database transaction and nothing is written twice.
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Fixed namespace for these ids (RFC 4122 name-based ids need one). Any constant UUID works; changing it would
 // stop retries that are already in flight from matching their first attempt.

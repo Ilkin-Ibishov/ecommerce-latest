@@ -8,6 +8,7 @@ import {
 } from "@/lib/queries/order-aged-holds";
 import { useAdminList } from "@/lib/hooks/useAdminList";
 import { useI18n } from "@/lib/i18n/context";
+import { pluralKey } from "@/lib/i18n/plural";
 import { ORDER_STATUS_KEYS } from "@/lib/order-status-keys";
 import { orderStatusTone } from "@/lib/design/tones";
 import { DataTable, type Column } from "@/components/admin/DataTable";
@@ -31,7 +32,7 @@ function formatAge(t: (key: string) => string, ageHours: number): string {
 }
 
 export function AgedOrderHoldsView({ hours }: { hours: string }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [, navigate] = useLocation();
 
   const fetcher = useCallback(
@@ -136,7 +137,11 @@ export function AgedOrderHoldsView({ hours }: { hours: string }) {
           </NativeSelect>
         </div>
         <span className="tabular text-sm text-muted-foreground sm:ml-auto" aria-live="polite">
-          {t("Admin.Orders.agedHoldsTotal").replace("{count}", String(count))}
+          {t(pluralKey(locale, count, {
+            one: "Admin.Orders.agedHoldsTotalOne",
+            few: "Admin.Orders.agedHoldsTotalFew",
+            many: "Admin.Orders.agedHoldsTotal",
+          })).replace("{count}", String(count))}
         </span>
       </div>
 

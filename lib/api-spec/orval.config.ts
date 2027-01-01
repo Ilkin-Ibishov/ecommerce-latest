@@ -24,20 +24,14 @@ export default defineConfig({
     output: {
       workspace: apiClientReactSrc,
       target: "generated",
-      client: "react-query",
+      client: "fetch",
       mode: "split",
-      baseUrl: "/api",
       clean: true,
       prettier: true,
-      override: {
-        fetch: {
-          includeHttpResponseReturnType: false,
-        },
-        mutator: {
-          path: path.resolve(apiClientReactSrc, "custom-fetch.ts"),
-          name: "customFetch",
-        },
-      },
+    },
+    hooks: {
+      afterAllFilesWrite:
+        'node -e "require(\'fs\').rmSync(\'../api-client-react/src/generated/api.ts\', { force: true })"',
     },
   },
   zod: {

@@ -2,23 +2,19 @@
 // get the map pin. A short link (maps.app.goo.gl, goo.gl/maps) is followed hop by hop, only while every hop stays on a
 // Google domain, so the server never fetches an address someone else chose. Nothing is stored here.
 
-export interface Point {
-  lat: number;
-  lng: number;
-}
+import { isInAzerbaijan, roundCoord, type GeoPoint } from "@workspace/common";
+
+export type Point = GeoPoint;
 export type LocationLinkError = "unknown_format" | "not_google" | "outside_azerbaijan" | "unreachable";
 export type LocationLinkResult = { ok: true; point: Point } | { ok: false; error: LocationLinkError };
 
-const AZ = { minLat: 38.3, maxLat: 41.95, minLng: 44.7, maxLng: 50.9 };
 const MAX_HOPS = 5;
 const TIMEOUT_MS = 5000;
 const NUM = String.raw`(-?\d{1,3}(?:\.\d+)?)`;
 const PAIR = new RegExp(String.raw`^\s*(?:loc:)?\s*${NUM}\s*,\s*${NUM}\s*$`);
 
-const round6 = (n: number) => Math.round(n * 1e6) / 1e6;
-
 function point(lat: string, lng: string): Point | null {
-  const p = { lat: round6(Number(lat)), lng: round6(Number(lng)) };
+  const p = { lat: roundCoord(Number(lat)), lng: roundCoord(Number(lng)) };
   if (!Number.isFinite(p.lat) || !Number.isFinite(p.lng) || Math.abs(p.lat) > 90 || Math.abs(p.lng) > 180) return null;
   return p;
 }
@@ -58,13 +54,9 @@ export function pointInGoogleUrl(url: URL): Point | null {
   return null;
 }
 
-function inAzerbaijan(p: Point): boolean {
-  return p.lat >= AZ.minLat && p.lat <= AZ.maxLat && p.lng >= AZ.minLng && p.lng <= AZ.maxLng;
-}
-
 function done(p: Point | null): LocationLinkResult {
   if (!p) return { ok: false, error: "unknown_format" };
-  return inAzerbaijan(p) ? { ok: true, point: p } : { ok: false, error: "outside_azerbaijan" };
+  return isInAzerbaijan(p) ? { ok: true, point: p } : { ok: false, error: "outside_azerbaijan" };
 }
 
 /** The first URL in the text (WhatsApp adds words around the link), or null. */

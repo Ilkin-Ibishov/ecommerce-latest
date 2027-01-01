@@ -1,4 +1,7 @@
+import { useEffect, useRef } from "react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
+import { formatPercent } from "./line-discount";
 import type { Outcome } from "./types";
 import type { ReservedTake } from "./till-checks";
 import { ReservedTakeConfirm } from "./ReservedTakeConfirm";
@@ -31,6 +34,9 @@ export function CounterCheckoutPanel({
   onReservedConfirmedChange = () => {},
   hasZeroLine = false,
   lineDiscountTooLarge = false,
+  lineDiscounts = 0,
+  hasBox = false,
+  limitPassed = null,
 }: {
   priced: { bundle_discount: number; total_amount: number };
   /** #541: discounts.override lifts the seller limits (0.00 line, debt over limit). */
@@ -57,13 +63,28 @@ export function CounterCheckoutPanel({
   hasZeroLine?: boolean;
   /** A line discount is more than its line: Complete waits until the seller fixes it. */
   lineDiscountTooLarge?: boolean;
+  /** AZN off the products by their own discounts, shown apart from the sale discount. */
+  lineDiscounts?: number;
+  /** The receipt holds a gift box, which the sale discount leaves out (rules §11). */
+  hasBox?: boolean;
+  /** Set when the discounts pass the seller's limit: the most the seller may take off. The sale is not blocked. */
+  limitPassed?: number | null;
 }) {
   const { t } = useI18n();
+  const outcomeLine = useRef<HTMLParagraphElement>(null);
+  // #821: a held sale opens no receipt, so on a phone its warning would stay below the fold once the lookup box takes
+  // the page back to the top. This effect runs after the box's own.
+  useEffect(() => {
+    if (outcome?.kind === "needs_owner") outcomeLine.current?.scrollIntoView?.({ block: "center" });
+  }, [outcome]);
   // Taking reserved units waits for the seller's confirm (S4 AC 13).
   const reservedBlocked = reservedTakes.length > 0 && !reservedConfirmed;
   // The message under the line covers a too large discount; the total it brings to 0.00 is not a 0.00 sale.
   const hasZeroAmount = hasLines && !lineDiscountTooLarge && (hasZeroLine || priced.total_amount <= 0);
   const zeroSaleBlocked = hasZeroAmount && (!overridesLimits || !till.allowZeroPriceSale);
+  const why = !hasLines ? ""
+    : lineDiscountTooLarge ? t("Admin.Counter.lineDiscountFix")
+    : till.problem === "customer_required" ? t("Admin.Counter.customerRequiredHint") : "";
   return (
     <section id="till-checkout" aria-label={t("Admin.SellUi.paymentTitle")} className="scroll-mt-20 space-y-4 rounded-2xl bg-muted p-4 md:p-5">
       {priced.bundle_discount > 0 && (
@@ -72,8 +93,14 @@ export function CounterCheckoutPanel({
           <span className="tabular text-ink">−{priced.bundle_discount.toFixed(2)}</span>
         </p>
       )}
+      {lineDiscounts > 0 && (
+        <p className="flex justify-between gap-3 text-sm">
+          <span className="text-muted-foreground">{t("Admin.Counter.lineDiscountsTotal")}</span>
+          <span className="tabular font-semibold text-success">−{formatAzn(lineDiscounts)}</span>
+        </p>
+      )}
       <label className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
-        {t("Admin.Counter.ownerDiscountLabel")}
+        {t(lineDiscounts > 0 ? "Admin.Counter.saleDiscountLabel" : "Admin.Counter.ownerDiscountLabel")}
         <input
           type="number"
           min="0"
@@ -85,6 +112,9 @@ export function CounterCheckoutPanel({
           className="tabular h-11 w-28 rounded-[10px] border border-input bg-background px-3 text-right text-base text-ink focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-50 md:h-10 md:text-sm"
         />
       </label>
+      {hasBox && Number(discount) > 0 && (
+        <p className="text-sm text-muted-foreground">{t("Admin.Counter.saleDiscountBoxNote")}</p>
+      )}
       <p className="flex items-baseline justify-between gap-3 border-t border-input pt-4 text-ink">
         <span className="text-base font-semibold">{t("Admin.Counter.total")}</span>
         <span key={priced.total_amount} className="d-pop tabular text-[28px] font-semibold leading-none tracking-[-0.02em] md:text-[32px]">
@@ -130,6 +160,15 @@ export function CounterCheckoutPanel({
         </Notice>
       )}
 
+      {limitPassed !== null && hasLines && !lineDiscountTooLarge && !zeroSaleBlocked && (
+        <Notice tone="warning">
+          {t("Admin.Counter.discountLimitWarning").replace("{pct}", formatPercent(till.discountLimitPct ?? 0)).replace("{max}", formatAzn(limitPassed))}
+        </Notice>
+      )}
+
+      {/* Why Complete waits, where the seller looks for it. The other reasons already stand right above. */}
+      <p aria-live="polite" className={why ? "text-sm text-destructive" : "sr-only"}>{why}</p>
+
       <button
         type="button"
         onClick={onCompleteClick}
@@ -151,13 +190,14 @@ export function CounterCheckoutPanel({
 
       {outcome && (
         <p
+          ref={outcomeLine}
           role="status"
           className={`d-fade rounded-[10px] px-3 py-2.5 text-sm ${
-            outcome.kind === "posted" ? "bg-success/10 text-success" : outcome.kind === "needs_owner" ? "bg-warning/10 text-warning" : "bg-destructive/10 text-destructive"
+            outcome.kind === "posted" ? "bg-success/10 text-success" : outcome.kind === "needs_owner" ? "bg-warning/10 text-warning-text" : "bg-destructive/10 text-destructive"
           }`}
         >
           {outcome.text}{" "}
-          {outcome.saleId && (
+          {outcome.kind === "posted" && outcome.saleId && (
             <button
               type="button"
               onClick={() => onViewReceipt(outcome.saleId!)}

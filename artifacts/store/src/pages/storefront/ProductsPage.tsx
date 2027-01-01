@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { Link, useLocation, useSearch } from "wouter";
 import { SlidersHorizontal } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { selectInStockProductIds, buildProductsPageQuery, selectAvailabilityForProducts } from "@/lib/queries/storefront-reads";
+import { selectInStockProductIds, buildProductsPageQuery, fetchListingSummary } from "@/lib/queries/storefront-reads";
+import { summarizeAvailability } from "@/lib/storefront/option-choice";
 import { fetchPublicCategories, buildMenu } from "@/lib/queries/public-categories";
 import { ProductGrid } from "@/components/storefront/ProductGrid";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount } from "@/lib/format-money";
 import { cn, getTranslatedField } from "@/lib/utils";
 import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { ListingHead } from "@/components/storefront/browse/ListingHead";
@@ -107,26 +109,19 @@ export default function ProductsPage({ locale }: { locale: string }) {
       if (cancelled) return;
       if (data && data.length > 0) {
         const productIds = data.map((p: any) => p.id);
-        const { data: availRows } = await selectAvailabilityForProducts(supabase, productIds);
+        const summary = await fetchListingSummary(supabase, productIds).catch(() => summarizeAvailability([]));
         if (cancelled) return;
 
-        const availMap = new Map<string, number | null>();
-        for (const row of availRows ?? []) {
-          const cur = availMap.get(row.product_id);
-          if (row.available_quantity === null || cur === null) {
-            availMap.set(row.product_id, null);
-          } else {
-            availMap.set(row.product_id, (cur ?? 0) + Number(row.available_quantity));
-          }
-        }
-
         const enriched = data.map((p: any) => {
-          const avail = availMap.has(p.id) ? availMap.get(p.id)! : p.stock;
+          const sum = summary.get(p.id);
+          const avail = sum ? sum.available : p.stock;
           return {
             ...p,
             stock: avail,
             availableStock: avail,
             available_quantity: avail,
+            variantCount: sum?.variantCount ?? 0,
+            fromPrice: sum?.fromPrice,
           };
         });
         setProducts(enriched);
@@ -190,9 +185,9 @@ export default function ProductsPage({ locale }: { locale: string }) {
   const title = brandParam ? brandParam
     : sale === "true" ? t("Products.discountedProducts")
     : deal === "true" ? t("Products.dealOfDay") : t("Products.allProducts");
-  const priceLabel = priceMinParam && priceMaxParam ? `${priceMinParam}–${priceMaxParam} AZN`
-    : priceMinParam ? fill(t("StoreBrowse.listing.priceFrom"), { amount: priceMinParam })
-    : fill(t("StoreBrowse.listing.priceUpTo"), { amount: priceMaxParam });
+  const priceLabel = priceMinParam && priceMaxParam ? `${formatAmount(priceMinParam)}–${formatAmount(priceMaxParam)} AZN`
+    : priceMinParam ? fill(t("StoreBrowse.listing.priceFrom"), { amount: formatAmount(priceMinParam) })
+    : fill(t("StoreBrowse.listing.priceUpTo"), { amount: formatAmount(priceMaxParam) });
   const removeLabel = (label: string) => fill(t("StoreBrowse.listing.removeFilter"), { label });
 
   const filters = (onPick?: () => void) => (
@@ -275,6 +270,8 @@ export default function ProductsPage({ locale }: { locale: string }) {
                   availableStock: product.available_quantity,
                   available_quantity: product.available_quantity,
                   brand: product.brand,
+                  variantCount: product.variantCount,
+                  fromPrice: product.fromPrice,
                 }))}
                 loading={false}
                 locale={locale}

@@ -1,4 +1,5 @@
 import type { createClient } from "@/lib/supabase/client";
+import { summarizeAvailability } from "@/lib/storefront/option-choice";
 
 /**
  * Storefront Supabase reads (audit D6, issue #153): the table, select string and filters used by the
@@ -12,10 +13,12 @@ type Client = ReturnType<typeof createClient>;
 export function selectProductBySlug(supabase: Client, slug: string) {
   return supabase
     .from("products")
-    .select("*, product_images(id, url, alt_text, sort_order), product_translations(id, lang_code, title, description), product_categories(category_id)")
+    .select(
+      "*, product_images(id, url, alt_text, sort_order, variant_id), product_translations(id, lang_code, title, description), product_categories(category_id), product_option_types(id, name, sort_order, product_option_values(id, value, sort_order)), product_variants(id, sku, price, is_default, sort_order, track_stock, archived_at, variant_option_values(option_value_id))",
+    )
     .eq("slug", slug)
     .eq("status", "active")
-    .single();
+    .maybeSingle();
 }
 
 export function selectApprovedComments(supabase: Client, productId: string) {
@@ -29,14 +32,50 @@ export function selectApprovedComments(supabase: Client, productId: string) {
 }
 
 export function selectProductAvailability(supabase: Client, productId: string) {
-  return (supabase as any).from("product_variant_public_availability").select("available_quantity").eq("product_id", productId);
+  return selectAvailabilityForProducts(supabase, [productId]);
 }
 
-export function selectAvailabilityForProducts(supabase: Client, productIds: string[]) {
-  return (supabase as any)
-    .from("product_variant_public_availability")
-    .select("product_id, available_quantity")
-    .in("product_id", productIds);
+/** Through the function, not the view: the view computes every variant of the store before it can be filtered. */
+export async function selectAvailabilityForProducts(supabase: Client, productIds: string[]) {
+  const res = await supabase.rpc("product_variant_availability_for", { p_product_ids: productIds });
+  // The web build can arrive before the migration (the function is unknown): read the old view until then.
+  if (res.error && (res.error.code === "PGRST202" || res.status === 404)) {
+    const old = await supabase
+      .from("product_variant_public_availability")
+      .select("product_id, variant_id, available_quantity")
+      .in("product_id", productIds);
+    // A view's columns are typed as nullable; a row always has its product.
+    return { ...old, data: (old.data ?? []).flatMap((r) => (r.product_id ? [{ ...r, product_id: r.product_id }] : [])) };
+  }
+  return res;
+}
+
+/** Prices of the active (not archived) variants of the listed products. */
+export function selectActivePricesForProducts(supabase: Client, productIds: string[]) {
+  return supabase.from("product_variants").select("product_id, price").in("product_id", productIds).is("archived_at", null);
+}
+
+/** What a product card needs beyond the product row: stock, variant count and the "from" price. Throws on a failed read. */
+export async function fetchListingSummary(supabase: Client, productIds: string[]) {
+  if (productIds.length === 0) return summarizeAvailability([]);
+  const [availability, prices] = await Promise.all([
+    selectAvailabilityForProducts(supabase, productIds),
+    selectActivePricesForProducts(supabase, productIds),
+  ]);
+  // Thrown, so a failed read is not cached as "no stock data".
+  const error = availability.error ?? prices.error;
+  if (error) throw error;
+  return summarizeAvailability(availability.data ?? [], prices.data ?? []);
+}
+
+/** Products from an API list with their variant count and "from" price added; on a failed read they come back unchanged. */
+export async function withFromPrice<T extends { id: string }>(supabase: Client, products: T[]): Promise<Array<T & { fromPrice?: number; variantCount?: number }>> {
+  try {
+    const summary = await fetchListingSummary(supabase, products.map((p) => p.id));
+    return products.map((p) => ({ ...p, fromPrice: summary.get(p.id)?.fromPrice, variantCount: summary.get(p.id)?.variantCount }));
+  } catch {
+    return products;
+  }
 }
 
 export function selectInStockProductIds(supabase: Client) {
@@ -46,13 +85,30 @@ export function selectInStockProductIds(supabase: Client) {
     .or("available_quantity.gt.0,available_quantity.is.null");
 }
 
+/** Only what the home cards and the popular list on the search page render. */
+const CARD_SELECT =
+  "id, slug, price, original_price, stock, is_on_sale, is_deal_of_day, brand, product_images(url, sort_order), product_translations(lang_code, title)";
+
+/** Active, priced products with the flag, each with its first image only. */
+function selectCards(supabase: Client, flag: "is_featured" | "is_on_sale" | "is_deal_of_day") {
+  return supabase
+    .from("products")
+    .select(CARD_SELECT)
+    .eq(flag, true)
+    .eq("status", "active")
+    .gt("price", 0)
+    .order("sort_order")
+    .order("sort_order", { referencedTable: "product_images" })
+    .limit(1, { referencedTable: "product_images" });
+}
+
 /** Home page product shelves. The deal of the day is a single row (maybeSingle), the others are lists of 8. */
 export function selectHomeShelf(supabase: Client, flag: "is_featured" | "is_on_sale") {
-  return supabase.from("products").select("*, product_images(*), product_translations(*)").eq(flag, true).eq("status", "active").gt("price", 0).order("sort_order").limit(8);
+  return selectCards(supabase, flag).limit(8);
 }
 
 export function selectDealOfTheDay(supabase: Client) {
-  return supabase.from("products").select("*, product_images(*), product_translations(*)").eq("is_deal_of_day", true).eq("status", "active").gt("price", 0).order("sort_order").limit(1).maybeSingle();
+  return selectCards(supabase, "is_deal_of_day").limit(1).maybeSingle();
 }
 
 export interface ProductsPageFilters {

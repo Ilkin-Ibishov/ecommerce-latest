@@ -220,7 +220,7 @@ export default function ReceiptDetailPage({ id: propId }: { id?: string }) {
         <div
           role="status"
           aria-live="polite"
-          className="p-3 text-sm text-warning bg-warning/10 border border-warning/30 rounded-xl flex items-center gap-2"
+          className="p-3 text-sm text-warning-text bg-warning/10 border border-warning/30 rounded-xl flex items-center gap-2"
         >
           <AlertTriangle size={16} className="shrink-0 text-warning" aria-hidden="true" />
           <span>

@@ -1,6 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
+import { Check } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
+import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount, formatAzn } from "@/lib/format-money";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { StickyActionBar } from "@/components/ui/sticky-action-bar";
@@ -10,6 +13,8 @@ import { ProxiedImage } from "./product-detail/ProxiedImage";
 interface StickyAddToCartBarProps {
   product: {
     product_id: string;
+    variant_id?: string | null;
+    variant_label?: string | null;
     slug: string;
     title: string;
     price: number;
@@ -19,6 +24,7 @@ interface StickyAddToCartBarProps {
     stock: number | null;
   };
   primaryCtaRef: React.RefObject<HTMLElement | null>;
+  disabled?: boolean;
 }
 
 /**
@@ -27,10 +33,13 @@ interface StickyAddToCartBarProps {
  *
  * It sits above MobileBottomNav on phones and is hidden from lg up.
  */
-export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBarProps) {
+export function StickyAddToCartBar({ product, primaryCtaRef, disabled = false }: StickyAddToCartBarProps) {
   const [visible, setVisible] = useState(false);
-  const { addItem } = useCart();
+  const { addItem, getItemQty } = useCart();
   const { t } = useI18n();
+  const lineKey = cartItemKey({ product_id: product.product_id, variant_id: product.variant_id ?? null });
+  const cartQty = getItemQty(lineKey);
+  const isInCart = cartQty > 0;
 
   useEffect(() => {
     const target = primaryCtaRef.current;
@@ -69,25 +78,27 @@ export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBa
   }, [primaryCtaRef]);
 
   const hasValidPrice = Number.isFinite(Number(product.price)) && Number(product.price) > 0;
+  const outOfStock = product.stock === 0;
+  const onSale = product.original_price != null && product.original_price > Number(product.price);
 
   const handleAdd = useCallback(() => {
-    if (!hasValidPrice) return;
+    if (!hasValidPrice || isInCart) return;
     if (addItem(
       {
         product_id: product.product_id,
+        ...(product.variant_id ? { variant_id: product.variant_id } : {}),
+        ...(product.variant_label ? { variant_label: product.variant_label } : {}),
         slug: product.slug,
         title: product.title,
         price: Number(product.price),
+        ...(onSale ? { original_price: Number(product.original_price) } : {}),
         image: product.image,
       },
       1
     )) {
-      toastCartAdd(t, product.title);
+      toastCartAdd(t, product.variant_label ? `${product.title} (${product.variant_label})` : product.title);
     }
-  }, [addItem, hasValidPrice, product, t]);
-
-  const outOfStock = product.stock === 0;
-  const onSale = product.original_price != null && product.original_price > Number(product.price);
+  }, [addItem, hasValidPrice, isInCart, onSale, product, t]);
 
   return (
     <StickyActionBar
@@ -107,10 +118,13 @@ export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBa
           </div>
         )}
         <div className="flex min-w-0 flex-1 flex-col">
-          <span className="truncate text-sm font-medium">{product.title}</span>
+          <span className="truncate text-sm font-medium">
+            {product.title}
+            {product.variant_label ? <span className="text-muted-foreground"> · {product.variant_label}</span> : null}
+          </span>
           <span className="flex items-baseline gap-2 tabular-nums">
-            <span className={cn("text-[15px] font-semibold", onSale && "text-destructive")}>{Number(product.price).toFixed(2)} AZN</span>
-            {onSale && <span className="text-xs text-muted-foreground line-through">{Number(product.original_price).toFixed(2)}</span>}
+            <span className={cn("text-[15px] font-semibold", onSale && "text-destructive")}>{formatAzn(product.price)}</span>
+            {onSale && <span className="text-xs text-muted-foreground line-through">{formatAmount(product.original_price)}</span>}
           </span>
         </div>
 
@@ -122,9 +136,22 @@ export function StickyAddToCartBar({ product, primaryCtaRef }: StickyAddToCartBa
           >
             {t("StickyBar.outOfStock")}
           </button>
+        ) : isInCart ? (
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="inline-flex h-11 shrink-0 items-center justify-center gap-1.5 rounded-[10px] bg-success px-4 text-sm font-semibold text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          >
+            <Check size={14} aria-hidden="true" />
+            <span className="truncate">
+              {cartQty > 1 ? `${t("StoreBrowse.product.inCart")} (${cartQty})` : t("StoreBrowse.product.inCart")}
+            </span>
+          </button>
         ) : (
           <AnimatedCartButton
             onAdd={handleAdd}
+            disabled={disabled}
             label={t("StickyBar.addToCart")}
             successLabel={t("StoreBrowse.product.inCart")}
             size="sm"

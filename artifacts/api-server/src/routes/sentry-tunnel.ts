@@ -51,6 +51,8 @@ export async function sentryTunnelHandler(req: Request, res: Response): Promise<
     return;
   }
 
+  res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+
   try {
     const upstream = await fetch(`https://${target.host}/api/${target.projectId}/envelope/`, {
       method: "POST",
@@ -58,8 +60,13 @@ export async function sentryTunnelHandler(req: Request, res: Response): Promise<
       body: new Uint8Array(body),
       signal: AbortSignal.timeout(5000),
     });
-    res.status(upstream.status).end();
+    await upstream.body?.cancel().catch(() => undefined);
+    if (!res.writableEnded) {
+      res.status(upstream.status).end();
+    }
   } catch {
-    res.status(502).json({ error: "Sentry upstream unreachable" });
+    if (!res.writableEnded) {
+      res.status(502).json({ error: "Sentry upstream unreachable" });
+    }
   }
 }

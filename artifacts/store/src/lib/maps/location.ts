@@ -1,10 +1,10 @@
+import { AZ_BOUNDS, isInAzerbaijan, roundCoord, type GeoPoint } from "@workspace/common";
+
 // #502 / #595: the delivery pin. The database keeps a pin only inside Azerbaijan's box, so the store checks
 // the same box first and tells the customer instead of failing at checkout.
 
-export interface LatLngPoint {
-  lat: number;
-  lng: number;
-}
+export type LatLngPoint = GeoPoint;
+export { AZ_BOUNDS, isInAzerbaijan, roundCoord };
 
 export interface DeliveryPin {
   lat: number;
@@ -13,8 +13,6 @@ export interface DeliveryPin {
   source: "autocomplete" | "pin";
   placeId?: string;
 }
-
-export const AZ_BOUNDS = { minLat: 38.3, maxLat: 41.95, minLng: 44.7, maxLng: 50.9 } as const;
 
 /** Where the map opens when there is no pin or mapped city yet: central Baku. */
 export const DEFAULT_MAP_CENTER: LatLngPoint = { lat: 40.4093, lng: 49.8671 };
@@ -83,16 +81,6 @@ function normalizeCityKey(name: string): string {
 export function cityCenter(city?: string | null): LatLngPoint {
   if (!city) return DEFAULT_MAP_CENTER;
   return AZ_CITY_CENTERS[normalizeCityKey(city)] ?? DEFAULT_MAP_CENTER;
-}
-
-export function isInAzerbaijan(point: LatLngPoint): boolean {
-  return point.lat >= AZ_BOUNDS.minLat && point.lat <= AZ_BOUNDS.maxLat
-    && point.lng >= AZ_BOUNDS.minLng && point.lng <= AZ_BOUNDS.maxLng;
-}
-
-/** Six decimal places (about 10 cm), as the database keeps it. */
-export function roundCoord(value: number): number {
-  return Math.round(value * 1e6) / 1e6;
 }
 
 /** The order's delivery_location field, or undefined without a pin. */

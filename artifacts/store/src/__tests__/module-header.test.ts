@@ -6,6 +6,7 @@ import { Router } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
 import { I18nProvider } from "@/lib/i18n/context";
 import { ModuleHeader } from "@/pages/admin/admin-layout/ModuleHeader";
+import { AdminTopBar } from "@/pages/admin/admin-layout/AdminTopBar";
 import { headerRoute } from "@/pages/admin/admin-layout/module-chrome";
 import { ModuleChromeContext } from "@/components/admin/module-chrome-context";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -72,5 +73,59 @@ describe("module header", () => {
     );
     expect(screen.queryByRole("heading")).toBeNull();
     expect(within(slot).getByRole("button", { name: "Export" })).toBeTruthy();
+  });
+
+  it("AdminTopBar shows only the module title on tab routes and a breadcrumb on deeper routes", () => {
+    const { hook } = memoryLocation({ path: "/admin/money", static: true });
+    render(
+      React.createElement(I18nProvider, {
+        locale: "en",
+        includeAdmin: true,
+        children: React.createElement(Router, {
+          hook,
+          children: React.createElement(AdminTopBar, {
+            storeName: "Shop",
+            location: "/admin/money",
+            inboxCount: 0,
+            onOpenSearch: () => undefined,
+          }),
+        }),
+      }),
+    );
+    const nav = screen.getByRole("navigation", { name: "Where you are" });
+    expect(within(nav).getByText("Money")).toBeTruthy();
+    expect(within(nav).queryByText("Summary")).toBeNull();
+    cleanup();
+
+    render(
+      React.createElement(I18nProvider, {
+        locale: "en",
+        includeAdmin: true,
+        children: React.createElement(Router, {
+          hook,
+          children: React.createElement(AdminTopBar, {
+            storeName: "Shop",
+            location: "/admin/cash/courier",
+            inboxCount: 0,
+            onOpenSearch: () => undefined,
+          }),
+        }),
+      }),
+    );
+    const detailNav = screen.getByRole("navigation", { name: "Where you are" });
+    expect(within(detailNav).getByText("Money")).toBeTruthy();
+    expect(within(detailNav).getByText("To collect")).toBeTruthy();
+  });
+
+  it("keeps the tab row non-shrinking (md:flex-none max-w-full) so actions wrap instead of clipping tabs (#777)", () => {
+    for (const path of ["/admin/gift-boxes", "/admin/money", "/admin/products"]) {
+      renderHeader(path);
+      const nav = screen.getAllByRole("navigation", { name: "Section pages" })[0];
+      const tabsWrapper = nav.parentElement?.parentElement;
+      expect(tabsWrapper?.className).toContain("md:flex-none");
+      expect(tabsWrapper?.className).toContain("max-w-full");
+      expect(tabsWrapper?.className).not.toContain("md:flex-1");
+      cleanup();
+    }
   });
 });

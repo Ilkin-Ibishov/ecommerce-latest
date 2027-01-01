@@ -38,6 +38,8 @@ export const MONEY_ROUTES: Record<string, string> = {
   "DELETE /admin/counter/favorites/:productId": "products.manage",
   // admin/counter-lookup.ts
   "GET /admin/counter/lookup": "counter.view",
+  // The till's left menu and its lists (TILL-1).
+  "GET /admin/counter/catalog": "counter.view",
   // A read: the text travels in the body.
   "POST /admin/counter/lookup": "counter.view",
   // admin/counter-sales.ts
@@ -63,6 +65,8 @@ export const MONEY_ROUTES: Record<string, string> = {
   "GET /admin/dashboard/summary": "money.view",
   // admin/loss-report.ts
   "GET /admin/reports/losses": "money.view",
+  // admin/today.ts: the route needs money.view; each section checks its own key inside
+  "GET /admin/today": "money.view",
   // admin/money.ts
   "GET /admin/money/summary": "money.view",
   "GET /admin/money/activity": "money.view",

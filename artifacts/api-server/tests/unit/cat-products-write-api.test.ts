@@ -67,14 +67,22 @@ describe("CAT-006 & CAT-007 API: PATCH /admin/products/:id pre-validation, 404, 
     expect("images" in payload).toBe(false);
   });
 
-  it("rejects duplicate image URLs with 400 before touching products or deleting product_images", async () => {
-    mocks.mockAdmin = { from: (t: string) => { throw new Error(`Must not touch ${t}`); } };
+  it("strips images from PATCH body so admin_save_product never wipes product_images.variant_id (#754 H4)", async () => {
+    const rpcPayloads: Array<Record<string, unknown>> = [];
+    mocks.mockAdmin = {
+      rpc: async (_fn: string, params: Record<string, unknown>) => {
+        rpcPayloads.push(params);
+        return { data: "p-1", error: null };
+      },
+      from: (t: string) => { throw new Error(`Must not touch ${t}`); },
+    };
     const res = await invokePatch("/admin/products/:id", { id: "p-1" }, {
       slug: "sample", price: 55,
       images: [{ url: "https://cdn.example.com/a.jpg" }, { url: "https://cdn.example.com/a.jpg" }],
     });
-    expect(res.status).toBe(400);
-    expect(mocks.writeAuditSpy).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    const payload = rpcPayloads[0]?.p_payload as Record<string, unknown>;
+    expect("images" in payload).toBe(false);
   });
 
   it("rejects invalid or duplicate lang_code with 400 before deleting product_translations", async () => {

@@ -4,6 +4,7 @@ import { Notice } from "@/components/ui/notice";
 import { Loader2 } from "lucide-react";
 import { computeChange } from "./counter-input";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { LEG_LABEL_KEYS } from "./SplitPaymentEditor";
 import type { TillPayment } from "./useTillPayment";
 
@@ -20,6 +21,8 @@ export function PaymentConfirmationModal({
   requiresReason = false,
   reason = "",
   onReasonChange = () => {},
+  lineDiscounts = 0,
+  saleDiscount = 0,
 }: {
   open: boolean;
   onClose: () => void;
@@ -32,6 +35,9 @@ export function PaymentConfirmationModal({
   requiresReason?: boolean;
   reason?: string;
   onReasonChange?: (val: string) => void;
+  /** AZN off by the products' own discounts and by the sale discount; a changed unit price is in neither. */
+  lineDiscounts?: number;
+  saleDiscount?: number;
 }) {
   const { t } = useI18n();
   const reasonId = useId();
@@ -90,6 +96,16 @@ export function PaymentConfirmationModal({
         <div className="space-y-4 py-2">
           {/* Total Amount Display */}
           <div className="rounded-2xl bg-muted p-5 text-center">
+            {(lineDiscounts > 0 || saleDiscount > 0) && (
+              <dl className="mb-3 space-y-1 border-b border-input pb-3 text-sm text-muted-foreground">
+                {lineDiscounts > 0 && (
+                  <div className="flex justify-between gap-3"><dt>{t("Admin.Counter.lineDiscountsTotal")}</dt><dd className="tabular">−{formatAzn(lineDiscounts)}</dd></div>
+                )}
+                {saleDiscount > 0 && (
+                  <div className="flex justify-between gap-3"><dt>{t("Admin.Counter.saleDiscount")}</dt><dd className="tabular">−{formatAzn(saleDiscount)}</dd></div>
+                )}
+              </dl>
+            )}
             <span className="text-sm text-muted-foreground">{t("Admin.Counter.finalAmount")}</span>
             <p className="tabular mt-1 text-[32px] font-semibold leading-tight tracking-[-0.02em] text-ink">
               {totalAmount.toFixed(2)} <span className="text-lg font-medium text-muted-foreground">AZN</span>

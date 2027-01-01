@@ -1,10 +1,10 @@
-// #500 (docs/design-notes/delivery-v2-phase-2.md §3.4): building, entrance, floor, apartment and landmark on an order.
+import { ADDRESS_DETAIL_KEYS, ADDRESS_DETAIL_MAX, type AddressDetailKey } from "@workspace/common";
+
+// #500 (docs/archive/design-notes/delivery-v2-phase-2.md §3.4): building, entrance, floor, apartment and landmark on an order.
 // Each is optional and at most 100 characters; only the text address stays required.
 
-export const ADDRESS_DETAIL_KEYS = ["building", "entrance", "floor", "apartment", "landmark"] as const;
-export type AddressDetailKey = (typeof ADDRESS_DETAIL_KEYS)[number];
+export { ADDRESS_DETAIL_KEYS, ADDRESS_DETAIL_MAX, type AddressDetailKey };
 export type AddressDetails = Record<AddressDetailKey, string>;
-export const ADDRESS_DETAIL_MAX = 100;
 
 export const EMPTY_ADDRESS_DETAILS: AddressDetails = { building: "", entrance: "", floor: "", apartment: "", landmark: "" };
 
@@ -57,4 +57,24 @@ export function applyPickedPlace(typed: string, details: AddressDetails, picked:
 export function isVagueAddress(address: string, hasPin: boolean): boolean {
   const text = address.trim();
   return text !== "" && !hasPin && !/\d/.test(text);
+}
+
+/**
+ * Heading and street line for a saved address card. When there is no label, the city becomes the
+ * heading and is omitted from the second line so it is never shown twice.
+ */
+export function formatSavedAddressCard(
+  row: { label?: string | null; city?: string | null; address_line: string },
+  fallbackLabel: string,
+): { title: string; subtitle: string } {
+  const label = row.label?.trim() || "";
+  const city = row.city?.trim() || "";
+  const line = row.address_line.trim();
+  if (label) {
+    return { title: label, subtitle: [city, line].filter(Boolean).join(", ") };
+  }
+  if (city) {
+    return { title: city, subtitle: line };
+  }
+  return { title: fallbackLabel, subtitle: line };
 }

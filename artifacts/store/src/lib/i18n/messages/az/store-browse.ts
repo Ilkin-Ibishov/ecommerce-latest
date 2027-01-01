@@ -75,6 +75,9 @@ StoreBrowse: {
     inCart: "Səbətdədir",
     payTitle: "Çatdırılmada ödəniş",
     payBody: "Sifariş çatanda ödəyirsiniz, kart lazım deyil.",
+    giftTitle: "Hədiyyə kimi göndərmək olar.",
+    giftBody: "Təbrik kartı pulsuzdur, alanın adını sifarişdə yazırsınız.",
+    giftWrap: "Qablaşdırma: {range}.",
     freeDelivery: "{amount} AZN-dən yuxarı sifarişə çatdırılma pulsuzdur",
     deliveryRules: "Çatdırılma şərtləri",
     returnRules: "Qaytarma qaydaları",
@@ -86,6 +89,8 @@ StoreBrowse: {
   reviews: {
     title: "Rəylər",
     count: "{count} rəy",
+    countOne: "{count} rəy",
+    countFew: "{count} rəy",
     note: "Rəyləri yalnız bu məhsulu almış müştərilər yazır. Mağaza təsdiqləyəndən sonra burada görünür.",
     empty: "Hələ rəy yoxdur. Məhsulu alıbsınızsa, ilk rəyi siz yazın.",
     rate: "Qiymətləndirin",

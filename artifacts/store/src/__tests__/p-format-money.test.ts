@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import fc from "fast-check";
-import { formatAzn, toAmount, MONEY_EMPTY } from "@/lib/format-money";
+import { formatAmount, formatAzn, toAmount, MONEY_EMPTY } from "@/lib/format-money";
 
 // Slice P, AC1: one money format, "12.50 AZN", that never prints NaN or "-0.00".
 describe("formatAzn", () => {
@@ -54,5 +54,14 @@ describe("formatAzn", () => {
         expect(formatAzn(n).replaceAll("\u00a0", "")).toBe(`${n < 0 ? "-" : ""}${(Math.abs(cents) / 100).toFixed(2)} AZN`);
       }),
     );
+  });
+});
+
+describe("formatAmount", () => {
+  it("formats amounts >= 1000 with no-break space thousands grouping without currency suffix", () => {
+    expect(formatAmount(1020)).toBe("1\u00a0020.00");
+    expect(formatAmount(11357.5)).toBe("11\u00a0357.50");
+    expect(formatAmount(999.99)).toBe("999.99");
+    expect(formatAmount(null)).toBe(MONEY_EMPTY);
   });
 });

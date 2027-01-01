@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import React from "react";
 import { render, fireEvent, waitFor, screen, cleanup, act } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
@@ -53,6 +53,10 @@ function mockRoleResult(data: { role: string } | null, error: { code?: string; m
   });
 }
 
+beforeAll(async () => {
+  await import("@/pages/admin/admin-layout/AdminAuthedShell");
+}, 30_000);
+
 beforeEach(() => {
   // These assertions use English copy; the admin default locale is Azerbaijani.
   localStorage.setItem("admin-locale", "en");
@@ -73,7 +77,7 @@ beforeEach(() => {
     }
     if (url.includes("/admin/me")) {
       // #541: the owner's session (rbac-v1.md §13.1).
-      return new Response(JSON.stringify({ role: "admin", user_id: "admin-1", store_role: null, permissions: [], features: { role_editor: false } }), { status: 200, headers: { "Content-Type": "application/json" } });
+      return new Response(JSON.stringify({ role: "admin", user_id: "admin-1", store_role: null, permissions: [] }), { status: 200, headers: { "Content-Type": "application/json" } });
     }
     return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { "Content-Type": "application/json" } });
   });
@@ -90,9 +94,12 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     const { hook } = memoryLocation({ path: "/admin" });
     render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("admin-child")).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("admin-child")).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
     act(() => {
       mocks.authCallback?.("SIGNED_OUT", null);
@@ -108,9 +115,12 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     const { hook } = memoryLocation({ path: "/admin" });
     render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("admin-child")).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("admin-child")).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
     act(() => {
       window.dispatchEvent(new CustomEvent(ADMIN_UNAUTHORIZED_EVENT));
@@ -149,15 +159,75 @@ describe("SHL-007: AdminLayout auth subscription, role states, and resilient log
     const { hook } = memoryLocation({ path: "/admin" });
     render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
 
-    await waitFor(() => {
-      expect(screen.getByTestId("admin-child")).toBeTruthy();
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("admin-child")).toBeTruthy();
+      },
+      { timeout: 5000 },
+    );
 
-    const signOutButtons = screen.getAllByRole("button", { name: /Sign Out/i });
-    fireEvent.click(signOutButtons[0]);
+    const accountTrigger = document.querySelector("#admin-sidebar button[aria-haspopup='menu']") as HTMLButtonElement;
+    expect(accountTrigger).toBeTruthy();
+    fireEvent.click(accountTrigger);
+
+    const signOutButton = screen.getByRole("menuitem", { name: /Sign Out/i });
+    fireEvent.click(signOutButton);
 
     await waitFor(() => {
       expect(mocks.signOut).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("skips auth.getUser() and runs selectUserRole + /admin/me in parallel when getSession returns user + token", async () => {
+    mocks.getSession.mockResolvedValue({ data: { session: { access_token: "tok-fast", user: { id: "admin-fast" } } } });
+    const events: string[] = [];
+    let resolveRole!: (v: unknown) => void;
+    let resolveMe!: (v: Response) => void;
+
+    mocks.from.mockReturnValue({
+      select: () => ({
+        eq: () => ({
+          single: () => {
+            events.push("role:start");
+            return new Promise((resolve) => {
+              resolveRole = resolve;
+            });
+          },
+        }),
+      }),
+    });
+    mocks.fetchMock.mockImplementation((input: string | URL | Request) => {
+      const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+      if (url.includes("/admin/me")) {
+        events.push("me:start");
+        return new Promise<Response>((resolve) => {
+          resolveMe = resolve;
+        });
+      }
+      if (url.includes("/admin/inbox/count")) {
+        return Promise.resolve(new Response(JSON.stringify({ count: 0 }), { status: 200 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ ok: true }), { status: 200 }));
+    });
+
+    const { hook } = memoryLocation({ path: "/admin" });
+    render(h(WouterRouter, { hook, children: h(AdminLayout, null, h("div", { "data-testid": "admin-child" }, "Dashboard Body")) }));
+
+    await waitFor(() => {
+      expect(events).toEqual(["role:start", "me:start"]);
+    });
+    expect(mocks.getUser).not.toHaveBeenCalled();
+
+    resolveRole({ data: { role: "admin" }, error: null });
+    resolveMe(
+      new Response(
+        JSON.stringify({ role: "admin", user_id: "admin-fast", store_role: null, permissions: [] }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("admin-child")).toBeTruthy();
     });
   });
 });

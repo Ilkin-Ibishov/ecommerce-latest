@@ -50,6 +50,7 @@ describe("delivery dates", () => {
   it("says when on an order page, and nothing for an order without dates", () => {
     const window = { promised_from: "2026-12-23", promised_to: "2026-12-24" };
     expect(orderTimeText({ ...window, delivery_time_choice: "asap" }, "az", t)).toBe("Tez · 23–24 dekabr");
+    expect(orderTimeText({ delivery_time_choice: "asap", promised_from: null, promised_to: "2026-12-25" }, "az", t)).toBe("Tez · 25 dekabr");
     expect(orderTimeText({ delivery_time_choice: "asap", promised_from: null }, "az", t)).toBe("Tez");
     expect(orderTimeText({ promised_from: "2026-12-24", promised_to: "2026-12-24", delivery_time_choice: "date" }, "az", t)).toBe("24 dekabr, cümə axşamı");
     expect(orderTimeText(window, "az", t)).toBe("23–24 dekabr");

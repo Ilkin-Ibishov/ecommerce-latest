@@ -1,9 +1,11 @@
 import { useEffect, useCallback, useRef } from "react";
+import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { fetchQuickViewProduct } from "@/lib/queries/quick-view";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount } from "@/lib/format-money";
 import { useOptionalSettings } from "@/lib/settings/context";
 import { useCart } from "@/lib/cart/context";
 import { toastCartAdd } from "@/hooks/use-toast";
@@ -18,12 +20,18 @@ import {
 } from "@/components/ui/dialog";
 
 import { fill } from "@/lib/i18n/fill";
+import { PriceText } from "./product-card/PriceText";
+import { needsOptionChoice, resolveProductCtaLabel } from "@/lib/storefront/option-choice";
+
 export interface QuickViewModalProps {
   productSlug: string;
   open: boolean;
   onClose: () => void;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
   locale: string;
+  variantCount?: number | null;
+  /** Lowest variant price when the variants' prices differ (#785 US-4). */
+  fromPrice?: number | null;
 }
 
 function QuickViewSkeleton() {
@@ -45,8 +53,11 @@ export function QuickViewModal({
   onClose,
   triggerRef,
   locale,
+  variantCount,
+  fromPrice,
 }: QuickViewModalProps) {
   const { t } = useI18n();
+  const [, setLocation] = useLocation();
   const settings = useOptionalSettings();
   const { addItem } = useCart();
 
@@ -78,22 +89,31 @@ export function QuickViewModal({
   }, [open, triggerRef]);
 
   const hasValidPrice = Boolean(product && Number.isFinite(Number(product.price)) && Number(product.price) > 0);
+  const chooseOptions = needsOptionChoice(variantCount);
+  const onSale = Boolean(fromPrice == null && product && product.original_price != null && product.original_price > product.price);
 
   const handleAddToCart = useCallback(async () => {
-    if (!product || !hasValidPrice) return;
+    if (!product) return;
+    if (chooseOptions) {
+      onClose();
+      setLocation(`/${locale}/products/${product.slug}`);
+      return;
+    }
+    if (!hasValidPrice) return;
     if (addItem(
       {
         product_id: product.product_id,
         slug: product.slug,
         title: product.title,
         price: Number(product.price),
+        ...(onSale ? { original_price: Number(product.original_price) } : {}),
         image: product.image,
       },
       1
     )) {
       toastCartAdd(t, product.title);
     }
-  }, [product, hasValidPrice, addItem, t]);
+  }, [product, hasValidPrice, onSale, addItem, t, chooseOptions, onClose, setLocation, locale]);
 
   const threshold = settings?.free_delivery_threshold_azn ?? null;
   const hasFreeDelivery =
@@ -102,7 +122,6 @@ export function QuickViewModal({
     threshold !== null &&
     Number(threshold) > 0;
 
-  const onSale = Boolean(product && product.original_price != null && product.original_price > product.price);
   const percent = product && onSale && product.original_price
     ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
     : null;
@@ -155,11 +174,11 @@ export function QuickViewModal({
 
               <p className="flex items-baseline gap-2 tabular-nums">
                 <span className={cn("text-[22px] font-semibold", onSale && "text-destructive")}>
-                  {product.price.toFixed(2)} AZN
+                  <PriceText price={product.price} fromPrice={fromPrice} />
                 </span>
                 {onSale && product.original_price != null && (
                   <span className="text-[15px] font-medium text-muted-foreground line-through">
-                    {product.original_price.toFixed(2)}
+                    {formatAmount(product.original_price)}
                   </span>
                 )}
               </p>
@@ -169,7 +188,7 @@ export function QuickViewModal({
 
               {hasFreeDelivery && (
                 <p className="text-sm text-muted-foreground">
-                  {fill(t("StoreBrowse.product.freeDelivery"), { amount: String(threshold) })}
+                  {fill(t("StoreBrowse.product.freeDelivery"), { amount: formatAmount(threshold) })}
                 </p>
               )}
 
@@ -177,11 +196,11 @@ export function QuickViewModal({
                 <AnimatedCartButton
                   onAdd={handleAddToCart}
                   disabled={product.stock === 0 || !hasValidPrice}
-                  label={
-                    product.stock === 0
-                      ? t("StickyBar.outOfStock")
-                      : t("StickyBar.addToCart")
-                  }
+                  label={resolveProductCtaLabel(t, {
+                    chooseOptions,
+                    outOfStock: product.stock === 0,
+                    addToCartKey: "StickyBar.addToCart",
+                  })}
                   successLabel={t("StoreBrowse.product.inCart")}
                   size="md"
                   className="min-w-0 flex-1"

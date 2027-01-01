@@ -31,7 +31,7 @@ import { ReceiptScannerBar } from "@/components/admin/ReceiptScannerBar";
 import { BarcodeVariantPicker } from "@/components/admin/BarcodeVariantPicker";
 import { ACTION_LABEL_KEYS, ENTITY_LABEL_KEYS, getAuditEntityHref } from "@/components/admin/audit-action-labels";
 import { InventoryTable } from "@/pages/admin/inventory/InventoryTable";
-import { formatMoney } from "@/pages/admin/inventory/format";
+import { formatAzn as formatMoney } from "@/lib/format-money";
 import type { InventoryProduct } from "@/pages/admin/inventory/types";
 
 const h = React.createElement;

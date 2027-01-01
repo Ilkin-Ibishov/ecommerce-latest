@@ -1,58 +1,106 @@
-import { isProductionRuntime } from "./runtime-env";
+import { parseConfig, SCHEMA_ENV_KEYS, type AppConfig } from "./config-schema";
+import { HOSTING_MARKERS } from "./runtime-env";
+import { resolveR2Config, type R2Config } from "./r2-client";
+import { cloudflareSaasEnv, type CloudflareSaasEnv } from "./platform/own-domain-cloudflare";
+
+export { parseConfig, type AppConfig } from "./config-schema";
+
+const SUPABASE_ENV_KEYS = [
+  "SUPABASE_URL",
+  "VITE_SUPABASE_URL",
+  "SUPABASE_ANON_KEY",
+  "VITE_SUPABASE_ANON_KEY",
+  "SUPABASE_SERVICE_ROLE_KEY",
+] as const;
+
+const WATCHED_KEYS = [...SCHEMA_ENV_KEYS, ...HOSTING_MARKERS, ...SUPABASE_ENV_KEYS] as const;
+
+let cached: { snapshot: Record<string, string | undefined>; value: AppConfig } | null = null;
+
+function takeSnapshot(raw: NodeJS.ProcessEnv): Record<string, string | undefined> {
+  const snap: Record<string, string | undefined> = {};
+  for (const key of WATCHED_KEYS) snap[key] = raw[key];
+  return snap;
+}
+
+function isFresh(snap: Record<string, string | undefined>, raw: NodeJS.ProcessEnv): boolean {
+  for (const key of WATCHED_KEYS) {
+    if (snap[key] !== raw[key]) return false;
+  }
+  return true;
+}
 
 /**
- * The one place the API reads process.env (except the Supabase URL/key resolvers in ./env.ts).
- * Getters read lazily, so tests that set env vars after import still see them.
- * Unset and empty values behave exactly as the old inline `process.env.X` reads did.
+ * Returns the Zod-validated API server config. Automatically re-parses when any
+ * watched key on `process.env` mutates (so test stubs remain isolated).
  */
-const env = (): NodeJS.ProcessEnv => process.env;
+export function getConfig(): AppConfig {
+  const raw = process.env;
+  if (cached && isFresh(cached.snapshot, raw)) return cached.value;
+  const snapshot = takeSnapshot(raw);
+  const value = parseConfig(raw);
+  cached = { snapshot, value };
+  return value;
+}
 
-export const config = {
-  get port() { return env()["PORT"]; },
-  get isProduction() { return env().NODE_ENV === "production"; },
-  get isProductionRuntime() { return isProductionRuntime(env()); },
-  /** Outside a real deployment a request without a store host falls back to the first store (dev, E2E). */
-  get allowDefaultStore() { return !isProductionRuntime(env()); },
-  get logLevel() { return env().LOG_LEVEL; },
-  get sentryDsn() { return env().SENTRY_DSN; },
-  get sentryEnvironment() { return env().SENTRY_ENVIRONMENT ?? env().NODE_ENV ?? "development"; },
-  get sentryRelease() { return env().SENTRY_RELEASE ?? env().RAILWAY_GIT_COMMIT_SHA; },
-  get sentryTracesSampleRate() { return Number(env().SENTRY_TRACES_SAMPLE_RATE ?? "0.1"); },
-  get posthogApiKey() { return env().POSTHOG_API_KEY?.trim() ?? ""; },
-  get posthogHost() { return env().POSTHOG_HOST?.trim() || "https://eu.i.posthog.com"; },
-  get allowedOrigins() { return env().ALLOWED_ORIGINS?.split(",").map((s) => s.trim()).filter(Boolean) || []; },
-  get platformDomain() { return env().PLATFORM_DOMAIN; },
-  get publicApiUrl() { return env().PUBLIC_API_URL; },
-  get legacyFirstStoreHosts() { return env().LEGACY_FIRST_STORE_HOSTS ?? ""; },
-  get e2eDisableGlobalRateLimit() { return env().E2E_DISABLE_GLOBAL_RATELIMIT === "1"; },
-  get e2eDisableAuthRateLimit() { return env().E2E_DISABLE_AUTH_RATELIMIT === "1"; },
-  get controlPlaneAnonKey() { return env().CONTROL_PLANE_SUPABASE_ANON_KEY ?? env().CONTROL_PLANE_SUPABASE_SERVICE_KEY ?? ""; },
-  get platformQuotaUrl() { return env().PLATFORM_QUOTA_URL; },
-  /** Bank details shown on a plan invoice (S15). Empty until the platform owner sets PLAN_BANK_DETAILS. */
-  get planBankDetails() { return env().PLAN_BANK_DETAILS?.trim() ?? ""; },
-  get platformStatusUrl() { return env().PLATFORM_STATUS_URL ?? ""; },
-  get platformSchedulerSecret() { return env().PLATFORM_SCHEDULER_SECRET ?? ""; },
-  get platformSecretMaster() { return env().PLATFORM_SECRET_MASTER; },
-  get storePlatformSecret() { return env().STORE_PLATFORM_SECRET; },
-  get platformControlPlaneUrl() { return env().PLATFORM_CONTROL_PLANE_URL; },
-  get multiTenantActivation() { return env().MULTI_TENANT_ACTIVATION === "1"; },
-  get bootstrapSecret() { return env().BOOTSTRAP_SECRET; },
-  get sessionSecret() { return env().SESSION_SECRET; },
-  get devLoginPhones() { return env().DEV_LOGIN_PHONES ?? ""; },
-  /** Sign-in codes one store may send in 24 hours (design note password-sign-in.md, case 1). Default 300. */
-  get otpStoreDailyCap() {
-    const n = Number(env().OTP_STORE_DAILY_CAP);
-    return Number.isInteger(n) && n > 0 ? n : 300;
-  },
-  get trialDays() { return env().TRIAL_DAYS; },
-  /** #538 (rbac-v1.md §14.3): role editor flag, `off` | `all` | comma-separated store ids. Unset means off. */
-  get rbacRoleEditor() { return env().RBAC_ROLE_EDITOR?.trim() ?? ""; },
-  get messagingCredentialsKey() { return env().MESSAGING_CREDENTIALS_KEY; },
-  get ultramsgInstance() { return env().ULTRAMSG_INSTANCE ?? ""; },
-  get ultramsgToken() { return env().ULTRAMSG_TOKEN ?? ""; },
-  get evolutionApiUrl() { return env().EVOLUTION_API_URL?.trim().replace(/\/+$/, "") ?? ""; },
-  get evolutionApiKey() { return env().EVOLUTION_API_KEY?.trim() ?? ""; },
-  get evolutionPlatformInstance() { return env().EVOLUTION_PLATFORM_INSTANCE?.trim() ?? ""; },
-  get evolutionWebhookSecret() { return env().EVOLUTION_WEBHOOK_SECRET?.trim() ?? ""; },
-  get evolutionWebhookUrl() { return env().EVOLUTION_WEBHOOK_URL?.trim().replace(/\/+$/, "") ?? ""; },
+/** Clears the cached config snapshot (useful in tests between env mutations). */
+export function resetConfigForTest(): void {
+  cached = null;
+}
+
+/**
+ * The one place the API reads `process.env`. Getters delegate lazily to `getConfig()`
+ * so runtime env overrides in tests take effect without module reloads.
+ */
+export const config: AppConfig & {
+  readonly r2: R2Config | null;
+  readonly cloudflareSaas: CloudflareSaasEnv | null;
+  readonly rawEnv: NodeJS.ProcessEnv;
+} = {
+  get port() { return getConfig().port; },
+  get isProduction() { return getConfig().isProduction; },
+  get isProductionRuntime() { return getConfig().isProductionRuntime; },
+  get allowDefaultStore() { return getConfig().allowDefaultStore; },
+  get logLevel() { return getConfig().logLevel; },
+  get sentryDsn() { return getConfig().sentryDsn; },
+  get sentryEnvironment() { return getConfig().sentryEnvironment; },
+  get sentryRelease() { return getConfig().sentryRelease; },
+  get sentryTracesSampleRate() { return getConfig().sentryTracesSampleRate; },
+  get posthogApiKey() { return getConfig().posthogApiKey; },
+  get posthogHost() { return getConfig().posthogHost; },
+  get allowedOrigins() { return getConfig().allowedOrigins; },
+  get platformDomain() { return getConfig().platformDomain; },
+  get publicApiUrl() { return getConfig().publicApiUrl; },
+  get legacyFirstStoreHosts() { return getConfig().legacyFirstStoreHosts; },
+  get e2eDisableGlobalRateLimit() { return getConfig().e2eDisableGlobalRateLimit; },
+  get e2eDisableAuthRateLimit() { return getConfig().e2eDisableAuthRateLimit; },
+  get controlPlaneAnonKey() { return getConfig().controlPlaneAnonKey; },
+  get platformQuotaUrl() { return getConfig().platformQuotaUrl; },
+  get planBankDetails() { return getConfig().planBankDetails; },
+  get platformStatusUrl() { return getConfig().platformStatusUrl; },
+  get platformSchedulerSecret() { return getConfig().platformSchedulerSecret; },
+  get platformSecretMaster() { return getConfig().platformSecretMaster; },
+  get storePlatformSecret() { return getConfig().storePlatformSecret; },
+  get platformControlPlaneUrl() { return getConfig().platformControlPlaneUrl; },
+  get multiTenantActivation() { return getConfig().multiTenantActivation; },
+  get bootstrapSecret() { return getConfig().bootstrapSecret; },
+  get sessionSecret() { return getConfig().sessionSecret; },
+  get devLoginPhones() { return getConfig().devLoginPhones; },
+  get otpStoreDailyCap() { return getConfig().otpStoreDailyCap; },
+  get trialDays() { return getConfig().trialDays; },
+  get messagingCredentialsKey() { return getConfig().messagingCredentialsKey; },
+  get ultramsgInstance() { return getConfig().ultramsgInstance; },
+  get ultramsgToken() { return getConfig().ultramsgToken; },
+  get evolutionApiUrl() { return getConfig().evolutionApiUrl; },
+  get evolutionApiKey() { return getConfig().evolutionApiKey; },
+  get evolutionPlatformInstance() { return getConfig().evolutionPlatformInstance; },
+  get evolutionWebhookSecret() { return getConfig().evolutionWebhookSecret; },
+  get evolutionWebhookUrl() { return getConfig().evolutionWebhookUrl; },
+  get supabase() { return getConfig().supabase; },
+  get supabaseUrl() { return getConfig().supabaseUrl; },
+  get controlPlane() { return getConfig().controlPlane; },
+  get r2PublicUrl() { return getConfig().r2PublicUrl; },
+  get r2() { return resolveR2Config(process.env); },
+  get cloudflareSaas() { return cloudflareSaasEnv(process.env); },
+  get rawEnv() { return process.env; },
 };

@@ -7,6 +7,7 @@ type Dict = Record<string, unknown>;
 interface I18nContextValue {
   locale: string;
   t: (key: TranslationKey) => string;
+  ready: boolean;
 }
 
 function makeT(dict: Dict): (key: TranslationKey) => string {
@@ -46,6 +47,7 @@ const adminLoaders: Record<string, () => Promise<{ default: Dict }>> = {
 const I18nContext = createContext<I18nContextValue>({
   locale: "az",
   t: makeT(azStorefront),
+  ready: true,
 });
 
 export function I18nProvider({
@@ -58,7 +60,9 @@ export function I18nProvider({
   children: ReactNode;
 }) {
   const normalized = locale === "ru" || locale === "en" ? locale : "az";
+  const loadKey = `${normalized}:${includeAdmin ? 1 : 0}`;
   const [, setVersion] = useState(0);
+  const [failedKey, setFailedKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof document !== "undefined" && locale) {
@@ -86,14 +90,23 @@ export function I18nProvider({
     }
 
     if (tasks.length > 0) {
-      Promise.all(tasks).then(() => {
-        if (!cancelled) setVersion((v) => v + 1);
-      });
+      setFailedKey((cur) => (cur === loadKey ? null : cur));
+      Promise.all(tasks)
+        .then(() => {
+          if (!cancelled) {
+            setFailedKey(null);
+            setVersion((v) => v + 1);
+          }
+        })
+        .catch((err: unknown) => {
+          void import("@/lib/sentry").then((m) => m.tryHandleChunkError(err)).catch(() => undefined);
+          if (!cancelled) setFailedKey(loadKey);
+        });
     }
     return () => {
       cancelled = true;
     };
-  }, [normalized, includeAdmin]);
+  }, [normalized, includeAdmin, loadKey]);
 
   const dict = useMemo(() => {
     const base = loadedStorefront[normalized] ?? azStorefront;
@@ -102,7 +115,9 @@ export function I18nProvider({
     return admin ? { ...base, Admin: admin } : base;
   }, [normalized, includeAdmin, loadedStorefront[normalized], loadedAdmin[normalized]]);
 
-  const value = useMemo(() => ({ locale, t: makeT(dict) }), [locale, dict]);
+  const dictLoaded = Boolean(loadedStorefront[normalized]) && (!includeAdmin || Boolean(loadedAdmin[normalized]));
+  const ready = dictLoaded || failedKey === loadKey;
+  const value = useMemo(() => ({ locale, t: makeT(dict), ready }), [locale, dict, ready]);
 
   return (
     <I18nContext.Provider value={value}>

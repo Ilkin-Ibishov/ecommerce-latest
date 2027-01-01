@@ -54,6 +54,21 @@ it("store settings are strict, non-empty and positive-integer strings", () => {
   expect(UpdateStoreSettingsSchema.safeParse({ low_stock_threshold: "5" }).success).toBe(true);
 });
 
+it("gift store settings accept true and false strings, refuse yes, and still refuse unknown keys (#819)", () => {
+  for (const key of ["recipient_orders_enabled", "recipient_pays_enabled"] as const) {
+    expect(UpdateStoreSettingsSchema.safeParse({ [key]: "true" }).success).toBe(true);
+    expect(UpdateStoreSettingsSchema.safeParse({ [key]: "false" }).success).toBe(true);
+    expect(UpdateStoreSettingsSchema.safeParse({ [key]: "yes" }).success).toBe(false);
+  }
+  expect(UpdateStoreSettingsSchema.safeParse({ recipient_orders_enabled: "true", unknown_key: "true" }).success).toBe(false);
+});
+
+it("the gift packaging setting takes a product id or empty for none (#913)", () => {
+  expect(UpdateStoreSettingsSchema.safeParse({ recipient_wrap_product_id: "0f8fad5b-d9cb-469f-a165-70867728950e" }).success).toBe(true);
+  expect(UpdateStoreSettingsSchema.safeParse({ recipient_wrap_product_id: "" }).success).toBe(true);
+  expect(UpdateStoreSettingsSchema.safeParse({ recipient_wrap_product_id: "box" }).success).toBe(false);
+});
+
 it("whatsapp test phone is trimmed and required", () => {
   expect(WhatsappTestSchema.safeParse({ phone: "  " }).success).toBe(false);
   expect(WhatsappTestSchema.parse({ phone: " +994501234567 " }).phone).toBe("+994501234567");

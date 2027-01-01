@@ -5,6 +5,7 @@
 import { Router, type IRouter } from "express";
 import { requireServiceCredential } from "../../middlewares/requireServiceCredential";
 import { getAdminSupabase } from "../../lib/supabase";
+import { PLATFORM_SCOPE } from "../../lib/service-scope";
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { sendInternalError } from "../../lib/db-error";
 
@@ -12,7 +13,7 @@ const router: IRouter = Router();
 
 router.post("/platform/trials/expire-due", requireServiceCredential, async (req, res): Promise<void> => {
   const nowIso = new Date().toISOString();
-  const { data, error } = await getAdminSupabase()
+  const { data, error } = await getAdminSupabase(PLATFORM_SCOPE)
     .from("stores")
     .update({ trial_expired_at: nowIso })
     .lte("trial_ends_at", nowIso)

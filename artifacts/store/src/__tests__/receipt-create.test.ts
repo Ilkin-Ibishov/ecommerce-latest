@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// A product and a supplier created without leaving the receipt: docs/design-notes/goods-receipt-large-invoices.md.
+// A product and a supplier created without leaving the receipt: docs/archive/design-notes/goods-receipt-large-invoices.md.
 // "AC n" is an acceptance criterion of the technical document.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import React from "react";

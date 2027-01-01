@@ -2,7 +2,7 @@ import { Router, type Request, type Response } from "express";
 import { requireAdmin } from "../../middlewares/requireAdmin";
 import { storeIdOf } from "../../lib/store-scope";
 import { sendDbError } from "../../lib/db-error";
-import { param } from "../../lib/param";
+import { param, UUID_RE as UUID_REGEX } from "../../lib/param";
 import { deletePassword, recordAuthEvent, revokeSessions } from "../../lib/auth-security";
 import { reportRequestError } from "../../lib/observability";
 import { writeAudit } from "../../lib/audit";
@@ -14,7 +14,6 @@ import { writeAudit } from "../../lib/audit";
  */
 const router = Router();
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RESETTABLE_ROLES: ReadonlySet<string> = new Set(["staff", "courier"]);
 
 router.post("/admin/users/:id/reset-password", requireAdmin, async (req: Request, res: Response): Promise<void> => {

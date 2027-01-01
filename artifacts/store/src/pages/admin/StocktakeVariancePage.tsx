@@ -248,7 +248,7 @@ export default function StocktakeVariancePage({ id }: StocktakeVariancePageProps
         <div
           role="status"
           aria-live="polite"
-          className="p-3.5 text-sm text-warning bg-warning/10 border border-warning/30 rounded-xl flex items-start gap-2.5"
+          className="p-3.5 text-sm text-warning-text bg-warning/10 border border-warning/30 rounded-xl flex items-start gap-2.5"
         >
           <AlertTriangle size={18} className="shrink-0 text-warning mt-0.5" aria-hidden="true" />
           <div className="space-y-0.5">

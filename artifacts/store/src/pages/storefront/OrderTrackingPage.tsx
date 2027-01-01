@@ -1,6 +1,7 @@
 import { usePageTitle } from "@/lib/usePageTitle";
 import { useEffect, useState, useCallback } from "react";
 import { Link } from "wouter";
+import { formatDisplayDate } from "@/lib/az-dates";
 import { useI18n } from "@/lib/i18n/context";
 import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
@@ -15,6 +16,7 @@ import type { OrderSchedule } from "@/lib/delivery-time";
 import type { StatusHistoryEntry } from "@/lib/order-tracking/deriveStepStates";
 
 import { dButtonVariants } from "@/components/ui/button";
+import { orderAmountChip } from "@/lib/checkout-gift";
 import { orderNo } from "@workspace/common";
 interface OrderTrackingPageProps {
   locale: string;
@@ -36,6 +38,7 @@ interface OrderData extends OrderSchedule {
   delivery_address: string;
   /** #500: null for an order placed without details. */
   address_details?: Partial<Record<"building" | "entrance" | "floor" | "apartment" | "landmark", string | null>> | null;
+  notes?: string | null;
   total_azn: number;
   discount_azn: number;
   delivery_fee_azn?: number | null;
@@ -44,13 +47,8 @@ interface OrderData extends OrderSchedule {
   status_history: StatusHistoryEntry[];
   is_pickup?: boolean;
   delivery_method_name?: string | null;
+  gift_payer?: "sender" | "recipient" | null;
 }
-
-const LOCALE_MAP: Record<string, string> = {
-  az: "az-AZ",
-  ru: "ru-RU",
-  en: "en-US",
-};
 
 /** Headline per order status (OrderTrack board): says where the order is in plain words. */
 const STATUS_HEADLINE: Record<string, string> = {
@@ -64,16 +62,6 @@ const STATUS_HEADLINE: Record<string, string> = {
   cancelled: "StoreBuy.track.head.cancelled",
   refused_at_delivery: "StoreBuy.track.head.refused",
 };
-
-function formatDate(dateStr: string, locale: string): string {
-  const dateLocale = LOCALE_MAP[locale] || "en-US";
-  const date = new Date(dateStr);
-  return date.toLocaleDateString(dateLocale, {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
 
 function getDeliveryMessage(
   status: string,
@@ -89,15 +77,7 @@ function getDeliveryMessage(
     case "delivered": {
       const deliveredEntry = history.find((h) => h.new_status === "delivered");
       if (deliveredEntry) {
-        const dateLocale = LOCALE_MAP[locale] || "en-US";
-        const date = new Date(deliveredEntry.changed_at);
-        const formatted = date.toLocaleDateString(dateLocale, {
-          year: "numeric",
-          month: "long",
-          day: "numeric",
-          hour: "2-digit",
-          minute: "2-digit",
-        });
+        const formatted = formatDisplayDate(deliveredEntry.changed_at, locale, { year: true, time: true });
         return `${t("OrderTracking.deliveredAt")} ${formatted}`;
       }
       return t("OrderTracking.delivered");
@@ -215,9 +195,9 @@ export default function OrderTrackingPage({ locale, shortId }: OrderTrackingPage
           </h1>
           {deliveryMessage && <p className="text-base leading-relaxed text-muted-foreground">{deliveryMessage}</p>}
           <div className="flex flex-wrap gap-2 pt-1 text-sm text-ink">
-            <span className="rounded-full bg-secondary px-3 py-1.5">{formatDate(order.created_at, locale)}</span>
+            <span className="rounded-full bg-secondary px-3 py-1.5">{formatDisplayDate(order.created_at, locale, { year: true })}</span>
             <span className="tabular rounded-full bg-secondary px-3 py-1.5">
-              {t("StoreBuy.checkout.payOnDeliveryChip").replace("{amount}", Number(order.total_azn).toFixed(2))}
+              {orderAmountChip(t, { giftPayer: order.gift_payer, feeKnown, total: order.total_azn })}
             </span>
           </div>
         </section>

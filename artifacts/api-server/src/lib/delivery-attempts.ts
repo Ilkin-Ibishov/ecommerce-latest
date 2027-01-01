@@ -64,6 +64,7 @@ async function tellOwner(req: Request, orderId: string, attemptNo: number, reaso
     const { data: owner } = await db.from("users").select("phone").eq("role", "admin").not("phone", "is", null).limit(1).maybeSingle();
     if (!owner?.phone) return;
     queueNotification({
+      storeId: db.storeId,
       type: "owner_delivery_failed",
       recipient: owner.phone,
       payload: { order_id: orderId, attempt_no: attemptNo, reason },

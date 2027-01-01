@@ -42,7 +42,7 @@ const ProductTranslation = z
 
 const SLUG_REGEX = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-export const CreateProductSchema = CreateAdminProductBody.extend({
+const ProductWriteBase = CreateAdminProductBody.extend({
   slug: z.string().trim().regex(SLUG_REGEX, "Slug must contain only lowercase letters, numbers, and hyphens"),
   translations: z
     .array(ProductTranslation)
@@ -51,16 +51,21 @@ export const CreateProductSchema = CreateAdminProductBody.extend({
       "Duplicate lang_code in translations",
     )
     .optional(),
-}).refine(
-  (d) => d.original_price == null || d.original_price > d.price,
-  { message: "Original price must be greater than price", path: ["original_price"] },
-).refine(
-  (d) => !d.is_on_sale || (d.original_price != null && d.original_price > d.price),
-  { message: "Original price is required when product is on sale", path: ["original_price"] },
-);
+});
 
-// Update sends the same full payload as create in the admin UI.
-export const UpdateProductSchema = CreateProductSchema;
+const originalAbovePrice = (d: { price: number; original_price?: number | null }) =>
+  d.original_price == null || d.original_price > d.price;
+const saleNeedsOriginal = (d: { price: number; original_price?: number | null; is_on_sale?: boolean }) =>
+  !d.is_on_sale || (d.original_price != null && d.original_price > d.price);
+
+export const CreateProductSchema = ProductWriteBase
+  .refine(originalAbovePrice, { message: "Original price must be greater than price", path: ["original_price"] })
+  .refine(saleNeedsOriginal, { message: "Original price is required when product is on sale", path: ["original_price"] });
+
+// Update never creates option types or matrix variants (#754 M-4), nor wipes product_images.variant_id (H4).
+export const UpdateProductSchema = ProductWriteBase.omit({ option_types: true, variants: true, images: true })
+  .refine(originalAbovePrice, { message: "Original price must be greater than price", path: ["original_price"] })
+  .refine(saleNeedsOriginal, { message: "Original price is required when product is on sale", path: ["original_price"] });
 
 // A quick stock edit is a correction or a write-off. Receipts, returns and stocktakes have their own documents.
 export const UpdateProductStockSchema = SetProductStockBody.extend({

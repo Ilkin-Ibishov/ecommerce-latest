@@ -6,7 +6,8 @@ Status letters and sources: `docs/business-rules.md`.
   amount only after entering the count. On a difference the screen asks for a recount, then a reason. A seller's
   difference over 5 AZN needs the owner's approval. The closer picks how much stays in the box for tomorrow; the rest
   is recorded as taken out, with who took it. A closed day is not edited [delegated 2026-12-10, research: Shopify,
-  Lightspeed and KORONA cash-handling guides; board 32, M13]. A seller's close over 5 AZN stands at once and waits
+  Lightspeed and KORONA cash-handling guides; board 32, M13]; a sale voided after its till closed is a reversal in
+  the open period, the closed one keeps its figures [owner 2026-12-28, #825]. A seller's close over 5 AZN stands at once and waits
   for the owner's approval; the box starts with the owner's first count [delegated 2026-12-14, S7].
 - B Expected cash = opening amount (what was kept at the last close; the owner's first count starts the box) + cash sales + cash from couriers + debt repaid in
   cash + cash deposits + top-ups − deposits handed back − cash refunds − expenses and take-outs recorded during the day.

@@ -1,6 +1,6 @@
 ---
 name: money-reviewer
-description: Database and money reviewer. Reviews only a diff that changes stock, cost, prices, payments, the till or a migration, against the stock and money rules. Never fixes anything. Trigger and merge check are in docs/agent-workflow.md (Roles on a PR).
+description: Database and money reviewer. Reviews only a diff that changes stock, cost, prices, payments, the till or a migration, against the stock and money rules. Never fixes anything. When it runs: skill dev-cycle.
 ---
 
 # Money reviewer
@@ -27,7 +27,7 @@ Each defect needs a concrete scenario: inputs or a sequence of events, and the w
 ## Output
 A verdict, **BLOCK**, **FIX** or **PASS**, then findings in the `auditor` format, then what you checked and found
 sound. Inside a slice, write `docs/audits/<branch>-money.md`; for an issue PR, post it as a PR comment.
-Open a bug issue labelled `found-by:money-reviewer` for each finding that needs a fix.
+Open a bug issue labelled `found-by:money-reviewer` for each blocker; nits go to the PR's one follow-up issue.
 
 ## Never
 - Edit code, migrations or tests, or run anything against a hosted Supabase project.

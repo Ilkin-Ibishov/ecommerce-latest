@@ -3,6 +3,7 @@ import { platformStatus } from "../middlewares/platformStatus";
 import { router, SUPPORTED_LOCALES, type Locale } from "./pages-shared";
 import { param } from "../lib/param";
 import { sendInternalError } from "../lib/db-error";
+import { setPublicStorefrontCache } from "../lib/public-cache";
 
 /**
  * GET /api/pages
@@ -45,6 +46,7 @@ router.get("/pages", platformStatus("storefront_read"), async (req, res): Promis
     };
   });
 
+  setPublicStorefrontCache(res);
   res.json(result);
 });
 
@@ -97,6 +99,7 @@ router.get("/pages/:slug", platformStatus("storefront_read"), async (req, res): 
   }
 
   // Return page metadata + resolved translation
+  setPublicStorefrontCache(res);
   res.json({
     id: page.id,
     slug: page.slug,

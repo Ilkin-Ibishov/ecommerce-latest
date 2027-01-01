@@ -1,11 +1,11 @@
 import { Router, type Request, type Response } from "express";
+import { SHOP_UTC_OFFSET_MINUTES } from "@workspace/common";
 import { storeDb } from "../../lib/store-db";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
 
 const router = Router();
 
-const SHOP_UTC_OFFSET_MINUTES = 240; // Asia/Baku (UTC+4)
 const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function resolveMarginBound(raw: string, isEndBound: boolean): string | null {

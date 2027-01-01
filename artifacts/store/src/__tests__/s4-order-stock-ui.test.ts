@@ -55,6 +55,12 @@ describe("orderStockNoticeKey", () => {
     expect(orderStockNoticeKey({ status: "shipped" }, "refused_at_delivery")).toBe("Admin.OrderDetail.courierUnitsWarning");
   });
 
+  it("#775: handing over a pickup order asks for its payment, never the courier text", () => {
+    expect(orderStockNoticeKey({ status: "ready_for_dispatch", is_pickup: true }, "delivered"))
+      .toBe("Admin.OrderDesk.err_pickup_payment_required");
+    expect(orderStockNoticeKey({ status: "ready_for_dispatch", is_pickup: false }, "shipped")).toBeNull();
+  });
+
   it("sends only refused lines above zero", () => {
     expect(refusedLinesPayload({ a: "", b: "0", c: "2", d: "x" })).toEqual([{ item_id: "c", quantity: 2 }]);
   });

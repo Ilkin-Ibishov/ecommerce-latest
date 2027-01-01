@@ -67,8 +67,25 @@ describe("CNT-020 & SHL-004: load errors, loading state, and mutation failure fe
   });
 
   it("CNT-020: BannersPage and CommentsPage show error alert without empty state when load fails", async () => {
-    mocks.supabaseFromSpy.mockReturnValue({
-      select: () => ({ order: async () => ({ data: null, error: { message: "Banners failed" } }) }),
+    mocks.supabaseFromSpy.mockImplementation((table: string) => {
+      if (table === "products") {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: () => ({
+                order: async () => ({ data: [], error: null }),
+              }),
+            }),
+          }),
+        };
+      }
+      return {
+        select: () => ({
+          order: () => ({
+            order: async () => ({ data: null, error: { message: "Banners failed" } }),
+          }),
+        }),
+      };
     });
     render(React.createElement(BannersPage));
     // D1 (tenant isolation test 2026-12-19): the database's own text stays off the page.

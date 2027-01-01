@@ -1,16 +1,31 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { selectUserRole } from "@/lib/queries/admin-reads";
-import { apiUrl } from "@/lib/api";
-import { adminFetch, ADMIN_UNAUTHORIZED_EVENT } from "@/lib/admin-fetch";
+import { ADMIN_UNAUTHORIZED_EVENT } from "@/lib/admin-fetch";
+import { refreshCachesOnAdminWrite } from "@/lib/admin-data-event";
+import { clearInbox, refreshInbox, useInbox } from "./useNeedsYouCounts";
+import { preloadAdminPage } from "./preload-admin-page";
 import { setSentryUser } from "@/lib/sentry";
 import { identifyPostHogUser, resetPostHogUser } from "@/lib/posthog";
 import { toast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n/context";
 import { NO_ACCESS, legacyAccess, sameAccess, type AdminAccess } from "@/lib/admin-access";
-import { loadAdminAccess } from "./load-admin-access";
+import { fetchAdminMe, loadAdminAccess } from "./load-admin-access";
+import { getStoreId } from "@/lib/store-context";
+import { startTodayEarly } from "@/pages/admin/dashboard/today-query";
 
 export type AuthStatus = "checking" | "authed" | "unauthenticated" | "not_staff" | "courier" | "error";
+
+function isSessionMissingError(err: { status?: number; message?: string }): boolean {
+  const msg = err.message?.toLowerCase() ?? "";
+  return err.status === 401 || err.status === 403 || msg.includes("session") || msg.includes("jwt") || msg.includes("token");
+}
+
+function preloadAdminShell(): void {
+  void import("./AdminAuthedShell").catch(() => undefined);
+  preloadAdminPage(window.location.pathname);
+}
 
 export function useAdminSession() {
   const { t } = useI18n();
@@ -19,15 +34,28 @@ export function useAdminSession() {
   const [authStatus, setAuthStatus] = useState<AuthStatus>("checking");
   const [userRole, setUserRole] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  const [userDisplayName, setUserDisplayName] = useState<string | null>(null);
   // #541: what the menu, tabs and buttons follow (GET /admin/me, or users.role against an old API).
   const [access, setAccess] = useState<AdminAccess>(NO_ACCESS);
   const accessRefreshRef = useRef<Promise<void> | null>(null);
   const bootstrapAvailable = false;
-  const [inboxCount, setInboxCount] = useState<number>(0);
   const [sessionExpired, setSessionExpired] = useState(false);
   const authed = authStatus === "authed";
+  const inboxCount = useInbox(authed).count;
   const checkSeqRef = useRef(0);
   const verifyInFlightRef = useRef<Promise<void> | null>(null);
+  const queryClient = useContext(QueryClientContext);
+  const queryClientRef = useRef(queryClient);
+  queryClientRef.current = queryClient;
+
+  const clearSessionUser = useCallback((nextStatus: AuthStatus) => {
+    setUserRole(null);
+    setUserId(null);
+    setUserDisplayName(null);
+    setSentryUser(null);
+    resetPostHogUser();
+    setAuthStatus(nextStatus);
+  }, []);
 
   const verifySession = useCallback(() => {
     if (verifyInFlightRef.current) return verifyInFlightRef.current;
@@ -35,71 +63,79 @@ export function useAdminSession() {
     const supabase = createClient();
     const run = (async () => {
       try {
-        const {
-          data: { user },
-          error: userError,
-        } = await supabase.auth.getUser();
+        const sessionResult =
+          typeof supabase.auth.getSession === "function" ? await supabase.auth.getSession() : null;
         if (seq !== checkSeqRef.current) return;
 
-        if (userError) {
-          // Distinguish missing/expired session from transient network/auth failures.
-          const msg = userError.message?.toLowerCase() ?? "";
-          const isSessionMissing =
-            userError.status === 401 ||
-            userError.status === 403 ||
-            msg.includes("session") ||
-            msg.includes("jwt") ||
-            msg.includes("token");
-          if (isSessionMissing) {
-            setUserRole(null);
-            setUserId(null);
-            setSentryUser(null);
-            resetPostHogUser();
-            setAuthStatus("unauthenticated");
-            return;
-          }
-          setUserRole(null);
-          setUserId(null);
-          setSentryUser(null);
-          resetPostHogUser();
-          setAuthStatus("error");
+        if (sessionResult?.error) {
+          clearSessionUser(isSessionMissingError(sessionResult.error) ? "unauthenticated" : "error");
           return;
         }
+
+        if (sessionResult && !sessionResult.data.session) {
+          clearSessionUser("unauthenticated");
+          return;
+        }
+
+        const localSession = sessionResult?.data.session;
+        if (localSession?.access_token) {
+          preloadAdminShell();
+        }
+
+        let user: { id: string } | null =
+          localSession?.user?.id && localSession.access_token ? localSession.user : null;
 
         if (!user) {
-          setUserRole(null);
-          setUserId(null);
-          setSentryUser(null);
-          resetPostHogUser();
-          setAuthStatus("unauthenticated");
-          return;
+          const {
+            data: { user: fetchedUser },
+            error: userError,
+          } = await supabase.auth.getUser();
+          if (seq !== checkSeqRef.current) return;
+
+          if (userError) {
+            clearSessionUser(isSessionMissingError(userError) ? "unauthenticated" : "error");
+            return;
+          }
+
+          if (!fetchedUser) {
+            clearSessionUser("unauthenticated");
+            return;
+          }
+          user = fetchedUser;
+          preloadAdminShell();
         }
 
-        const { data, error: roleError } = await selectUserRole(supabase, user.id);
+        startTodayEarly(queryClientRef.current, window.location.pathname, getStoreId(), user.id);
+        const [{ data, error: roleError }, meResult] = await Promise.all([
+          selectUserRole(supabase, user.id),
+          fetchAdminMe(),
+        ]);
         if (seq !== checkSeqRef.current) return;
 
         if (roleError && roleError.code !== "PGRST116") {
           setUserRole(null);
           setUserId(null);
+          setUserDisplayName(null);
           setAuthStatus("error");
           return;
         }
 
+        const displayName = data?.full_name?.trim() || data?.phone?.trim() || null;
+
         setSentryUser(user.id ?? null);
         identifyPostHogUser(user.id ?? null, { role: data?.role ?? null, surface: "admin" });
         if (data?.role === "admin" || data?.role === "staff") {
-          const loaded = await loadAdminAccess(data.role);
-          if (seq !== checkSeqRef.current) return;
           setUserRole(data.role);
           setUserId(user.id ?? null);
-          if (loaded.kind === "not_team") {
+          setUserDisplayName(displayName);
+          if (meResult.kind === "not_team") {
             setAccess(NO_ACCESS);
             setAuthStatus("not_staff");
           } else {
             // An unreachable or failing /admin/me must not lock the panel (it did not depend on the API before): the
             // legacy view from users.role stands until a refresh on focus or navigation reads the real keys. The API
             // still checks every request.
-            const next = loaded.kind === "ok" ? loaded.access : legacyAccess(data.role);
+            const next = meResult.kind === "ok" ? meResult.access : legacyAccess(data.role);
             setAccess((prev) => (sameAccess(prev, next) ? prev : next));
             setSessionExpired(false);
             setAuthStatus("authed");
@@ -108,24 +144,24 @@ export function useAdminSession() {
           // Couriers sign in but have no admin screens yet (S10 adds their deliveries).
           setUserRole(data.role);
           setUserId(user.id ?? null);
+          setUserDisplayName(displayName);
           setAuthStatus("courier");
         } else {
           setUserRole(data?.role ?? null);
           setUserId(user.id ?? null);
+          setUserDisplayName(displayName);
           setAuthStatus("not_staff");
         }
       } catch {
         if (seq !== checkSeqRef.current) return;
-        setUserRole(null);
-        setUserId(null);
-        setAuthStatus("error");
+        clearSessionUser("error");
       } finally {
         verifyInFlightRef.current = null;
       }
     })();
     verifyInFlightRef.current = run;
     return run;
-  }, []);
+  }, [clearSessionUser]);
 
   /**
    * #541 (§9.5): read GET /admin/me again, so a changed store role changes the menu without a new sign-in. A failed
@@ -158,54 +194,31 @@ export function useAdminSession() {
     };
   }, [authed, refreshAccess]);
 
-  const refreshInboxCount = useCallback(async () => {
-    if (!authed) return;
-    try {
-      const res = await adminFetch(apiUrl("/admin/inbox/count"));
-      if (res.ok) {
-        const json = await res.json();
-        if (typeof json?.count === "number") {
-          setInboxCount(json.count);
-        }
-      }
-    } catch {
-      // ignore
-    }
+  useEffect(() => {
+    if (authed) void refreshInbox();
   }, [authed]);
 
-  useEffect(() => {
-    if (authed) {
-      refreshInboxCount();
-    }
-  }, [authed, refreshInboxCount]);
-
-  useEffect(() => {
-    if (!authed) return;
-    const handleInboxChanged = () => {
-      refreshInboxCount();
-    };
-    window.addEventListener("admin-inbox-changed", handleInboxChanged);
-    return () => {
-      window.removeEventListener("admin-inbox-changed", handleInboxChanged);
-    };
-  }, [authed, refreshInboxCount]);
+  // A write makes cached reads out of date; the inbox has its own event.
+  useEffect(() => (authed ? refreshCachesOnAdminWrite(queryClientRef.current) : undefined), [authed]);
 
   // Initial auth check + cross-tab / token-expiry subscription (SHL-007)
   useEffect(() => {
     verifySession();
 
     const supabase = createClient();
+    const resetSignedOutState = () => {
+      checkSeqRef.current += 1;
+      setAccess(NO_ACCESS);
+      clearInbox();
+      clearSessionUser("unauthenticated");
+      queryClientRef.current?.removeQueries({ queryKey: ["admin"] });
+    };
+
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT" || !session) {
-        checkSeqRef.current += 1;
-        setUserRole(null);
-        setAccess(NO_ACCESS);
-        setSentryUser(null);
-        resetPostHogUser();
-        setAuthStatus("unauthenticated");
-        setInboxCount(0);
+        resetSignedOutState();
       } else if (
         event === "SIGNED_IN" ||
         event === "TOKEN_REFRESHED" ||
@@ -216,13 +229,7 @@ export function useAdminSession() {
     });
 
     const handleUnauthorized = () => {
-      checkSeqRef.current += 1;
-      setUserRole(null);
-      setAccess(NO_ACCESS);
-      setSentryUser(null);
-      resetPostHogUser();
-      setAuthStatus("unauthenticated");
-      setInboxCount(0);
+      resetSignedOutState();
       setSessionExpired(true);
       toast({
         title: tRef.current("Admin.Common.error"),
@@ -236,7 +243,7 @@ export function useAdminSession() {
       subscription.unsubscribe();
       window.removeEventListener(ADMIN_UNAUTHORIZED_EVENT, handleUnauthorized);
     };
-  }, [verifySession]);
+  }, [verifySession, clearSessionUser]);
 
   const handleSignOut = async (redirectTo: string | null = "/az") => {
     const supabase = createClient();
@@ -245,13 +252,11 @@ export function useAdminSession() {
     } catch {
       // Even if signOut fails (e.g. network error), reset local UI state and leave admin.
     } finally {
-      setSentryUser(null);
-      resetPostHogUser();
       checkSeqRef.current += 1;
-      setUserRole(null);
       setAccess(NO_ACCESS);
-      setAuthStatus("unauthenticated");
-      setInboxCount(0);
+      clearInbox();
+      clearSessionUser("unauthenticated");
+      queryClientRef.current?.removeQueries({ queryKey: ["admin"] });
       if (redirectTo) {
         window.location.href = redirectTo;
       }
@@ -259,7 +264,7 @@ export function useAdminSession() {
   };
 
   return {
-    authStatus, setAuthStatus, userRole, userId, access, bootstrapAvailable, inboxCount, authed, sessionExpired,
+    authStatus, setAuthStatus, userRole, userId, userDisplayName, access, bootstrapAvailable, inboxCount, authed, sessionExpired,
     verifySession, refreshAccess, handleSignOut,
   };
 }

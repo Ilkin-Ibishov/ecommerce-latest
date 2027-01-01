@@ -3,6 +3,8 @@ import type { CounterLookupItem } from "@workspace/api-client-react";
 import { useProductLookup } from "@/lib/hooks/useProductLookup";
 import { useI18n } from "@/lib/i18n/context";
 import { Input } from "@/components/ui/input";
+import { D_RESULT_ACTION, D_RESULT_LIST, D_RESULT_ROW } from "@/lib/design/d-classes";
+import { keepEnterInBox } from "@/lib/keep-enter-in-box";
 import { Money } from "@/components/ui/money";
 
 /**
@@ -33,6 +35,7 @@ export function VariantSearch({ onPick }: { onPick: (item: CounterLookupItem) =>
         aria-describedby={hintId}
         autoComplete="off"
         enterKeyHint="search"
+        onKeyDown={keepEnterInBox}
       />
       <p id={hintId} className="text-xs text-muted-foreground">{t("Admin.OrderDesk.searchHint")}</p>
       <div aria-live="polite" className="text-xs text-muted-foreground">
@@ -41,11 +44,11 @@ export function VariantSearch({ onPick }: { onPick: (item: CounterLookupItem) =>
         {miss?.kind === "failed" && <span className="text-destructive">{t("Admin.OrderDesk.lookupFailed")}</span>}
       </div>
       {items.length > 0 && (
-        <ul className="d-fade divide-y divide-border overflow-hidden rounded-[12px] border border-border">
+        <ul className={D_RESULT_LIST}>
           {items.map((item) => {
             const options = item.options.map((o) => o.value).filter(Boolean).join(" · ");
             return (
-              <li key={item.variant_id} className="flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-muted md:px-4">
+              <li key={item.variant_id} className={D_RESULT_ROW}>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-ink">{item.title}</p>
                   <p className="text-xs text-muted-foreground">
@@ -59,7 +62,7 @@ export function VariantSearch({ onPick }: { onPick: (item: CounterLookupItem) =>
                 <button
                   type="button"
                   onClick={() => pick(item)}
-                  className="d-press min-h-11 rounded-[10px] border border-input bg-background px-3.5 text-sm font-medium text-ink hover:bg-muted md:min-h-9"
+                  className={D_RESULT_ACTION}
                 >
                   {t("Admin.OrderDesk.add")}
                 </button>

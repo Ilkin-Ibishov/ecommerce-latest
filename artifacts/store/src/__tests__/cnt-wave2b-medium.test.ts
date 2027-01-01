@@ -41,8 +41,25 @@ describe("CNT-007: failed writes report errors, not success", () => {
     expect(screen.getByText("Admin.Comments.tabPending (1)")).toBeTruthy();
 
     cleanup();
-    mocks.supabaseFromSpy.mockReturnValue({
-      select: () => ({ order: async () => ({ data: [{ id: "b1", title: "Hero", subtitle: "", image_url: "", cta_text: "", cta_url: "", sort_order: 0, active: true }], error: null }) }),
+    mocks.supabaseFromSpy.mockImplementation((table: string) => {
+      if (table === "products") {
+        return {
+          select: () => ({
+            eq: () => ({
+              order: () => ({
+                order: async () => ({ data: [], error: null }),
+              }),
+            }),
+          }),
+        };
+      }
+      return {
+        select: () => ({
+          order: () => ({
+            order: async () => ({ data: [{ id: "b1", title: "Hero", subtitle: "", image_url: "", cta_text: "", cta_url: "", sort_order: 0, active: true }], error: null }),
+          }),
+        }),
+      };
     });
     mocks.adminJsonSpy.mockRejectedValueOnce(new Error("Toggle failed"));
     render(React.createElement(BannersPage));

@@ -6,9 +6,8 @@ import { generatePhone } from "./helpers/isolation.js";
 import { createTestStore, type TestStore } from "./helpers/test-store.js";
 
 /**
- * #542 F5 API (docs/design-notes/rbac-v1.md §13.2, §13.3, §14.3, §11.2, T4) against the real database and API. Needs
- * Supabase and the API server (CI integration-e2e, where RBAC_ROLE_EDITOR is "all"). With the editor off for the store
- * the role writes must answer 404 feature_off instead, which the first test checks either way.
+ * #542 F5 API (docs/design-notes/rbac-v1.md §13.2, §13.3, §11.2, T4) against the real database and API. Needs
+ * Supabase and the API server (CI integration-e2e).
  * People: the owner, `hr` (a seller whose role holds employees.manage) and `ana` (a plain seller).
  * Runs in a store of its own (helpers/test-store.ts), so its roles never meet the other RBAC files' (20-role cap).
  */
@@ -23,7 +22,6 @@ let owner: AuthSession;
 let hr: AuthSession;
 let ana: AuthSession;
 let hrRole = "";
-let editorOn = false;
 
 async function call(who: AuthSession, method: string, path: string, body?: unknown) {
   const res = await fetch(`${BASE}${path}`, {
@@ -63,7 +61,6 @@ beforeAll(async () => {
   });
   expect(saved.error).toBeNull();
   expect((await db.rpc("assign_store_role", { p_actor: owner.userId, p_user: hr.userId, p_role_id: hrRole })).error).toBeNull();
-  editorOn = ((await call(owner, "GET", "/admin/me")).body.features as { role_editor: boolean }).role_editor;
 });
 
 afterAll(async () => {
@@ -84,16 +81,13 @@ describe("role endpoints (§13.2)", () => {
     expect(((await call(owner, "GET", "/admin/role-templates")).body as unknown as unknown[]).length).toBe(7);
     const list = (await call(owner, "GET", "/admin/roles")).body as unknown as Array<{ id: string; is_default: boolean }>;
     expect(list[0].is_default).toBe(true);
-    if (!editorOn) expect(list).toHaveLength(1);
-    else expect(list.some((r) => r.id === hrRole)).toBe(true);
+    expect(list.some((r) => r.id === hrRole)).toBe(true);
     for (const path of ["/admin/permissions", "/admin/role-templates", "/admin/roles"]) {
       expect((await call(ana, "GET", path)).status).toBe(403);
     }
-    if (!editorOn) expect(await call(owner, "POST", "/admin/roles", { name: `x-${run}`, template_key: "seller" })).toEqual({ status: 404, body: { error: "feature_off" } });
   });
 
   it("owner: create from a template and from a role, refuse a duplicate, an open set, the default and a used role", async () => {
-    if (!editorOn) return; // covered by the feature_off check above
     const created = await call(owner, "POST", "/admin/roles", { name: `Kassir-${run}`, template_key: "cashier" });
     expect(created.status).toBe(201);
     const id = created.body.id as string;

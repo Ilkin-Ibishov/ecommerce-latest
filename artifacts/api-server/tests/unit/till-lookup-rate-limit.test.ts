@@ -1,6 +1,7 @@
 /**
- * The till lookup has its own 300/min bucket, so typing a search never uses up the 100/min global
- * limit that "Complete sale" needs. Real rate limiters on an ephemeral express app.
+ * The till lookup has its own 300/min bucket, so typing a search never uses up the general limit that
+ * "Complete sale" needs. Real rate limiters on an ephemeral express app. The #702 buckets are in
+ * api-rate-limits.test.ts.
  */
 import { describe, it, expect, afterEach, vi } from "vitest";
 import type { AddressInfo } from "node:net";
@@ -11,17 +12,19 @@ vi.mock("../../src/lib/otp", () => ({ normalizePhone: (p: string) => p }));
 
 let server: Server | undefined;
 let baseUrl = "";
+let anonMax = 0;
 
 // Each case gets fresh limiter stores: the limiters are module-level singletons.
 async function startApp() {
   vi.resetModules();
   delete process.env.E2E_DISABLE_GLOBAL_RATELIMIT;
-  const { TILL_LOOKUP_PATH, globalRateLimit, tillLookupRateLimit } = await import("../../src/middlewares/rateLimits");
+  const { TILL_LOOKUP_PATH, apiRateLimits, tillLookupRateLimit, ANON_IP_MAX } = await import("../../src/middlewares/rateLimits");
   const apiRequire = createRequire(new URL("../../package.json", import.meta.url));
   const express = apiRequire("express") as typeof import("express");
   const app = express();
   app.use(TILL_LOOKUP_PATH, tillLookupRateLimit);
-  app.use(globalRateLimit);
+  app.use(apiRateLimits);
+  anonMax = ANON_IP_MAX;
   app.use((_req, res) => {
     res.status(200).end();
   });
@@ -57,9 +60,9 @@ describe("till lookup rate limit", () => {
     expect((await hit("/api/admin/counter/sales", 1))[0]).toBe(200);
   });
 
-  it("after 100 other requests the next one is 429, while a lookup still answers 200", async () => {
+  it("after the general limit the next request is 429, while a lookup still answers 200", async () => {
     await startApp();
-    expect((await hit("/api/admin/counter/sales", 100)).every((s) => s === 200)).toBe(true);
+    expect((await hit("/api/admin/counter/sales", anonMax)).every((s) => s === 200)).toBe(true);
     expect((await hit("/api/admin/counter/sales", 1))[0]).toBe(429);
     expect((await hit(LOOKUP, 1))[0]).toBe(200);
   });

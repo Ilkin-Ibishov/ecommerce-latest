@@ -96,8 +96,9 @@ describe("S11 returns", () => {
     expect((await call("POST", `/admin/returns/${made.id}/reject`, { reason: " " })).status).toBe(400);
     const rejected = await call("POST", `/admin/returns/${made.id}/reject`, { reason: "no receipt" });
     expect(await readJson(rejected)).toMatchObject({ status: "rejected", reject_reason: "no receipt" });
-    const list = await readJson<Array<{ id: string; sale_number: number }>>(await call("GET", "/admin/returns?status=rejected"));
-    expect(list.some((r: { id: string; sale_number: number }) => r.id === made.id && r.sale_number === sale.sale_number)).toBe(true);
+    const list = await readJson<{ items: Array<{ id: string; sale_number: number }>; total: number }>(await call("GET", "/admin/returns?status=rejected"));
+    expect(list.items.some((r) => r.id === made.id && r.sale_number === sale.sale_number)).toBe(true);
+    expect(list.total).toBeGreaterThanOrEqual(1);
     expect((await call("GET", "/admin/returns?status=nope")).status).toBe(400);
   });
 
@@ -108,5 +109,70 @@ describe("S11 returns", () => {
     const voided = await call("POST", `/admin/counter/sales/${sale.id}/void`, { reason: "test" });
     expect(voided.status).toBe(409);
     expect(await readJson(voided)).toMatchObject({ code: "ST169" });
+  });
+});
+
+describe("S11 returns list: search and paging (#909)", () => {
+  let other: AuthSession | undefined;
+  let own: { id: string; sale_number: number };
+  const asOther = (method: string, path: string, body?: unknown, headers: Record<string, string> = {}) =>
+    fetch(`${BASE}${path}`, {
+      method,
+      headers: { Authorization: `Bearer ${other!.accessToken}`, "Content-Type": "application/json", ...headers },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  type List = { items: Array<{ id: string; sale_id: string | null; created_by: string }>; total: number };
+  const list = async (qs: string) => {
+    const res = await call("GET", `/admin/returns?${qs}`);
+    expect(res.status).toBe(200);
+    return readJson<List>(res);
+  };
+
+  beforeAll(async () => {
+    await setRole("admin");
+    const res = await call("POST", "/admin/counter/sales", {
+      id: randomUUID(), sold_at: new Date().toISOString(), displayed_total: 20, payment_method: "cash",
+      lines: [{ variant_id: variantId, quantity: 2, charged_unit_price: 10 }],
+    });
+    expect(res.status).toBe(201);
+    own = await readJson<typeof own>(res);
+    // One return by this user and one by another seller, both waiting for the owner.
+    await setRole("staff");
+    const line = { source: "counter_sale", sale_id: own.id, lines: [{ line_no: 1, quantity: 1, reason: "change_of_mind" }] };
+    expect((await record(line)).status).toBe(201);
+    other = await loginTestUser(`http://localhost:${process.env.PORT || "5000"}`, generatePhone());
+    await db.from("users").update({ role: "staff" }).eq("id", other.userId);
+    expect((await asOther("POST", "/admin/returns", line, { "Idempotency-Key": randomUUID() })).status).toBe(201);
+  });
+
+  afterAll(async () => {
+    if (!other) return;
+    await db.from("users").update({ role: "customer" }).eq("id", other.userId);
+    await cleanupTestUser(other.userId);
+  });
+
+  it("searches by receipt number, sale id and short code; a seller finds only their own (#909)", async () => {
+    for (const q of [String(own.sale_number), `%23${own.sale_number}`, own.id]) {
+      await setRole("admin");
+      const all = await list(`q=${q}`);
+      expect(all.total).toBe(2);
+      expect(all.items.every((r) => r.sale_id === own.id)).toBe(true);
+      expect(new Set(all.items.map((r) => r.created_by))).toEqual(new Set([session.userId, other!.userId]));
+      // Without refunds.approve a seller sees, and counts, only the returns they recorded.
+      await setRole("staff");
+      const mine = await list(`q=${q}`);
+      expect(mine.total).toBe(1);
+      expect(mine.items.map((r) => r.created_by)).toEqual([session.userId]);
+    }
+    // An 8-character code matches an order's short code only; this receipt has none, so the range filter runs and finds nothing.
+    expect(await list(`q=${own.id.slice(0, 8)}`)).toMatchObject({ items: [], total: 0 });
+  });
+
+  it("answers an empty page with the total for an offset past the end, and refuses a repeated paging value (#909)", async () => {
+    await setRole("staff");
+    const res = await call("GET", `/admin/returns?q=${own.sale_number}&offset=100&limit=25`);
+    expect(res.status).toBe(200);
+    expect(await readJson(res)).toEqual({ items: [], total: 1 });
+    expect((await call("GET", "/admin/returns?limit=10&limit=20")).status).toBe(400);
   });
 });

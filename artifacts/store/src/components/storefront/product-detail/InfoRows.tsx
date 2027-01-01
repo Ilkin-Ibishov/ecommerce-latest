@@ -2,7 +2,9 @@ import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount } from "@/lib/format-money";
 import { useSettings } from "@/lib/settings/context";
+import { wrapPriceRange } from "@/lib/gift-wrap";
 
 import { fill } from "@/lib/i18n/fill";
 function Row({ dot, children }: { dot: string; children: ReactNode }) {
@@ -14,11 +16,12 @@ function Row({ dot, children }: { dot: string; children: ReactNode }) {
   );
 }
 
-/** Design D delivery and return rows under the buy button (Product board). */
+/** Design D delivery, gift (#913, only with the gift module on) and return rows under the buy button (Product board). */
 export function InfoRows({ locale }: { locale: string }) {
   const { t } = useI18n();
   const { settings } = useSettings();
   const threshold = settings.free_delivery_threshold_azn;
+  const wrapRange = wrapPriceRange(settings.gift?.wrap);
   const freeDelivery = settings.delivery_fee_azn !== null && threshold !== null && Number(threshold) > 0;
 
   return (
@@ -27,9 +30,16 @@ export function InfoRows({ locale }: { locale: string }) {
         <span className="font-semibold">{t("StoreBrowse.product.payTitle")}</span>{" "}
         <span className="text-text-2">{t("StoreBrowse.product.payBody")}</span>
       </Row>
+      {settings.gift?.enabled && (
+        <Row dot="bg-primary">
+          <span className="font-semibold">{t("StoreBrowse.product.giftTitle")}</span>{" "}
+          <span className="text-text-2">{t("StoreBrowse.product.giftBody")}</span>
+          {wrapRange && <span className="text-text-2"> {fill(t("StoreBrowse.product.giftWrap"), { range: wrapRange })}</span>}
+        </Row>
+      )}
       {freeDelivery && (
         <Row dot="bg-foreground">
-          <span className="text-text-2">{fill(t("StoreBrowse.product.freeDelivery"), { amount: String(threshold) })}</span>
+          <span className="text-text-2">{fill(t("StoreBrowse.product.freeDelivery"), { amount: formatAmount(threshold) })}</span>
         </Row>
       )}
       <Row dot="bg-input">

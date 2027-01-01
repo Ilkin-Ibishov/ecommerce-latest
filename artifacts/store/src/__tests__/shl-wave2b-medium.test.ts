@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest";
 import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, fireEvent, waitFor, screen, cleanup } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -20,10 +21,6 @@ vi.mock("@/components/admin/OnboardingChecklist", () => ({ OnboardingChecklist: 
 vi.mock("@/lib/admin-fetch", () => ({ adminJson: mocks.adminJson, adminFetch: mocks.adminFetch }));
 vi.mock("@/hooks/use-toast", () => ({ toastAdminError: mocks.toastAdminError, toast: vi.fn() }));
 vi.mock("@/lib/i18n/context");
-vi.mock("recharts", () => {
-  const Box = ({ children }: { children?: React.ReactNode }) => React.createElement("div", null, children);
-  return { ResponsiveContainer: Box, LineChart: Box, Line: Box, XAxis: Box, YAxis: Box, CartesianGrid: Box, Tooltip: Box, PieChart: Box, Pie: Box, Cell: Box, Legend: Box, BarChart: Box, Bar: Box };
-});
 
 import ReportsPage from "@/pages/admin/ReportsPage";
 
@@ -99,7 +96,8 @@ describe("SHL-009: dashboard date range math and stale response guard", () => {
       .mockResolvedValueOnce(makeSummary(777)); // 7d (fast)
 
     const { hook } = memoryLocation({ path: "/admin" });
-    render(h(WouterRouter, { hook, children: h(ReportsPage) }));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(h(QueryClientProvider, { client: qc }, h(WouterRouter, { hook, children: h(ReportsPage) })));
 
     fireEvent.click(screen.getByRole("button", { name: "Admin.Dashboard.preset7d" }));
     await waitFor(() => expect(screen.getAllByText("777.00 AZN").length).toBeGreaterThanOrEqual(1));

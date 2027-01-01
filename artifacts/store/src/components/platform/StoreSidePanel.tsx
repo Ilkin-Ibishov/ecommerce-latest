@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "wouter";
 import { Badge } from "@/components/ui/badge";
 import { Notice } from "@/components/ui/notice";
+import { formatDisplayDate } from "@/lib/az-dates";
 import { formatAzn } from "@/lib/format-money";
 import { useI18n } from "@/lib/i18n/context";
 import { loadPending, type PendingPlanInvoice } from "@/lib/platform/plan-payments";
@@ -23,9 +24,7 @@ import { StorePaymentCard, type PaymentOutcome } from "./StorePaymentCard";
 const ACTION = "flex h-[42px] items-center justify-between rounded-[10px] bg-background px-3 text-sm";
 
 function day(iso: string | null, locale?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString(locale, { dateStyle: "medium" });
+  return formatDisplayDate(iso, locale ?? "en", { year: true, shortMonth: true });
 }
 
 export function StoreSidePanel({ storeId, onChanged }: { storeId: string; onChanged: () => void }) {

@@ -18,11 +18,11 @@ router.get("/inventory/scan/:barcode", requireTeam, guard("GET /inventory/scan/:
       is_primary,
       source,
       product_variants!inner (
-        id, sku, price, on_hand, unit_of_measure, track_stock, low_stock_threshold, is_default, product_id,
+        id, sku, price, on_hand, unit_of_measure, track_stock, low_stock_threshold, is_default, archived_at, product_id,
         products (
           id, slug,
           product_translations (lang_code, title),
-          product_images (url, sort_order)
+          product_images (url, sort_order, variant_id)
         ),
         variant_option_values (
           product_option_values (
@@ -38,11 +38,12 @@ router.get("/inventory/scan/:barcode", requireTeam, guard("GET /inventory/scan/:
     sendDbError(req, res, error);
     return;
   }
-  if (!barcodeRows || barcodeRows.length === 0) {
+  const activeRows = (barcodeRows ?? []).filter((r: any) => r.product_variants && !r.product_variants.archived_at);
+  if (activeRows.length === 0) {
     return res.status(404).json({ error: "Barcode not found" });
   }
 
-  const variantIds = barcodeRows.map((r: any) => r.product_variants?.id).filter(Boolean);
+  const variantIds = activeRows.map((r: any) => r.product_variants?.id).filter(Boolean);
   const { data: availRows } = await (admin as any)
     .from("product_variant_availability")
     .select("variant_id, reserved_quantity, available_quantity, deficit_quantity")
@@ -53,14 +54,16 @@ router.get("/inventory/scan/:barcode", requireTeam, guard("GET /inventory/scan/:
     availMap.set(r.variant_id, r);
   }
 
-  const results = barcodeRows
-    .filter((row: any) => row.product_variants)
+  const results = activeRows
     .map((row: any) => {
       const variant = row.product_variants;
       const prod = variant.products;
       const title = prod?.product_translations?.find((t: any) => t.lang_code === "az")?.title
         ?? prod?.product_translations?.[0]?.title ?? "Product";
-      const sortedImages = [...(prod?.product_images ?? [])].sort((a: any, b: any) => a.sort_order - b.sort_order);
+      const sortedImages = [...(prod?.product_images ?? [])].sort((a: any, b: any) => {
+        const rank = (img: any) => (img.variant_id === variant.id ? 0 : img.variant_id == null ? 1 : 2);
+        return rank(a) - rank(b) || a.sort_order - b.sort_order;
+      });
       const imageUrl = sortedImages[0]?.url ?? null;
 
       const options = (variant.variant_option_values ?? []).map((vov: any) => ({

@@ -32,3 +32,8 @@ export function resolveNavPages<T extends NavPage>(
     })
     .filter((p): p is T => p !== null);
 }
+
+/** Route storefront CMS slug `delivery` to the live policies page so footer/header and product page stay in sync. */
+export function cmsPageHref(locale: string, slug: string): string {
+  return slug === "delivery" ? `/${locale}/policies/delivery` : `/${locale}/page/${slug}`;
+}

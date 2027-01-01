@@ -54,7 +54,7 @@ const part = {
     grandTotal: "Dövr üzrə növlərin cəmi",
     courierRow: "Kuryer",
     unknownStaff: "Naməlum işçi",
-    valueNote: "Dəyər hər hərəkətdə saxlanan maya dəyəridir; ləğv və kuryer sətirlərində məbləğdir.",
+    valueNote: "Dəyər hər hərəkətdə saxlanan maya dəyəridir; ləğv, kuryer və silinmiş borc sətirlərində məbləğdir.",
     voidNote: "Ləğv olunmuş satış onu satan satıcının sətrindədir; satışı «Qaytarmanı təsdiqləmək» icazəsi olan şəxs ləğv edir.",
     kind_till_correction: "Kassa düzəlişi",
     kind_stocktake_down: "Sayım: əskik",
@@ -63,6 +63,7 @@ const part = {
     kind_void: "Ləğv olunmuş kassa satışı",
     kind_courier_not_returned: "Kuryer qaytarmayıb",
     kind_courier_waived: "Kuryer borcu bağışlanıb",
+    kind_debt_write_off: "Silinmiş müştəri borcu",
   },
 };
 

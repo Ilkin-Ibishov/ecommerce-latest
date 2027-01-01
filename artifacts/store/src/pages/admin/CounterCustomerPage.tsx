@@ -56,14 +56,16 @@ export default function CounterCustomerPage({ id }: { id: string }) {
         title={card.name}
         subtitle={<span className="tabular">{card.phone}</span>}
       />
-      <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatTile inList index={0} size="lg" label={t("Admin.Counter.debtColBalance")} value={<Money value={card.balance} />} />
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <StatTile inList index={0} size="lg" label={t("Admin.Counter.debtColBalance")}
+          value={<Money value={card.balance} className="whitespace-nowrap text-xl sm:text-2xl xl:text-[28px]" />} />
         <StatTile inList index={1} label={t("Admin.Counter.debtColLimit")}
-          value={<Money value={card.effective_limit} />}
+          value={<Money value={card.effective_limit} className="whitespace-nowrap text-lg sm:text-xl xl:text-2xl" />}
           hint={card.own_limit === null ? t("Admin.Counter.limitDefault") : undefined} />
         <StatTile inList index={2} label={t("Admin.Counter.debtColSince")} value={debtDays(card.owed_since) === null ? "—" : t("Admin.Counter.debtDays").replace("{n}", String(debtDays(card.owed_since)))}
           hint={card.owed_since ? formatDateTime(card.owed_since) : undefined} size="sm" />
-        <StatTile inList index={3} label={t("Admin.Counter.debtColPaid")} value={<Money value={card.paid_total} />} />
+        <StatTile inList index={3} label={t("Admin.Counter.debtColPaid")}
+          value={<Money value={card.paid_total} className="whitespace-nowrap text-lg sm:text-xl xl:text-2xl" />} />
       </dl>
       {isOverLimit(card) && (
         <Notice tone="warning">{t("Admin.Counter.customerOverLimit").replace("{amount}", formatAzn(card.balance - card.effective_limit))}</Notice>

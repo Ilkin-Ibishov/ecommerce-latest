@@ -50,6 +50,7 @@ async function invoke(router: unknown, method: string, path: string, opts: { par
     query: {},
     body: opts.body ?? {},
     headers: { authorization: "Bearer test-token" },
+    store: { id: "00000000-0000-4000-8000-000000000001" },
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   };
   const res = {

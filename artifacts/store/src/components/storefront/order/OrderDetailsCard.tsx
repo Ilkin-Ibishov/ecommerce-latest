@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "wouter";
 import { Package } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { ProxiedImage } from "@/components/storefront/product-detail/ProxiedImage";
 import { formatAddressDetails } from "@/lib/address-details";
 import { orderTimeText, type OrderSchedule } from "@/lib/delivery-time";
@@ -10,6 +11,7 @@ interface TrackedOrder extends OrderSchedule {
   customer_name: string;
   delivery_address: string;
   address_details?: Partial<Record<"building" | "entrance" | "floor" | "apartment" | "landmark", string | null>> | null;
+  notes?: string | null;
   /** S10: null on a store without delivery methods. */
   delivery_method_name?: string | null;
   total_azn: number;
@@ -31,7 +33,7 @@ export interface TrackedOrderItem {
   image_url?: string | null;
 }
 
-const azn = (amount: number) => `${amount.toFixed(2)} AZN`;
+const azn = (amount: number) => formatAzn(amount);
 
 /** "In this order" card on the tracking page: who and where, then the lines and the totals. */
 export function OrderDetailsCard({ order, feeKnown }: { order: TrackedOrder; feeKnown: boolean }) {
@@ -64,6 +66,10 @@ export function OrderDetailsCard({ order, feeKnown }: { order: TrackedOrder; fee
         {when && (<>
           <dt className="mt-2 text-muted-foreground sm:mt-0">{t("DeliveryTime.when")}</dt>
           <dd className="text-ink">{when}</dd>
+        </>)}
+        {order.notes && (<>
+          <dt className="mt-2 text-muted-foreground sm:mt-0">{t("OrderTracking.note")}</dt>
+          <dd className="whitespace-pre-line text-ink">{order.notes}</dd>
         </>)}
       </dl>
 

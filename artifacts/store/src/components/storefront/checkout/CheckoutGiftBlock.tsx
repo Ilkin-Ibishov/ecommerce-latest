@@ -6,13 +6,16 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Notice } from "@/components/ui/notice";
 import { SegmentedControl } from "@/components/ui/segmented-control";
-import { CARD_FROM_MAX, CARD_TEXT_MAX, pricesHidden, type GiftForm } from "@/lib/checkout-gift";
+import { CARD_FROM_MAX, CARD_TEXT_MAX, pricesHidden, type GiftForm, type GiftWrap } from "@/lib/checkout-gift";
+import { CheckoutGiftWrap } from "./CheckoutGiftWrap";
 
 interface CheckoutGiftBlockProps {
   value: GiftForm;
   onChange: (next: GiftForm) => void;
   /** The owner lets the recipient pay at the door (store setting recipient_pays_enabled). */
   recipientCanPay: boolean;
+  /** #913: the shop's packaging choices, or null when it offers none. */
+  wrap?: GiftWrap | null;
   /** The buyer's own name, shown on the card preview as the default sign-off. */
   buyerName: string;
   /** Already translated, like the checkout's other field errors. */
@@ -21,10 +24,11 @@ interface CheckoutGiftBlockProps {
 
 /**
  * #287 G2: "send as a gift" on the checkout. Off, it is one switch and the order goes to the buyer as before.
- * On, it asks for the recipient, who the courier calls first, the card and, where the shop allows it, who pays.
+ * On, it asks for the recipient, who the courier calls first, the card, the packaging (#913, when the shop offers it)
+ * and, where the shop allows it, who pays.
  * The recipient's address is the delivery address above, which then reads "Hədiyyəni alanın ünvanı".
  */
-export function CheckoutGiftBlock({ value, onChange, recipientCanPay, buyerName, errors }: CheckoutGiftBlockProps) {
+export function CheckoutGiftBlock({ value, onChange, recipientCanPay, wrap = null, buyerName, errors }: CheckoutGiftBlockProps) {
   const { t } = useI18n();
   const set = (patch: Partial<GiftForm>) => onChange({ ...value, ...patch });
   const signature = value.anonymous ? "" : value.cardFrom.trim() || buyerName.trim();
@@ -84,6 +88,10 @@ export function CheckoutGiftBlock({ value, onChange, recipientCanPay, buyerName,
               <blockquote className="whitespace-pre-line text-center text-[15px] leading-relaxed text-ink">{value.cardText.trim()}</blockquote>
               <figcaption className="text-right text-[13px] text-muted-foreground">{signature}</figcaption>
             </figure>
+          )}
+
+          {wrap && wrap.options.length > 0 && (
+            <CheckoutGiftWrap wrap={wrap} value={value.wrapVariantId} onChange={(wrapVariantId) => set({ wrapVariantId })} />
           )}
 
           {recipientCanPay && (

@@ -345,7 +345,7 @@ column | counter_customers.updated_at | timestamp with time zone not null defaul
 column | counter_debt_entries.actor_id | uuid not null
 column | counter_debt_entries.amount | numeric(12,2) not null
 column | counter_debt_entries.client_key | uuid
-column | counter_debt_entries.created_at | timestamp with time zone not null default now()
+column | counter_debt_entries.created_at | timestamp with time zone not null default clock_timestamp()
 column | counter_debt_entries.customer_id | uuid not null
 column | counter_debt_entries.id | uuid not null default gen_random_uuid()
 column | counter_debt_entries.kind | text not null
@@ -505,7 +505,7 @@ column | customer_return_lines.return_id | uuid not null
 column | customer_return_lines.store_id | uuid not null default public.default_store_id()
 column | customer_return_lines.variant_id | uuid not null
 column | customer_return_refunds.amount | numeric(12,2) not null
-column | customer_return_refunds.created_at | timestamp with time zone not null default now()
+column | customer_return_refunds.created_at | timestamp with time zone not null default clock_timestamp()
 column | customer_return_refunds.id | uuid not null default gen_random_uuid()
 column | customer_return_refunds.method | text not null
 column | customer_return_refunds.return_id | uuid not null
@@ -858,6 +858,7 @@ column | product_images.sort_order | integer not null default 0
 column | product_images.source | text not null default 'paste'::text
 column | product_images.store_id | uuid not null default public.default_store_id()
 column | product_images.url | text not null
+column | product_images.variant_id | uuid
 column | product_option_types.id | uuid not null default gen_random_uuid()
 column | product_option_types.name | text not null
 column | product_option_types.product_id | uuid not null
@@ -880,12 +881,14 @@ column | product_translations.lang_code | text not null
 column | product_translations.product_id | uuid not null
 column | product_translations.store_id | uuid not null default public.default_store_id()
 column | product_translations.title | text not null
+column | product_variants.archived_at | timestamp with time zone
 column | product_variants.barcode | text
 column | product_variants.created_at | timestamp with time zone not null default now()
 column | product_variants.id | uuid not null default gen_random_uuid()
 column | product_variants.is_default | boolean not null default false
 column | product_variants.low_stock_threshold | numeric(12,3)
 column | product_variants.on_hand | numeric(12,3) not null default 0
+column | product_variants.option_signature | text
 column | product_variants.price | numeric(10,2) not null
 column | product_variants.product_id | uuid not null
 column | product_variants.sku | text
@@ -1479,6 +1482,11 @@ constraint | coupon_usages.coupon_usages_coupon_id_user_id_order_id_key | UNIQUE
 constraint | coupon_usages.coupon_usages_pkey | PRIMARY KEY (id)
 constraint | coupon_usages.coupon_usages_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | coupon_usages.coupon_usages_user_id_fkey | FOREIGN KEY (store_id, user_id) REFERENCES public.users(store_id, id) ON DELETE CASCADE
+constraint | coupons.chk_coupons_date_window | CHECK (((starts_at IS NULL) OR (expires_at IS NULL) OR (expires_at > starts_at)))
+constraint | coupons.chk_coupons_max_uses_per_user_positive | CHECK (((max_uses_per_user IS NULL) OR (max_uses_per_user > 0)))
+constraint | coupons.chk_coupons_max_uses_positive | CHECK (((max_uses IS NULL) OR (max_uses > 0)))
+constraint | coupons.chk_coupons_percentage_max | CHECK (((discount_type <> 'percentage'::text) OR (discount_value <= (100)::numeric)))
+constraint | coupons.chk_coupons_used_count_non_negative | CHECK ((used_count >= 0))
 constraint | coupons.coupons_discount_type_check | CHECK ((discount_type = ANY (ARRAY['percentage'::text, 'fixed'::text])))
 constraint | coupons.coupons_discount_value_check | CHECK ((discount_value > (0)::numeric))
 constraint | coupons.coupons_pkey | PRIMARY KEY (id)
@@ -1543,7 +1551,7 @@ constraint | customer_return_lines.customer_return_lines_return_id_fkey | FOREIG
 constraint | customer_return_lines.customer_return_lines_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | customer_return_lines.customer_return_lines_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE RESTRICT
 constraint | customer_return_refunds.customer_return_refunds_amount_check | CHECK ((amount > (0)::numeric))
-constraint | customer_return_refunds.customer_return_refunds_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text, 'card_to_card'::text, 'debt'::text])))
+constraint | customer_return_refunds.customer_return_refunds_method_check | CHECK ((method = ANY (ARRAY['cash'::text, 'card'::text, 'card_to_card'::text, 'debt'::text, 'write_off'::text])))
 constraint | customer_return_refunds.customer_return_refunds_method_key | UNIQUE (return_id, method)
 constraint | customer_return_refunds.customer_return_refunds_pkey | PRIMARY KEY (id)
 constraint | customer_return_refunds.customer_return_refunds_return_id_fkey | FOREIGN KEY (store_id, return_id) REFERENCES public.customer_returns(store_id, id) ON DELETE RESTRICT
@@ -1702,6 +1710,8 @@ constraint | order_item_costs.order_item_costs_pkey | PRIMARY KEY (item_id)
 constraint | order_item_costs.order_item_costs_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | order_item_costs.order_item_costs_store_id_item_id_fkey | FOREIGN KEY (store_id, item_id) REFERENCES public.order_items(store_id, id) ON DELETE CASCADE
 constraint | order_item_costs.order_item_costs_unit_cost_check | CHECK ((unit_cost >= (0)::numeric))
+constraint | order_items.chk_order_items_line_total_non_negative | CHECK ((line_total >= (0)::numeric))
+constraint | order_items.chk_order_items_price_snapshot_non_negative | CHECK ((product_price_snapshot >= (0)::numeric))
 constraint | order_items.order_items_order_id_fkey | FOREIGN KEY (store_id, order_id) REFERENCES public.orders(store_id, id) ON DELETE CASCADE
 constraint | order_items.order_items_pkey | PRIMARY KEY (id)
 constraint | order_items.order_items_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE SET NULL (product_id)
@@ -1742,6 +1752,7 @@ constraint | orders.chk_orders_city | CHECK (((city IS NULL) OR public.is_delive
 constraint | orders.chk_orders_confirmed_total | CHECK (((confirmed_total IS NULL) OR (confirmed_total >= (0)::numeric)))
 constraint | orders.chk_orders_delivery_kind | CHECK (((delivery_kind IS NULL) OR (delivery_kind = ANY (ARRAY['own_courier'::text, 'external'::text, 'post'::text, 'pickup'::text]))))
 constraint | orders.chk_orders_delivery_kind_pickup | CHECK (((delivery_kind IS NULL) OR (is_pickup = (delivery_kind = 'pickup'::text))))
+constraint | orders.chk_orders_discount_azn_non_negative | CHECK ((discount_azn >= (0)::numeric))
 constraint | orders.chk_orders_entered_by_manual | CHECK (((source = 'online'::text) = (entered_by IS NULL)))
 constraint | orders.chk_orders_entrance_len | CHECK (((char_length(entrance) >= 1) AND (char_length(entrance) <= 100)))
 constraint | orders.chk_orders_fee_before_dispatch | CHECK (((status <> ALL (ARRAY['ready_for_dispatch'::public.order_status, 'shipped'::public.order_status, 'delivered'::public.order_status])) OR (delivery_fee_azn IS NOT NULL))) NOT VALID
@@ -1758,7 +1769,9 @@ constraint | orders.chk_orders_promised | CHECK ((((promised_from IS NULL) = (pr
 constraint | orders.chk_orders_slot | CHECK ((((delivery_slot_start IS NULL) = (delivery_slot_end IS NULL)) AND ((delivery_slot_id IS NULL) OR (delivery_slot_start IS NOT NULL)) AND ((delivery_slot_start IS NULL) OR (NOT (delivery_time_choice IS DISTINCT FROM 'date'::text)))))
 constraint | orders.chk_orders_slot_order | CHECK (((delivery_slot_start IS NULL) OR (delivery_slot_end > delivery_slot_start)))
 constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text])))
+constraint | orders.chk_orders_subtotal_azn_non_negative | CHECK ((subtotal_azn >= (0)::numeric))
 constraint | orders.chk_orders_time_choice | CHECK ((delivery_time_choice = ANY (ARRAY['asap'::text, 'date'::text])))
+constraint | orders.chk_orders_total_azn_non_negative | CHECK ((total_azn >= (0)::numeric))
 constraint | orders.chk_orders_tracking_ref | CHECK (((tracking_ref IS NULL) OR ((char_length(btrim(tracking_ref)) >= 1) AND (char_length(btrim(tracking_ref)) <= 100))))
 constraint | orders.chk_orders_user_or_manual | CHECK (((user_id IS NOT NULL) OR (source <> 'online'::text)))
 constraint | orders.orders_carrier_user_id_fkey | FOREIGN KEY (store_id, carrier_user_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
@@ -1815,6 +1828,7 @@ constraint | product_images.product_images_pkey | PRIMARY KEY (id)
 constraint | product_images.product_images_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
 constraint | product_images.product_images_source_check | CHECK ((source = ANY (ARRAY['search'::text, 'barcode'::text, 'paste'::text, 'upload'::text])))
 constraint | product_images.product_images_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
+constraint | product_images.product_images_variant_id_fkey | FOREIGN KEY (store_id, variant_id) REFERENCES public.product_variants(store_id, id) ON DELETE SET NULL (variant_id)
 constraint | product_option_types.product_option_types_pkey | PRIMARY KEY (id)
 constraint | product_option_types.product_option_types_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
 constraint | product_option_types.product_option_types_product_id_name_key | UNIQUE (product_id, name)
@@ -1834,6 +1848,7 @@ constraint | product_translations.product_translations_product_id_fkey | FOREIGN
 constraint | product_translations.product_translations_product_id_lang_code_key | UNIQUE (product_id, lang_code)
 constraint | product_translations.product_translations_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | product_variants.product_variants_low_stock_threshold_check | CHECK ((low_stock_threshold >= (0)::numeric))
+constraint | product_variants.product_variants_option_signature_excl | EXCLUDE USING btree (product_id WITH =, option_signature WITH =) WHERE ((option_signature IS NOT NULL)) DEFERRABLE INITIALLY DEFERRED
 constraint | product_variants.product_variants_pkey | PRIMARY KEY (id)
 constraint | product_variants.product_variants_price_check | CHECK ((price >= (0)::numeric))
 constraint | product_variants.product_variants_product_id_fkey | FOREIGN KEY (store_id, product_id) REFERENCES public.products(store_id, id) ON DELETE CASCADE
@@ -2176,6 +2191,95 @@ begin
 end;
 $function$
 
+function | admin_create_product_with_variants(p_actor_id uuid, p_payload jsonb, p_option_types jsonb, p_variants jsonb) | CREATE OR REPLACE FUNCTION public.admin_create_product_with_variants(p_actor_id uuid, p_payload jsonb, p_option_types jsonb, p_variants jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_id uuid;
+  v_store uuid;
+  v_var_id uuid;
+  v_type_id uuid;
+  v_ot record;
+  v_row record;
+  v_v jsonb;
+  v_uom text;
+  v_stock numeric;
+  v_linked integer;
+BEGIN
+  v_id := public.admin_save_product(NULL, p_actor_id, p_payload);
+
+  SELECT pv.id, pv.store_id INTO v_var_id, v_store
+  FROM public.product_variants AS pv
+  WHERE pv.product_id = v_id AND pv.is_default;
+
+  FOR v_ot IN
+    SELECT t.value AS ot, t.ordinality AS ord
+    FROM jsonb_array_elements(p_option_types) WITH ORDINALITY AS t
+  LOOP
+    INSERT INTO public.product_option_types (store_id, product_id, name, sort_order)
+    VALUES (v_store, v_id, v_ot.ot->>'name', v_ot.ord - 1)
+    RETURNING id INTO v_type_id;
+
+    INSERT INTO public.product_option_values (store_id, option_type_id, value, sort_order)
+    SELECT v_store, v_type_id, x.value, x.ordinality - 1
+    FROM jsonb_array_elements_text(v_ot.ot->'values') WITH ORDINALITY AS x;
+  END LOOP;
+
+  FOR v_row IN
+    SELECT r.value AS v, r.ordinality AS ord
+    FROM jsonb_array_elements(p_variants) WITH ORDINALITY AS r
+  LOOP
+    v_v := v_row.v;
+    v_uom := COALESCE(NULLIF(trim(v_v->>'unit_of_measure'), ''), 'pcs');
+    IF v_row.ord > 1 THEN
+      INSERT INTO public.product_variants (
+        store_id, product_id, sku, price, on_hand, unit_of_measure, track_stock, is_default, sort_order
+      ) VALUES (
+        v_store, v_id, NULLIF(trim(v_v->>'sku'), ''), (v_v->>'price')::numeric, 0, v_uom,
+        COALESCE((v_v->>'track_stock')::boolean, true), false, v_row.ord - 1
+      )
+      RETURNING id INTO v_var_id;
+
+      IF NULLIF(trim(v_v->>'barcode'), '') IS NOT NULL THEN
+        INSERT INTO public.variant_barcodes (store_id, variant_id, barcode, source, is_primary, pack_quantity, pack_unit)
+        VALUES (v_store, v_var_id, trim(v_v->>'barcode'), COALESCE(v_v->>'barcode_source', 'manufacturer'), true, 1, v_uom);
+      END IF;
+
+      PERFORM public.set_opening_cost(v_var_id, (v_v->>'cost_price')::numeric, COALESCE((v_v->>'cost_is_free')::boolean, false));
+    ELSE
+      SELECT pv.id INTO v_var_id
+      FROM public.product_variants AS pv
+      WHERE pv.product_id = v_id AND pv.is_default;
+    END IF;
+
+    INSERT INTO public.variant_option_values (store_id, variant_id, option_value_id)
+    SELECT v_store, v_var_id, pov.id
+    FROM jsonb_array_elements_text(v_v->'option_value_indexes') WITH ORDINALITY AS i(idx, type_ord)
+    JOIN public.product_option_types AS pot
+      ON pot.store_id = v_store AND pot.product_id = v_id AND pot.sort_order = i.type_ord - 1
+    JOIN public.product_option_values AS pov
+      ON pov.store_id = v_store AND pov.option_type_id = pot.id AND pov.sort_order = i.idx::integer;
+    GET DIAGNOSTICS v_linked = ROW_COUNT;
+    IF v_linked <> jsonb_array_length(p_option_types) THEN
+      RAISE EXCEPTION 'Variant row % does not select one value per option', v_row.ord USING ERRCODE = '22023';
+    END IF;
+
+    -- Opening stock after the variant's cost exists (the cost engine refuses stock in without one).
+    v_stock := COALESCE((v_v->>'stock')::numeric, 0);
+    IF COALESCE((v_v->>'track_stock')::boolean, true) AND v_stock > 0 THEN
+      INSERT INTO public.stock_movements (store_id, variant_id, quantity_delta, reason, reference_type, actor_id, note)
+      VALUES (v_store, v_var_id, v_stock, 'opening_balance'::public.stock_movement_reason, 'manual', p_actor_id,
+              'Initial product creation opening balance');
+    END IF;
+  END LOOP;
+
+  RETURN v_id;
+END;
+$function$
+
 function | admin_delete_category(p_category_id uuid, p_target_category_id uuid) | CREATE OR REPLACE FUNCTION public.admin_delete_category(p_category_id uuid, p_target_category_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -2255,6 +2359,44 @@ BEGIN
   DELETE FROM public.categories c WHERE c.id = p_category_id AND c.store_id = v_store;
 
   RETURN jsonb_build_object('moved_products', v_products, 'promoted_subcategories', v_subs);
+END;
+$function$
+
+function | admin_delete_variant(p_variant_id uuid, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.admin_delete_variant(p_variant_id uuid, p_actor_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_is_default boolean;
+BEGIN
+  PERFORM public.assert_row_in_store('product_variants', p_variant_id);
+
+  SELECT pv.store_id, pv.is_default INTO v_store, v_is_default
+  FROM public.product_variants AS pv
+  WHERE pv.id = p_variant_id
+  FOR UPDATE;
+  IF v_store IS NULL THEN
+    RAISE EXCEPTION 'Variant % not found', p_variant_id USING ERRCODE = 'ST002';
+  END IF;
+  IF v_is_default THEN
+    RAISE EXCEPTION 'Variant % is the default', p_variant_id USING ERRCODE = 'ST219';
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM public.order_items AS oi WHERE oi.store_id = v_store AND oi.variant_id = p_variant_id)
+     OR EXISTS (SELECT 1 FROM public.stock_movements AS sm WHERE sm.store_id = v_store AND sm.variant_id = p_variant_id)
+     OR EXISTS (SELECT 1 FROM public.variant_cost_corrections AS cc WHERE cc.store_id = v_store AND cc.variant_id = p_variant_id) THEN
+    RAISE EXCEPTION 'Variant % has history', p_variant_id USING ERRCODE = 'ST224';
+  END IF;
+
+  BEGIN
+    DELETE FROM public.product_variants AS pv
+    WHERE pv.store_id = v_store AND pv.id = p_variant_id;
+  EXCEPTION WHEN foreign_key_violation OR restrict_violation THEN
+    RAISE EXCEPTION 'Variant % has history', p_variant_id USING ERRCODE = 'ST224';
+  END;
 END;
 $function$
 
@@ -2439,6 +2581,7 @@ function | admin_reorder_brands(p_ids uuid[]) | CREATE OR REPLACE FUNCTION publi
  SET search_path TO ''
 AS $function$
 DECLARE
+  v_store_id uuid := public.current_store_id();
   v_expected_count integer;
   v_matched_count integer;
 BEGIN
@@ -2451,12 +2594,19 @@ BEGIN
     RAISE EXCEPTION 'Duplicate brand IDs are not allowed' USING ERRCODE = 'ST018';
   END IF;
 
-  PERFORM 1 FROM public.brand_entries ORDER BY id FOR UPDATE;
+  PERFORM 1 FROM public.brand_entries be
+  WHERE be.store_id = v_store_id
+  ORDER BY be.id
+  FOR UPDATE;
 
-  SELECT count(*) INTO v_expected_count FROM public.brand_entries;
+  SELECT count(*) INTO v_expected_count
+  FROM public.brand_entries be
+  WHERE be.store_id = v_store_id;
+
   SELECT count(*) INTO v_matched_count
   FROM public.brand_entries be
-  WHERE be.id = ANY(p_ids);
+  WHERE be.store_id = v_store_id
+    AND be.id = ANY(p_ids);
 
   IF v_matched_count <> array_length(p_ids, 1) OR v_expected_count <> array_length(p_ids, 1) THEN
     RAISE EXCEPTION 'Brand IDs must match all existing brands' USING ERRCODE = 'ST018';
@@ -2466,7 +2616,8 @@ BEGIN
   SET sort_order = ord.pos - 1,
       updated_at = now()
   FROM unnest(p_ids) WITH ORDINALITY AS ord(id, pos)
-  WHERE be.id = ord.id;
+  WHERE be.id = ord.id
+    AND be.store_id = v_store_id;
 END;
 $function$
 
@@ -2779,6 +2930,115 @@ BEGIN
   END IF;
 
   RETURN v_id;
+END;
+$function$
+
+function | admin_update_variant(p_variant_id uuid, p_actor_id uuid, p_patch jsonb) | CREATE OR REPLACE FUNCTION public.admin_update_variant(p_variant_id uuid, p_actor_id uuid, p_patch jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_barcode text;
+  v_pack_qty numeric;
+  v_pack_unit text;
+  v_ids uuid[];
+  v_cost numeric;
+  v_is_free boolean;
+  v_cur_cost numeric;
+  v_opening numeric;
+  v_has_cost boolean;
+  v_cost_set boolean := false;
+BEGIN
+  PERFORM public.assert_row_in_store('product_variants', p_variant_id);
+
+  SELECT pv.store_id INTO v_store
+  FROM public.product_variants AS pv
+  WHERE pv.id = p_variant_id
+  FOR UPDATE;
+  IF v_store IS NULL THEN
+    RAISE EXCEPTION 'Variant % not found', p_variant_id USING ERRCODE = 'ST002';
+  END IF;
+
+  IF p_patch ?| ARRAY['sku', 'price', 'unit_of_measure', 'track_stock', 'low_stock_threshold', 'sort_order'] THEN
+    UPDATE public.product_variants AS pv
+    SET sku = CASE WHEN p_patch ? 'sku' THEN NULLIF(trim(p_patch->>'sku'), '') ELSE pv.sku END,
+        price = CASE WHEN p_patch ? 'price' THEN (p_patch->>'price')::numeric ELSE pv.price END,
+        unit_of_measure = CASE WHEN p_patch ? 'unit_of_measure' THEN p_patch->>'unit_of_measure' ELSE pv.unit_of_measure END,
+        track_stock = CASE WHEN p_patch ? 'track_stock' THEN (p_patch->>'track_stock')::boolean ELSE pv.track_stock END,
+        low_stock_threshold = CASE WHEN p_patch ? 'low_stock_threshold' THEN (p_patch->>'low_stock_threshold')::numeric
+                                   ELSE pv.low_stock_threshold END,
+        sort_order = CASE WHEN p_patch ? 'sort_order' THEN (p_patch->>'sort_order')::integer ELSE pv.sort_order END,
+        updated_at = now()
+    WHERE pv.store_id = v_store AND pv.id = p_variant_id;
+  END IF;
+
+  IF (p_patch->>'is_default')::boolean IS TRUE THEN
+    PERFORM public.set_default_variant(p_variant_id);
+  END IF;
+
+  -- The primary barcode lives in variant_barcodes; trg_variant_barcodes_sync_mirror copies it to the variant row.
+  IF p_patch ? 'barcode' THEN
+    v_barcode := NULLIF(trim(p_patch->>'barcode'), '');
+    IF v_barcode IS NULL THEN
+      DELETE FROM public.variant_barcodes AS vb
+      WHERE vb.store_id = v_store AND vb.variant_id = p_variant_id AND vb.is_primary;
+    ELSE
+      v_pack_qty := CASE WHEN (p_patch->>'pack_quantity')::numeric > 0 THEN (p_patch->>'pack_quantity')::numeric END;
+      v_pack_unit := NULLIF(trim(p_patch->>'pack_unit'), '');
+      UPDATE public.variant_barcodes AS vb
+      SET is_primary = false
+      WHERE vb.store_id = v_store AND vb.variant_id = p_variant_id AND vb.is_primary AND vb.barcode <> v_barcode;
+      INSERT INTO public.variant_barcodes AS vb (store_id, variant_id, barcode, source, is_primary, pack_quantity, pack_unit)
+      VALUES (v_store, p_variant_id, v_barcode,
+              CASE WHEN p_patch->>'barcode_source' IN ('manufacturer', 'internal') THEN p_patch->>'barcode_source'
+                   WHEN v_barcode ~ '^2[0-9]{12}$' THEN 'internal' ELSE 'manufacturer' END,
+              true, COALESCE(v_pack_qty, 1), COALESCE(v_pack_unit, 'pcs'))
+      ON CONFLICT (variant_id, barcode) DO UPDATE
+        SET source = EXCLUDED.source,
+            is_primary = true,
+            pack_quantity = COALESCE(v_pack_qty, vb.pack_quantity),
+            pack_unit = COALESCE(v_pack_unit, vb.pack_unit);
+    END IF;
+  END IF;
+
+  IF jsonb_typeof(p_patch->'option_value_ids') = 'array' THEN
+    SELECT COALESCE(array_agg(DISTINCT x.id::uuid), ARRAY[]::uuid[]) INTO v_ids
+    FROM jsonb_array_elements_text(p_patch->'option_value_ids') AS x(id);
+    INSERT INTO public.variant_option_values (store_id, variant_id, option_value_id)
+    SELECT v_store, p_variant_id, i.id
+    FROM unnest(v_ids) AS i(id)
+    ON CONFLICT (variant_id, option_value_id) DO NOTHING;
+    DELETE FROM public.variant_option_values AS vov
+    WHERE vov.store_id = v_store AND vov.variant_id = p_variant_id AND vov.option_value_id <> ALL (v_ids);
+  END IF;
+
+  -- A changed cost is a correction (S3 AC7); a variant with no opening cost yet takes it as its opening cost (#315),
+  -- unless stock already moved (ST062). An unchanged 2-decimal figure writes nothing.
+  IF jsonb_typeof(p_patch->'cost_price') = 'number' THEN
+    v_cost := (p_patch->>'cost_price')::numeric;
+    v_is_free := v_cost = 0 AND (p_patch->>'cost_is_free')::boolean IS TRUE;
+    SELECT vc.cost_price, vc.opening_cost, true INTO v_cur_cost, v_opening, v_has_cost
+    FROM public.variant_costs AS vc
+    WHERE vc.store_id = v_store AND vc.variant_id = p_variant_id;
+    IF v_has_cost IS NOT TRUE OR v_opening IS NULL THEN
+      BEGIN
+        PERFORM public.set_opening_cost(p_variant_id, v_cost, v_is_free);
+        v_cost_set := true;
+      EXCEPTION WHEN SQLSTATE 'ST062' THEN
+        v_cost_set := false;
+      END;
+    END IF;
+    IF NOT v_cost_set AND NOT (v_has_cost IS TRUE AND v_cur_cost = round(v_cost, 2)) THEN
+      PERFORM public.correct_variant_cost(
+        p_variant_id, v_cost,
+        COALESCE(NULLIF(trim(p_patch->>'cost_note'), ''), 'Cost edited in the product form'),
+        p_actor_id, v_is_free
+      );
+    END IF;
+  END IF;
 END;
 $function$
 
@@ -3174,8 +3434,13 @@ declare
   v_store uuid;
   v_role text := (nullif(current_setting('request.jwt.claims', true), '')::jsonb) ->> 'role';
 begin
-  if p_id is null or (v_role is distinct from 'store_api'
-     and not (v_role = 'service_role' and public.header_store_id() is not null)) then
+  if p_id is null then
+    return;
+  end if;
+  if v_role = 'service_role' and public.header_store_id() is null then
+    raise exception 'service role call without a store' using errcode = '42501';
+  end if;
+  if v_role is distinct from 'store_api' and v_role is distinct from 'service_role' then
     return;
   end if;
   execute format('select store_id from public.%I where id = $1', p_table) into v_store using p_id;
@@ -3195,8 +3460,13 @@ declare
   v_foreign boolean;
   v_role text := (nullif(current_setting('request.jwt.claims', true), '')::jsonb) ->> 'role';
 begin
-  if p_ids is null or (v_role is distinct from 'store_api'
-     and not (v_role = 'service_role' and public.header_store_id() is not null)) then
+  if p_ids is null then
+    return;
+  end if;
+  if v_role = 'service_role' and public.header_store_id() is null then
+    raise exception 'service role call without a store' using errcode = '42501';
+  end if;
+  if v_role is distinct from 'store_api' and v_role is distinct from 'service_role' then
     return;
   end if;
   execute format('select exists (select 1 from public.%I where id = any($1) and store_id is distinct from $2)', p_table)
@@ -4831,6 +5101,79 @@ BEGIN
 END;
 $function$
 
+function | counter_catalog() | CREATE OR REPLACE FUNCTION public.counter_catalog()
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  WITH RECURSIVE
+  store AS (SELECT public.default_store_id() AS id),
+  -- Every category with the main category it falls under.
+  tree AS (
+    SELECT c.id, c.id AS root_id
+    FROM public.categories c, store s
+    WHERE c.store_id = s.id AND c.parent_id IS NULL
+    UNION ALL
+    SELECT c.id, t.root_id
+    FROM public.categories c
+    JOIN tree t ON c.parent_id = t.id
+    JOIN store s ON c.store_id = s.id
+  ),
+  variants AS (
+    SELECT v.product_id,
+           min(v.price) AS price_min,
+           max(v.price) AS price_max,
+           count(*) AS variant_count,
+           CASE WHEN bool_or(a.available_quantity IS NULL) THEN NULL ELSE sum(a.available_quantity) END AS available
+    FROM public.product_variants v
+    JOIN store s ON v.store_id = s.id
+    JOIN public.product_variant_availability a ON a.variant_id = v.id
+    WHERE v.archived_at IS NULL
+    GROUP BY v.product_id
+  ),
+  sellable AS (
+    SELECT p.id,
+           COALESCE((SELECT t.title FROM public.product_translations t
+                     WHERE t.store_id = p.store_id AND t.product_id = p.id
+                     ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1), p.sku, '') AS title,
+           vs.price_min, vs.price_max, vs.variant_count, vs.available,
+           COALESCE((SELECT array_agg(DISTINCT tr.root_id)
+                     FROM public.product_categories pc
+                     JOIN tree tr ON tr.id = pc.category_id
+                     WHERE pc.store_id = p.store_id AND pc.product_id = p.id), '{}'::uuid[]) AS category_ids
+    FROM public.products p
+    JOIN store s ON p.store_id = s.id
+    JOIN variants vs ON vs.product_id = p.id
+    WHERE p.status <> 'archived'
+  )
+  SELECT jsonb_build_object(
+    'categories', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object('id', c.id, 'title', c.title) ORDER BY c.position, c.title, c.id)
+      FROM (
+        SELECT c.id, c.position,
+               COALESCE((SELECT ct.title FROM public.category_translations ct
+                         WHERE ct.store_id = c.store_id AND ct.category_id = c.id
+                         ORDER BY (ct.lang_code = 'az') DESC, ct.lang_code LIMIT 1), c.slug) AS title
+        FROM public.categories c
+        JOIN store s ON c.store_id = s.id
+        WHERE c.parent_id IS NULL
+          AND EXISTS (SELECT 1 FROM sellable sp WHERE c.id = ANY (sp.category_ids))
+      ) c), '[]'::jsonb),
+    'products', COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+          'product_id', sp.id,
+          'title', sp.title,
+          'price_min', sp.price_min,
+          'price_max', sp.price_max,
+          'available', sp.available,
+          'variant_count', sp.variant_count,
+          'category_ids', to_jsonb(sp.category_ids)
+        ) ORDER BY lower(sp.title), sp.id)
+      FROM sellable sp), '[]'::jsonb)
+  );
+$function$
+
 function | counter_customer_debts(p_store_id uuid, p_customer_id uuid) | CREATE OR REPLACE FUNCTION public.counter_customer_debts(p_store_id uuid, p_customer_id uuid DEFAULT NULL::uuid)
  RETURNS TABLE(customer_id uuid, name text, phone text, own_limit numeric, effective_limit numeric, debt_total numeric, paid_total numeric, balance numeric, owed_since timestamp with time zone, overdue boolean, last_sale_at timestamp with time zone)
  LANGUAGE sql
@@ -4897,7 +5240,6 @@ function | counter_lookup(p_query text, p_product_id uuid) | CREATE OR REPLACE F
 AS $function$
 DECLARE
   v_store uuid := public.default_store_id();
-  -- Letters folded before lower(), so I, İ, ı and i are one letter in any database locale.
   c_from CONSTANT text := 'ƏəIİıŞşÇçÖöÜüĞğЁё';
   c_to   CONSTANT text := 'eeiiissccoouuggее';
   v_folded text;
@@ -4910,18 +5252,17 @@ BEGIN
   IF p_product_id IS NOT NULL THEN
     SELECT array_agg(v.id ORDER BY v.sort_order, v.id) INTO v_ids
     FROM public.product_variants v
-    WHERE v.store_id = v_store AND v.product_id = p_product_id;
+    WHERE v.store_id = v_store AND v.product_id = p_product_id AND v.archived_at IS NULL;
   ELSE
     v_matched := 'barcode';
     SELECT array_agg(b.variant_id ORDER BY pv.sort_order, pv.id), array_agg(b.pack_quantity ORDER BY pv.sort_order, pv.id)
     INTO v_ids, v_packs
     FROM public.variant_barcodes b
     JOIN public.product_variants pv ON pv.store_id = b.store_id AND pv.id = b.variant_id
-    WHERE b.store_id = v_store AND b.barcode = p_query;
+    WHERE b.store_id = v_store AND b.barcode = p_query AND pv.archived_at IS NULL;
 
     IF v_ids IS NULL THEN
       v_matched := 'search';
-      -- What the cashier typed matches literally: LIKE's own signs are escaped.
       v_folded := lower(translate(p_query, c_from, c_to));
       SELECT array_agg('%' || w || '%') INTO v_patterns
       FROM regexp_split_to_table(regexp_replace(v_folded, '([\\%_])', '\\\1', 'g'), '\s+') w;
@@ -4935,6 +5276,7 @@ BEGIN
           ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1
         ) m ON true
         WHERE v.store_id = v_store
+          AND v.archived_at IS NULL
           AND v.product_id IN (SELECT ap.id FROM public.products ap WHERE ap.store_id = v_store AND ap.status <> 'archived')
           AND (lower(translate(v.sku, c_from, c_to)) LIKE ALL (v_patterns)
             OR v.product_id IN (SELECT t.product_id FROM public.product_translations t
@@ -4953,7 +5295,7 @@ BEGIN
                          ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1), v.sku, ''),
       'image', (SELECT i.url FROM public.product_images i
                 WHERE i.store_id = v_store AND i.product_id = v.product_id
-                ORDER BY i.sort_order, i.id LIMIT 1),
+                ORDER BY (i.variant_id = v.id) DESC NULLS LAST, (i.variant_id IS NULL) DESC, i.sort_order, i.id LIMIT 1),
       'options', (SELECT COALESCE(jsonb_agg(jsonb_build_object('name', ot.name, 'value', ov.value)
                                             ORDER BY ot.sort_order, ot.id), '[]'::jsonb)
                   FROM public.variant_option_values vo
@@ -4965,7 +5307,6 @@ BEGIN
       'available', a.available_quantity,
       'reserved_quantity', a.reserved_quantity,
       'pack_quantity', COALESCE(v_packs[x.n], 1),
-      -- A gift box lists its parts (S13), without prices; null for any other item.
       'box_parts', CASE WHEN p.kind = 'bundle' THEN (
         SELECT COALESCE(jsonb_agg(jsonb_build_object(
             'title', COALESCE((SELECT t.title FROM public.product_translations t
@@ -4975,7 +5316,6 @@ BEGIN
         FROM public.bundle_parts bp
         JOIN public.product_variants cv ON cv.store_id = bp.store_id AND cv.id = bp.variant_id
         WHERE bp.store_id = v_store AND bp.box_product_id = v.product_id) END,
-      -- Who holds the unit is shown only where nothing is free. A gift box batch's hold has no customer.
       'reservations', CASE WHEN a.available_quantity <= 0 THEN (
         SELECT COALESCE(jsonb_agg(jsonb_build_object('variant_id', r.variant_id, 'reservation_number', r.reservation_number,
             'customer_name', COALESCE(r.customer_name, ''), 'quantity', r.quantity) ORDER BY r.created_at, r.id), '[]'::jsonb)
@@ -4984,7 +5324,7 @@ BEGIN
     ) ORDER BY x.n)
   INTO v_items
   FROM unnest(v_ids) WITH ORDINALITY x(id, n)
-  JOIN public.product_variants v ON v.store_id = v_store AND v.id = x.id
+  JOIN public.product_variants v ON v.store_id = v_store AND v.id = x.id AND v.archived_at IS NULL
   JOIN public.products p ON p.store_id = v_store AND p.id = v.product_id AND p.status <> 'archived'
   JOIN public.product_variant_availability a ON a.variant_id = v.id;
 
@@ -5005,6 +5345,7 @@ DECLARE
   v_prior numeric(12,2);
   v_balance numeric(12,2);
   v_take numeric(12,2);
+  v_wo numeric(12,2);
   v_cash_extra numeric(12,2) := 0;
   v_m text;
 BEGIN
@@ -5012,16 +5353,28 @@ BEGIN
   FOREACH v_m IN ARRAY ARRAY['debt', 'card', 'card_to_card', 'cash'] LOOP
     SELECT COALESCE(sum(p.amount), 0) INTO v_leg
     FROM public.counter_sale_payments p WHERE p.sale_id = p_sale AND p.method = v_m;
+    -- #807: the debt leg is used up by both what lowered the debt and what came off a written-off debt.
     SELECT COALESCE(sum(rf.amount), 0) INTO v_prior
     FROM public.customer_return_refunds rf
     JOIN public.customer_returns r ON r.id = rf.return_id
-    WHERE r.sale_id = p_sale AND r.status = 'posted' AND rf.method = v_m;
+    WHERE r.sale_id = p_sale AND r.status = 'posted'
+      AND (rf.method = v_m OR (v_m = 'debt' AND rf.method = 'write_off'));
     v_take := LEAST(v_rem, GREATEST(v_leg - v_prior, 0));
     IF v_m = 'debt' AND v_take > 0 THEN
-      -- Rules §5: only the debt still owed is lowered; what the customer already repaid goes back as money.
       IF v_customer IS NULL THEN
         v_take := 0;
       ELSE
+        -- #807 (§5): a write-off is no payment. The part of this sale's debt the owner wrote off comes off the
+        -- write-off first (no money, no debt entry), so it never lowers another debt nor goes back as cash.
+        v_wo := LEAST(v_take, GREATEST(COALESCE(public.counter_sale_write_off_left(p_sale), 0), 0));
+        IF v_wo > 0 THEN
+          method := 'write_off';
+          amount := v_wo;
+          RETURN NEXT;
+          v_rem := v_rem - v_wo;
+          v_take := v_take - v_wo;
+        END IF;
+        -- Rules §5: only the debt still owed is lowered; what the customer already repaid goes back as money.
         SELECT d.balance INTO v_balance
         FROM public.counter_customer_debts(public.default_store_id(), v_customer) d;
         v_take := LEAST(v_take, GREATEST(COALESCE(v_balance, 0), 0));
@@ -5072,6 +5425,60 @@ AS $function$
         'posted_after_count', l.posted_after_count) ORDER BY l.line_no)
       FROM public.counter_sale_lines l WHERE l.sale_id = cs.id), '[]'::jsonb))
   FROM public.counter_sales cs WHERE cs.id = p_id;
+$function$
+
+function | counter_sale_write_off_left(p_sale uuid, p_skip uuid) | CREATE OR REPLACE FUNCTION public.counter_sale_write_off_left(p_sale uuid, p_skip uuid DEFAULT NULL::uuid)
+ RETURNS numeric
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT LEAST(
+    COALESCE((SELECT sh.share FROM public.counter_sale_write_off_shares(cs.store_id, cs.customer_id, p_skip) sh
+              WHERE sh.sale_id = cs.id), 0)
+      - (SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
+         JOIN public.customer_returns r ON r.id = rf.return_id
+         WHERE r.sale_id = cs.id AND r.status = 'posted' AND rf.method = 'write_off'),
+    (SELECT COALESCE(sum(e.amount), 0) FROM public.counter_debt_entries e
+     WHERE e.store_id = cs.store_id AND e.customer_id = cs.customer_id AND e.kind = 'write_off'
+       AND e.id IS DISTINCT FROM p_skip
+       AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries x WHERE x.reverses_entry_id = e.id))
+      - (SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
+         JOIN public.customer_returns r ON r.id = rf.return_id
+         JOIN public.counter_sales s2 ON s2.id = r.sale_id
+         WHERE s2.store_id = cs.store_id AND s2.customer_id = cs.customer_id AND r.status = 'posted'
+           AND rf.method = 'write_off'))::numeric(12,2)
+  FROM public.counter_sales cs WHERE cs.id = p_sale AND cs.customer_id IS NOT NULL
+$function$
+
+function | counter_sale_write_off_shares(p_store uuid, p_customer uuid, p_skip uuid) | CREATE OR REPLACE FUNCTION public.counter_sale_write_off_shares(p_store uuid, p_customer uuid, p_skip uuid DEFAULT NULL::uuid)
+ RETURNS TABLE(sale_id uuid, share numeric)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  WITH s AS (
+    -- A 'return' entry belongs to its own sale: it takes that sale's debt off before the rest is matched.
+    SELECT cs.id AS sale_id, COALESCE(cs.resolved_at, cs.posting_date) AS dated,
+      p.amount - COALESCE((SELECT sum(x.amount) FROM public.counter_debt_entries x
+                           JOIN public.customer_returns r ON r.id = x.return_id
+                           WHERE x.kind = 'return' AND r.sale_id = cs.id), 0) AS amount
+    FROM public.counter_sales cs
+    JOIN public.counter_sale_payments p ON p.sale_id = cs.id AND p.method = 'debt'
+    WHERE cs.store_id = p_store AND cs.customer_id = p_customer AND cs.status = 'posted'
+  ), d AS (
+    SELECT s.sale_id, s.amount, sum(s.amount) OVER (ORDER BY s.dated, s.sale_id) AS hi FROM s
+  ), e AS (
+    SELECT x.kind, x.amount, sum(x.amount) OVER (ORDER BY x.created_at, x.id) AS hi
+    FROM public.counter_debt_entries x
+    WHERE x.store_id = p_store AND x.customer_id = p_customer AND x.kind IN ('repayment', 'write_off')
+      AND x.id IS DISTINCT FROM p_skip
+      AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries r WHERE r.reverses_entry_id = x.id)
+  )
+  SELECT d.sale_id,
+    COALESCE((SELECT sum(GREATEST(0, LEAST(d.hi, e.hi) - GREATEST(d.hi - d.amount, e.hi - e.amount)))
+              FROM e WHERE e.kind = 'write_off'), 0)::numeric(12,2)
+  FROM d
 $function$
 
 function | counter_settings_effective(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.counter_settings_effective(p_store_id uuid)
@@ -5160,6 +5567,27 @@ BEGIN
   WHERE o.id = p_order;
   INSERT INTO public.order_address_changes (order_id, changed_by, kind, old_value, new_value)
   VALUES (p_order, p_courier, 'courier', v_old, public.order_address_json(p_order));
+END;
+$function$
+
+function | courier_held_summary(p_session_user uuid) | CREATE OR REPLACE FUNCTION public.courier_held_summary(p_session_user uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  PERFORM public.require_permission(p_session_user, ARRAY['counter.view']);
+  RETURN COALESCE((
+    SELECT jsonb_agg(jsonb_build_object('courier_id', x.courier_id, 'full_name', x.full_name, 'total', x.total,
+        'orders', x.orders, 'oldest', x.oldest) ORDER BY x.total DESC, x.full_name, x.courier_id)
+    FROM (
+      SELECT c.courier_id, c.full_name, sum((o.value ->> 'due')::numeric) AS total, count(*) AS orders,
+        min((o.value ->> 'delivered_at')::timestamptz) AS oldest
+      FROM public.courier_cash_debts(public.default_store_id()) c
+      CROSS JOIN LATERAL jsonb_array_elements(public.courier_orders_to_settle(c.courier_id, p_session_user)) o
+      GROUP BY c.courier_id, c.full_name
+    ) x), '[]'::jsonb);
 END;
 $function$
 
@@ -5323,12 +5751,12 @@ AS $function$
 DECLARE
   v_on_hand numeric(12,3);
   v_track_stock boolean;
+  v_archived_at timestamptz;
   v_reserved numeric(12,3);
   v_available numeric(12,3);
   v_res_number text;
   v_res public.reservations%ROWTYPE;
 BEGIN
-  -- Stock audit AR-18: the variant must belong to the caller's store before it is read or locked.
   PERFORM public.assert_row_in_store('product_variants', p_variant_id);
   IF p_actor_id IS NULL THEN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST018';
@@ -5342,11 +5770,9 @@ BEGIN
   IF p_paid_amount IS NULL OR p_paid_amount < 0 OR p_paid_amount > p_agreed_price THEN
     RAISE EXCEPTION 'Paid amount cannot be negative or exceed agreed price' USING ERRCODE = 'ST018';
   END IF;
-  -- S4: an order_hold belongs to an order line and is made only when the order is placed.
   IF p_hold_type IS NULL OR p_hold_type NOT IN ('deposit', 'cart_hold') THEN
     RAISE EXCEPTION 'Invalid hold_type: %', p_hold_type USING ERRCODE = 'ST018';
   END IF;
-  -- S7: a deposit records how it was paid (rules §6); only cash enters expected cash.
   IF p_payment_method IS NULL OR p_payment_method NOT IN ('cash', 'card', 'card_to_card') THEN
     RAISE EXCEPTION 'Invalid deposit payment method: %', p_payment_method USING ERRCODE = 'ST018';
   END IF;
@@ -5357,14 +5783,16 @@ BEGIN
     RAISE EXCEPTION 'Customer phone is required' USING ERRCODE = 'ST018';
   END IF;
 
-  -- Lock the variant row to serialize concurrent holds against the same unit.
-  SELECT pv.on_hand, pv.track_stock INTO v_on_hand, v_track_stock
+  SELECT pv.on_hand, pv.track_stock, pv.archived_at INTO v_on_hand, v_track_stock, v_archived_at
   FROM public.product_variants AS pv
   WHERE pv.id = p_variant_id
   FOR UPDATE;
 
   IF NOT FOUND THEN
     RAISE EXCEPTION 'Variant not found: %', p_variant_id USING ERRCODE = 'ST002';
+  END IF;
+  IF v_archived_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Variant % is archived and cannot be reserved', p_variant_id USING ERRCODE = 'ST222';
   END IF;
   IF NOT v_track_stock THEN
     RAISE EXCEPTION 'Cannot create reservation for non-tracked variant %', p_variant_id USING ERRCODE = 'ST030';
@@ -5845,8 +6273,9 @@ BEGIN
       PERFORM public.counter_debt_lock(v_r.store_id);
     END IF;
     FOR v_split IN SELECT s.method, s.amount FROM public.counter_return_split(v_r.sale_id, v_r.refund_total) s LOOP
-      INSERT INTO public.customer_return_refunds (store_id, return_id, method, amount)
-      VALUES (v_r.store_id, v_r.id, v_split.method, v_split.amount);
+      -- #818: the refund rows carry the moment the split was read, after the debt lock, not the transaction's start.
+      INSERT INTO public.customer_return_refunds (store_id, return_id, method, amount, created_at)
+      VALUES (v_r.store_id, v_r.id, v_split.method, v_split.amount, clock_timestamp());
       IF v_split.method = 'debt' THEN
         INSERT INTO public.counter_debt_entries (store_id, customer_id, kind, amount, reason, return_id, actor_id)
         VALUES (v_r.store_id, v_customer, 'return', v_split.amount, 'return ' || v_r.return_number, v_r.id, p_actor);
@@ -6837,6 +7266,7 @@ AS $function$
   FROM public.customer_returns r
   CROSS JOIN LATERAL public.counter_return_split(r.sale_id, r.refund_total) s
   WHERE r.id = p_return AND r.store_id = public.default_store_id() AND r.source = 'counter_sale'
+    AND s.method <> 'write_off' -- #807: no money goes out for the written-off part, so it needs nothing back
 $function$
 
 function | find_auth_user_id_by_email(p_email text) | CREATE OR REPLACE FUNCTION public.find_auth_user_id_by_email(p_email text)
@@ -7017,7 +7447,10 @@ function | get_dashboard_summary(p_from timestamp with time zone, p_to timestamp
  STABLE SECURITY DEFINER
  SET search_path TO 'public'
 AS $function$
-  WITH current_orders AS (
+  WITH store_ctx AS (
+    SELECT public.current_store_id() AS store_id
+  ),
+  current_orders AS (
     SELECT
       COALESCE(SUM(o.subtotal_azn - COALESCE(o.discount_azn, 0))
         FILTER (WHERE o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)), 0)::numeric(14, 2) AS revenue,
@@ -7026,7 +7459,9 @@ AS $function$
       COUNT(*) FILTER (WHERE o.status = 'pending'::public.order_status)::bigint AS pending_count,
       COUNT(*) FILTER (WHERE o.status = 'cancelled'::public.order_status)::bigint AS cancelled_count
     FROM public.orders o
-    WHERE o.created_at >= p_from AND o.created_at <= p_to
+    CROSS JOIN store_ctx sc
+    WHERE o.store_id = sc.store_id
+      AND o.created_at >= p_from AND o.created_at <= p_to
   ),
   previous_orders AS (
     SELECT
@@ -7037,23 +7472,39 @@ AS $function$
       COUNT(*) FILTER (WHERE o.status = 'pending'::public.order_status)::bigint AS pending_count,
       COUNT(*) FILTER (WHERE o.status = 'cancelled'::public.order_status)::bigint AS cancelled_count
     FROM public.orders o
-    WHERE o.created_at >= p_compare_from AND o.created_at <= p_compare_to
+    CROSS JOIN store_ctx sc
+    WHERE o.store_id = sc.store_id
+      AND o.created_at >= p_compare_from AND o.created_at <= p_compare_to
   ),
   current_customers AS (
-    SELECT COUNT(*)::bigint AS cnt FROM public.users u WHERE u.created_at >= p_from AND u.created_at <= p_to
+    SELECT COUNT(*)::bigint AS cnt
+    FROM public.users u
+    CROSS JOIN store_ctx sc
+    WHERE u.store_id = sc.store_id
+      AND u.created_at >= p_from AND u.created_at <= p_to
   ),
   previous_customers AS (
-    SELECT COUNT(*)::bigint AS cnt FROM public.users u WHERE u.created_at >= p_compare_from AND u.created_at <= p_compare_to
+    SELECT COUNT(*)::bigint AS cnt
+    FROM public.users u
+    CROSS JOIN store_ctx sc
+    WHERE u.store_id = sc.store_id
+      AND u.created_at >= p_compare_from AND u.created_at <= p_compare_to
   ),
   current_coupons AS (
-    SELECT COUNT(*)::bigint AS cnt FROM public.coupon_usages cu WHERE cu.created_at >= p_from AND cu.created_at <= p_to
+    SELECT COUNT(*)::bigint AS cnt
+    FROM public.coupon_usages cu
+    CROSS JOIN store_ctx sc
+    WHERE cu.store_id = sc.store_id
+      AND cu.created_at >= p_from AND cu.created_at <= p_to
   ),
   daily_rev AS (
     SELECT
       to_char((o.created_at AT TIME ZONE COALESCE(NULLIF(p_tz, ''), 'Asia/Baku'))::date, 'YYYY-MM-DD') AS day,
       COALESCE(SUM(o.subtotal_azn - COALESCE(o.discount_azn, 0)), 0)::numeric(14, 2) AS revenue
     FROM public.orders o
-    WHERE o.created_at >= p_from AND o.created_at <= p_to
+    CROSS JOIN store_ctx sc
+    WHERE o.store_id = sc.store_id
+      AND o.created_at >= p_from AND o.created_at <= p_to
       AND o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)
     GROUP BY 1
     ORDER BY 1
@@ -7061,6 +7512,8 @@ AS $function$
   status_counts AS (
     SELECT o.status::text AS status, COUNT(*)::bigint AS count
     FROM public.orders o
+    CROSS JOIN store_ctx sc
+    WHERE o.store_id = sc.store_id
     GROUP BY o.status
     ORDER BY COUNT(*) DESC, o.status::text ASC
   ),
@@ -7075,12 +7528,14 @@ AS $function$
       oi.line_total,
       (p.kind IS DISTINCT FROM 'bundle') AS eligible
     FROM public.orders o
-    JOIN public.order_items oi ON oi.order_id = o.id
+    CROSS JOIN store_ctx sc
+    JOIN public.order_items oi ON oi.order_id = o.id AND oi.store_id = o.store_id
     LEFT JOIN public.product_variants pv
-      ON COALESCE(o.discount_azn, 0) > 0 AND oi.product_id IS NULL AND pv.id = oi.variant_id
+      ON COALESCE(o.discount_azn, 0) > 0 AND oi.product_id IS NULL AND pv.id = oi.variant_id AND pv.store_id = o.store_id
     LEFT JOIN public.products p
-      ON COALESCE(o.discount_azn, 0) > 0 AND p.id = COALESCE(oi.product_id, pv.product_id)
-    WHERE o.created_at >= p_from AND o.created_at <= p_to
+      ON COALESCE(o.discount_azn, 0) > 0 AND p.id = COALESCE(oi.product_id, pv.product_id) AND p.store_id = o.store_id
+    WHERE o.store_id = sc.store_id
+      AND o.created_at >= p_from AND o.created_at <= p_to
       AND o.status NOT IN ('cancelled'::public.order_status, 'refused_at_delivery'::public.order_status)
   ),
   revenue_items_ranked AS (
@@ -7140,9 +7595,11 @@ AS $function$
   top_prod_with_img AS (
     SELECT tp.item_key AS product_id, tp.title, tp.units, tp.revenue, img.url AS image
     FROM top_prod_agg tp
+    CROSS JOIN store_ctx sc
     LEFT JOIN LATERAL (
       SELECT pi.url FROM public.product_images pi
       WHERE pi.product_id = tp.product_id
+        AND pi.store_id = sc.store_id
       ORDER BY pi.sort_order ASC, pi.id ASC
       LIMIT 1
     ) img ON tp.product_id IS NOT NULL
@@ -7151,15 +7608,18 @@ AS $function$
   cat_rev AS (
     SELECT pcat.category_id, COALESCE(ct.title, 'Other') AS title, SUM(ri.line_total)::numeric(14, 2) AS revenue
     FROM revenue_items ri
+    CROSS JOIN store_ctx sc
     JOIN LATERAL (
       SELECT pc.category_id FROM public.product_categories pc
       WHERE pc.product_id = ri.product_id
+        AND pc.store_id = sc.store_id
       ORDER BY pc.category_id ASC
       LIMIT 1
     ) pcat ON ri.product_id IS NOT NULL
     LEFT JOIN LATERAL (
       SELECT c.title FROM public.category_translations c
       WHERE c.category_id = pcat.category_id
+        AND c.store_id = sc.store_id
       ORDER BY (c.lang_code = 'az') DESC, c.lang_code ASC
       LIMIT 1
     ) ct ON true
@@ -7170,25 +7630,31 @@ AS $function$
   recent_ord AS (
     SELECT o.id, o.status::text AS status, o.total_azn, o.customer_name, o.customer_phone, o.created_at
     FROM public.orders o
+    CROSS JOIN store_ctx sc
+    WHERE o.store_id = sc.store_id
     ORDER BY o.created_at DESC, o.id DESC
     LIMIT 10
   ),
   low_stock AS (
     SELECT p.id, p.stock, COALESCE(pt.title, 'Unknown') AS title, img.url AS image
     FROM public.products p
+    CROSS JOIN store_ctx sc
     LEFT JOIN LATERAL (
       SELECT t.title FROM public.product_translations t
       WHERE t.product_id = p.id
+        AND t.store_id = p.store_id
       ORDER BY (t.lang_code = 'az') DESC, t.lang_code ASC
       LIMIT 1
     ) pt ON true
     LEFT JOIN LATERAL (
       SELECT pi.url FROM public.product_images pi
       WHERE pi.product_id = p.id
+        AND pi.store_id = p.store_id
       ORDER BY pi.sort_order ASC, pi.id ASC
       LIMIT 1
     ) img ON true
-    WHERE p.stock < 10
+    WHERE p.store_id = sc.store_id
+      AND p.stock < 10
     ORDER BY p.stock ASC, p.id ASC
     LIMIT 10
   )
@@ -7240,11 +7706,14 @@ function | get_dead_stock_signals(p_days integer) | CREATE OR REPLACE FUNCTION p
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
+DECLARE
+  v_store_id uuid := public.current_store_id();
 BEGIN
   RETURN QUERY
   WITH first_receipts AS (
     SELECT sm.variant_id, MIN(sm.posting_date) AS first_received
     FROM public.stock_movements sm
+    WHERE sm.store_id = v_store_id
     GROUP BY sm.variant_id
   ),
   trailing_sales AS (
@@ -7259,7 +7728,8 @@ BEGIN
         -SUM(sm.quantity_delta) AS tx_units,
         MAX(CASE WHEN sm.reason IN ('online_sale', 'counter_sale') AND sm.quantity_delta < 0 THEN sm.posting_date END) AS tx_sale_date
       FROM public.stock_movements sm
-      WHERE (sm.reason IN ('online_sale', 'counter_sale') OR (sm.reason = 'customer_return' AND sm.reference_type = 'order'))
+      WHERE sm.store_id = v_store_id
+        AND (sm.reason IN ('online_sale', 'counter_sale') OR (sm.reason = 'customer_return' AND sm.reference_type = 'order'))
         AND sm.posting_date >= now() - (p_days || ' days')::interval
       GROUP BY sm.variant_id, COALESCE(sm.transaction_id::text, sm.reference_id)
       HAVING -SUM(sm.quantity_delta) > 0
@@ -7277,7 +7747,8 @@ BEGIN
         -SUM(sm.quantity_delta) AS tx_units,
         MAX(CASE WHEN sm.reason IN ('online_sale', 'counter_sale') AND sm.quantity_delta < 0 THEN sm.posting_date END) AS tx_sale_date
       FROM public.stock_movements sm
-      WHERE (sm.reason IN ('online_sale', 'counter_sale') OR (sm.reason = 'customer_return' AND sm.reference_type = 'order'))
+      WHERE sm.store_id = v_store_id
+        AND (sm.reason IN ('online_sale', 'counter_sale') OR (sm.reason = 'customer_return' AND sm.reference_type = 'order'))
       GROUP BY sm.variant_id, COALESCE(sm.transaction_id::text, sm.reference_id)
       HAVING -SUM(sm.quantity_delta) > 0
     ) sub
@@ -7287,10 +7758,12 @@ BEGIN
     pv.id,
     pv.product_id,
     (SELECT pt.title FROM public.product_translations pt
-     WHERE pt.product_id = pv.product_id ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1),
+     WHERE pt.product_id = pv.product_id AND pt.store_id = v_store_id
+     ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1),
     pv.sku,
     (SELECT vb.barcode FROM public.variant_barcodes vb
-     WHERE vb.variant_id = pv.id ORDER BY vb.created_at LIMIT 1),
+     WHERE vb.variant_id = pv.id AND vb.store_id = v_store_id
+     ORDER BY vb.created_at LIMIT 1),
     pv.unit_of_measure,
     pv.on_hand,
     CASE
@@ -7303,12 +7776,13 @@ BEGIN
     COALESCE(vc.cost_price, vc.opening_cost, 0)::numeric(10,2) AS unit_cost,
     ROUND(pv.on_hand * COALESCE(vc.cost_price, vc.opening_cost, 0), 2)::numeric(12,2) AS capital_tied_up
   FROM public.product_variants pv
-  JOIN public.products p ON p.id = pv.product_id
+  JOIN public.products p ON p.id = pv.product_id AND p.store_id = v_store_id
   JOIN first_receipts fr ON fr.variant_id = pv.id
   LEFT JOIN trailing_sales ts ON ts.variant_id = pv.id
   LEFT JOIN lifetime_last_sale lls ON lls.variant_id = pv.id
-  LEFT JOIN public.variant_costs vc ON vc.variant_id = pv.id
-  WHERE pv.track_stock = true
+  LEFT JOIN public.variant_costs vc ON vc.variant_id = pv.id AND vc.store_id = v_store_id
+  WHERE pv.store_id = v_store_id
+    AND pv.track_stock = true
     AND pv.on_hand > 0
     AND fr.first_received <= now() - (p_days || ' days')::interval
     AND COALESCE(ts.net_units, 0) <= 0
@@ -7324,7 +7798,8 @@ function | get_loss_report(p_from date, p_to date) | CREATE OR REPLACE FUNCTION 
 AS $function$
   WITH bounds AS (
     SELECT (p_from::timestamp AT TIME ZONE 'Asia/Baku') AS t0,
-           ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Baku') AS t1
+           ((p_to + 1)::timestamp AT TIME ZONE 'Asia/Baku') AS t1,
+           public.current_store_id() AS store_id
   ), moves AS (
     SELECT sm.actor_id,
       CASE
@@ -7342,17 +7817,21 @@ AS $function$
       COALESCE(smc.total_cost, 0) AS value
     FROM public.stock_movements sm
     CROSS JOIN bounds b
-    LEFT JOIN public.stock_movement_costs smc ON smc.movement_id = sm.id
-    WHERE sm.posting_date >= b.t0 AND sm.posting_date < b.t1
+    LEFT JOIN public.stock_movement_costs smc ON smc.movement_id = sm.id AND smc.store_id = b.store_id
+    WHERE sm.store_id = b.store_id
+      AND sm.posting_date >= b.t0 AND sm.posting_date < b.t1
       AND (sm.reason = 'damage_write_off'
            OR (sm.reason = 'stocktake_correction' AND sm.reference_type IN ('counter_sale', 'stocktake')))
   ), voids AS (
     SELECT cs.cashier_id AS actor_id, 'void'::text AS kind, NULL::text AS reason,
-      (SELECT COALESCE(sum(csl.quantity), 0) FROM public.counter_sale_lines csl WHERE csl.sale_id = cs.id)::numeric AS units,
+      (SELECT COALESCE(sum(csl.quantity), 0)
+       FROM public.counter_sale_lines csl
+       WHERE csl.sale_id = cs.id AND csl.store_id = b.store_id)::numeric AS units,
       cs.total_amount AS value
     FROM public.counter_sales cs
     CROSS JOIN bounds b
-    WHERE cs.status = 'voided' AND cs.voided_at >= b.t0 AND cs.voided_at < b.t1
+    WHERE cs.store_id = b.store_id
+      AND cs.status = 'voided' AND cs.voided_at >= b.t0 AND cs.voided_at < b.t1
   ), courier AS (
     SELECT NULL::uuid AS actor_id,
       CASE WHEN e.kind = 'waived' THEN 'courier_waived' ELSE 'courier_not_returned' END AS kind,
@@ -7361,11 +7840,43 @@ AS $function$
       e.amount AS value
     FROM public.order_courier_events e
     CROSS JOIN bounds b
-    WHERE e.kind IN ('not_returned', 'waived') AND e.created_at >= b.t0 AND e.created_at < b.t1
+    WHERE e.store_id = b.store_id
+      AND e.kind IN ('not_returned', 'waived') AND e.created_at >= b.t0 AND e.created_at < b.t1
+  ), debts AS (
+    -- #782 (§5): a customer's debt the owner wrote off, on the owner's row; a reversed write-off is not a loss.
+    SELECT e.actor_id, 'debt_write_off'::text AS kind, NULL::text AS reason, 0::numeric AS units, e.amount AS value
+    FROM public.counter_debt_entries e
+    CROSS JOIN bounds b
+    WHERE e.store_id = b.store_id
+      AND e.kind = 'write_off' AND e.created_at >= b.t0 AND e.created_at < b.t1
+      AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries r
+                      WHERE r.store_id = b.store_id AND r.reverses_entry_id = e.id)
+    UNION ALL
+    -- #807 (§5): goods back on a return of a written-off debt sale take that part off the loss, on the return's day.
+    -- #818: on the row of whoever wrote the debt off (the customer's newest write-off still standing when the refund
+    -- row was written; a write-off cannot be reversed once such a return posted after it, so this stays put), and on
+    -- whoever posted the return only when none is found.
+    SELECT COALESCE(
+             (SELECT w.actor_id FROM public.counter_debt_entries w
+              WHERE w.store_id = b.store_id AND w.customer_id = cs.customer_id AND w.kind = 'write_off'
+                AND w.created_at <= rf.created_at
+                AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries r
+                                WHERE r.store_id = b.store_id AND r.reverses_entry_id = w.id)
+              ORDER BY w.created_at DESC, w.id DESC
+              LIMIT 1),
+             cr.resolved_by, cr.created_by),
+      'debt_write_off'::text, NULL::text, 0::numeric, -rf.amount
+    FROM public.customer_return_refunds rf
+    JOIN public.customer_returns cr ON cr.id = rf.return_id
+    JOIN public.counter_sales cs ON cs.id = cr.sale_id
+    CROSS JOIN bounds b
+    WHERE rf.store_id = b.store_id AND rf.method = 'write_off' AND cr.status = 'posted'
+      AND cr.posted_at >= b.t0 AND cr.posted_at < b.t1
   ), all_rows AS (
     SELECT m.actor_id, m.kind, m.reason, m.units, m.value FROM moves m
     UNION ALL SELECT v.actor_id, v.kind, v.reason, v.units, v.value FROM voids v
     UNION ALL SELECT c.actor_id, c.kind, c.reason, c.units, c.value FROM courier c
+    UNION ALL SELECT d.actor_id, d.kind, d.reason, d.units, d.value FROM debts d
   )
   SELECT a.actor_id, a.kind, a.reason, sum(a.units), sum(a.value)
   FROM all_rows a
@@ -7380,11 +7891,12 @@ function | get_low_stock_signals(p_search text, p_status text) | CREATE OR REPLA
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
 DECLARE
+  v_store_id uuid := public.current_store_id();
   v_global_threshold numeric;
 BEGIN
   SELECT NULLIF(ss.value, '')::numeric INTO v_global_threshold
   FROM public.store_settings ss WHERE ss.key = 'low_stock_threshold'
-    AND ss.store_id = public.current_store_id();
+    AND ss.store_id = v_store_id;
   v_global_threshold := COALESCE(v_global_threshold, 10);
   RETURN QUERY
   WITH variant_avail AS (
@@ -7398,24 +7910,29 @@ BEGIN
       GREATEST(0, pv.on_hand - COALESCE(r.reserved, 0))::numeric(12,3) AS v_available,
       COALESCE(pv.low_stock_threshold, v_global_threshold) AS v_thresh
     FROM public.product_variants pv
-    JOIN public.products p ON p.id = pv.product_id
+    JOIN public.products p ON p.id = pv.product_id AND p.store_id = v_store_id
     LEFT JOIN (
       SELECT res.variant_id, SUM(res.quantity) AS reserved
       FROM public.reservations res
-      WHERE res.status = 'active'
+      WHERE res.store_id = v_store_id
+        AND res.status = 'active'
       GROUP BY res.variant_id
     ) r ON r.variant_id = pv.id
     WHERE pv.track_stock = true
-      AND pv.store_id = public.current_store_id()
+      AND pv.store_id = v_store_id
+      AND pv.archived_at IS NULL
+      AND p.status <> 'archived'
   )
   SELECT
     va.v_id,
     va.p_id,
     (SELECT pt.title FROM public.product_translations pt
-     WHERE pt.product_id = va.p_id ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1),
+     WHERE pt.product_id = va.p_id AND pt.store_id = v_store_id
+     ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1),
     va.v_sku,
     (SELECT vb.barcode FROM public.variant_barcodes vb
-     WHERE vb.variant_id = va.v_id ORDER BY vb.created_at LIMIT 1),
+     WHERE vb.variant_id = va.v_id AND vb.store_id = v_store_id
+     ORDER BY vb.created_at LIMIT 1),
     va.v_uom,
     va.v_on_hand,
     va.v_reserved,
@@ -7431,11 +7948,13 @@ BEGIN
          OR va.v_sku ILIKE '%' || trim(p_search) || '%'
          OR EXISTS (
               SELECT 1 FROM public.product_translations pt
-              WHERE pt.product_id = va.p_id AND pt.title ILIKE '%' || trim(p_search) || '%'
+              WHERE pt.product_id = va.p_id AND pt.store_id = v_store_id
+                AND pt.title ILIKE '%' || trim(p_search) || '%'
             )
          OR EXISTS (
               SELECT 1 FROM public.variant_barcodes vb
-              WHERE vb.variant_id = va.v_id AND vb.barcode ILIKE '%' || trim(p_search) || '%'
+              WHERE vb.variant_id = va.v_id AND vb.store_id = v_store_id
+                AND vb.barcode ILIKE '%' || trim(p_search) || '%'
             ))
   ORDER BY (va.v_available <= 0) DESC, va.v_available ASC;
 END;
@@ -7447,6 +7966,8 @@ function | get_margin_report(p_start_date timestamp with time zone, p_end_date t
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
+DECLARE
+  v_store_id uuid := public.current_store_id();
 BEGIN
   RETURN QUERY
   WITH movement_sales AS (
@@ -7455,22 +7976,25 @@ BEGIN
       sm.reference_type, sm.reference_id, sm.transaction_id,
       smc.total_cost AS cogs_total
     FROM public.stock_movements sm
-    JOIN public.stock_movement_costs smc ON smc.movement_id = sm.id
-    WHERE sm.posting_date >= p_start_date AND sm.posting_date < p_end_date
+    JOIN public.stock_movement_costs smc ON smc.movement_id = sm.id AND smc.store_id = v_store_id
+    WHERE sm.store_id = v_store_id
+      AND sm.posting_date >= p_start_date AND sm.posting_date < p_end_date
       AND sm.reason IN ('online_sale', 'counter_sale', 'customer_return')
   ),
   order_variant_unit_prices AS (
     SELECT oi.order_id, oi.variant_id,
            SUM(oi.line_total)::numeric / NULLIF(SUM(oi.quantity), 0) AS weighted_unit_price
     FROM public.order_items oi
-    JOIN public.orders o ON o.id = oi.order_id
-    WHERE o.status NOT IN ('cancelled', 'refused_at_delivery')
+    JOIN public.orders o ON o.id = oi.order_id AND o.store_id = v_store_id
+    WHERE oi.store_id = v_store_id
+      AND o.status NOT IN ('cancelled', 'refused_at_delivery')
     GROUP BY oi.order_id, oi.variant_id
   ),
   counter_line_prices AS (
     SELECT l.sale_id, l.variant_id, SUM(l.net_line_total) AS net_total, SUM(l.quantity) AS qty
     FROM public.counter_sale_lines l
-    JOIN public.counter_sales cs ON cs.id = l.sale_id AND cs.status IN ('posted', 'voided')
+    JOIN public.counter_sales cs ON cs.id = l.sale_id AND cs.store_id = v_store_id AND cs.status IN ('posted', 'voided')
+    WHERE l.store_id = v_store_id
     GROUP BY l.sale_id, l.variant_id
   ),
   movement_revenue AS (
@@ -7504,6 +8028,7 @@ BEGIN
      AND clp.variant_id = ms.variant_id
     LEFT JOIN public.reservations r
       ON r.id = CASE WHEN ms.reference_type = 'reservation' THEN ms.reference_id::uuid END
+     AND r.store_id = v_store_id
   ),
   non_tracked_lines AS (
     SELECT
@@ -7511,14 +8036,16 @@ BEGIN
       l.quantity::numeric AS units,
       l.net_line_total::numeric AS revenue
     FROM public.counter_sale_lines l
-    JOIN public.counter_sales cs ON cs.id = l.sale_id
-    JOIN public.product_variants pv ON pv.id = l.variant_id
-    WHERE cs.status = 'posted'
+    JOIN public.counter_sales cs ON cs.id = l.sale_id AND cs.store_id = v_store_id
+    JOIN public.product_variants pv ON pv.id = l.variant_id AND pv.store_id = v_store_id
+    WHERE l.store_id = v_store_id
+      AND cs.status = 'posted'
       AND cs.posting_date >= p_start_date AND cs.posting_date < p_end_date
       AND pv.track_stock = false
       AND NOT EXISTS (
         SELECT 1 FROM public.stock_movements sm
-        WHERE sm.transaction_id = cs.id
+        WHERE sm.store_id = v_store_id
+          AND sm.transaction_id = cs.id
           AND sm.variant_id = l.variant_id
       )
     UNION ALL
@@ -7527,32 +8054,35 @@ BEGIN
       oi.quantity::numeric AS units,
       oi.line_total::numeric AS revenue
     FROM public.order_items oi
-    JOIN public.orders o ON o.id = oi.order_id
-    JOIN public.product_variants pv ON pv.id = oi.variant_id
-    WHERE o.status NOT IN ('cancelled', 'refused_at_delivery')
+    JOIN public.orders o ON o.id = oi.order_id AND o.store_id = v_store_id
+    JOIN public.product_variants pv ON pv.id = oi.variant_id AND pv.store_id = v_store_id
+    WHERE oi.store_id = v_store_id
+      AND o.status NOT IN ('cancelled', 'refused_at_delivery')
       AND o.created_at >= p_start_date AND o.created_at < p_end_date
       AND pv.track_stock = false
       AND NOT EXISTS (
         SELECT 1 FROM public.stock_movements sm
-        WHERE sm.reference_type = 'order'
+        WHERE sm.store_id = v_store_id
+          AND sm.reference_type = 'order'
           AND sm.reference_id = o.id::text
           AND sm.variant_id = oi.variant_id
       )
     UNION ALL
-    -- #353: a returned line that moved no stock (a service, wrapping) comes off revenue on the day its return posted.
     SELECT
       rl.variant_id,
       -rl.quantity::numeric AS units,
       -rl.refund_amount::numeric AS revenue
     FROM public.customer_return_lines rl
-    JOIN public.customer_returns cr ON cr.id = rl.return_id
-    JOIN public.product_variants pv ON pv.id = rl.variant_id
-    WHERE cr.status = 'posted'
+    JOIN public.customer_returns cr ON cr.id = rl.return_id AND cr.store_id = v_store_id
+    JOIN public.product_variants pv ON pv.id = rl.variant_id AND pv.store_id = v_store_id
+    WHERE rl.store_id = v_store_id
+      AND cr.status = 'posted'
       AND cr.posted_at >= p_start_date AND cr.posted_at < p_end_date
       AND pv.track_stock = false
       AND NOT EXISTS (
         SELECT 1 FROM public.stock_movements sm
-        WHERE sm.reason = 'customer_return'
+        WHERE sm.store_id = v_store_id
+          AND sm.reason = 'customer_return'
           AND sm.variant_id = rl.variant_id
           AND (sm.transaction_id = cr.id
                OR (sm.transaction_id = cr.sale_id AND sm.note = 'return:' || cr.return_number))
@@ -7596,10 +8126,12 @@ BEGIN
   SELECT
     pv.id, pv.sku, p.id,
     (SELECT pt.title FROM public.product_translations pt
-      WHERE pt.product_id = p.id ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1),
+      WHERE pt.product_id = p.id AND pt.store_id = v_store_id
+      ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1),
     pc.category_id,
     (SELECT ct.title FROM public.category_translations ct
-      WHERE ct.category_id = pc.category_id ORDER BY (ct.lang_code = 'az') DESC, ct.lang_code LIMIT 1),
+      WHERE ct.category_id = pc.category_id AND ct.store_id = v_store_id
+      ORDER BY (ct.lang_code = 'az') DESC, ct.lang_code LIMIT 1),
     COALESCE(am.total_revenue, 0),
     COALESCE(am.total_cogs, 0),
     COALESCE(am.total_revenue, 0) - COALESCE(am.total_cogs, 0),
@@ -7609,14 +8141,16 @@ BEGIN
     COALESCE(am.net_units_sold, 0),
     COALESCE(am.unpriced_units_out, 0)
   FROM public.product_variants pv
-  JOIN public.products p ON p.id = pv.product_id
+  JOIN public.products p ON p.id = pv.product_id AND p.store_id = v_store_id
   LEFT JOIN LATERAL (
     SELECT x.category_id FROM public.product_categories x
-    WHERE x.product_id = p.id AND (p_category_id IS NULL OR x.category_id = p_category_id)
+    WHERE x.product_id = p.id AND x.store_id = v_store_id
+      AND (p_category_id IS NULL OR x.category_id = p_category_id)
     ORDER BY x.category_id LIMIT 1
   ) pc ON true
   LEFT JOIN aggregated_metrics am ON am.variant_id = pv.id
-  WHERE (p_category_id IS NULL OR pc.category_id IS NOT NULL)
+  WHERE pv.store_id = v_store_id
+    AND (p_category_id IS NULL OR pc.category_id IS NOT NULL)
     AND ((am.net_units_sold IS NOT NULL AND am.net_units_sold <> 0)
       OR (am.total_revenue IS NOT NULL AND am.total_revenue <> 0)
       OR (am.unpriced_units_out IS NOT NULL AND am.unpriced_units_out <> 0))
@@ -7630,6 +8164,8 @@ function | get_reorder_suggestions(p_window_days integer, p_target_days integer,
  SECURITY DEFINER
  SET search_path TO 'public', 'extensions', 'pg_temp'
 AS $function$
+DECLARE
+  v_store_id uuid := public.current_store_id();
 BEGIN
   RETURN QUERY
   WITH tx_net AS (
@@ -7638,7 +8174,8 @@ BEGIN
       COALESCE(sm.transaction_id::text, sm.reference_id) AS tx_id,
       -SUM(sm.quantity_delta) AS tx_units
     FROM public.stock_movements sm
-    WHERE (sm.reason IN ('online_sale', 'counter_sale') OR (sm.reason = 'customer_return' AND sm.reference_type = 'order'))
+    WHERE sm.store_id = v_store_id
+      AND (sm.reason IN ('online_sale', 'counter_sale') OR (sm.reason = 'customer_return' AND sm.reference_type = 'order'))
       AND sm.posting_date >= now() - (p_window_days || ' days')::interval
     GROUP BY sm.variant_id, COALESCE(sm.transaction_id::text, sm.reference_id)
     HAVING -SUM(sm.quantity_delta) > 0
@@ -7657,16 +8194,16 @@ BEGIN
       sm.transaction_id,
       -SUM(sm.quantity_delta) AS used,
       (SELECT COALESCE(SUM(p.quantity_delta), 0) FROM public.stock_movements p
-       WHERE p.transaction_id = sm.transaction_id AND p.reason = 'assembly_produce'
+       WHERE p.store_id = v_store_id
+         AND p.transaction_id = sm.transaction_id AND p.reason = 'assembly_produce'
          AND p.posting_date >= now() - (p_window_days || ' days')::interval) AS boxes
     FROM public.stock_movements sm
-    WHERE sm.reason = 'assembly_consume'
+    WHERE sm.store_id = v_store_id
+      AND sm.reason = 'assembly_consume'
       AND sm.posting_date >= now() - (p_window_days || ' days')::interval
     GROUP BY sm.variant_id, sm.transaction_id
   ),
   box_breaks AS (
-    -- Boxes leave oldest first: a break takes what is left of the window's opening stock, then boxes made inside it.
-    -- A box that comes back (a return, a stocktake) is an older box again, so only assembly_produce counts as made.
     SELECT
       sm.transaction_id,
       -sm.quantity_delta AS broken,
@@ -7674,13 +8211,15 @@ BEGIN
         SELECT pv.on_hand - SUM(w.quantity_delta)
                + COALESCE(SUM(w.quantity_delta) FILTER (WHERE w.reason <> 'assembly_produce' AND w.posting_date < sm.posting_date), 0)
         FROM public.product_variants pv
-        JOIN public.stock_movements w ON w.variant_id = pv.id
+        JOIN public.stock_movements w ON w.variant_id = pv.id AND w.store_id = v_store_id
         WHERE pv.id = sm.variant_id
+          AND pv.store_id = v_store_id
           AND w.posting_date >= now() - (p_window_days || ' days')::interval
         GROUP BY pv.on_hand
       ))) AS fresh
     FROM public.stock_movements sm
-    WHERE sm.reason = 'assembly_break' AND sm.quantity_delta < 0
+    WHERE sm.store_id = v_store_id
+      AND sm.reason = 'assembly_break' AND sm.quantity_delta < 0
       AND sm.posting_date >= now() - (p_window_days || ' days')::interval
   ),
   part_returns AS (
@@ -7690,7 +8229,8 @@ BEGIN
                      ELSE sm.quantity_delta * bb.fresh / bb.broken END), 3) AS returned
     FROM public.stock_movements sm
     LEFT JOIN box_breaks bb ON bb.transaction_id = sm.transaction_id
-    WHERE sm.reason = 'assembly_break' AND sm.quantity_delta > 0
+    WHERE sm.store_id = v_store_id
+      AND sm.reason = 'assembly_break' AND sm.quantity_delta > 0
       AND sm.posting_date >= now() - (p_window_days || ' days')::interval
     GROUP BY sm.variant_id
   ),
@@ -7710,8 +8250,9 @@ BEGIN
       SUM(csl.quantity) AS pending_sold,
       COUNT(DISTINCT cs.id)::integer AS pending_tx_count
     FROM public.counter_sale_lines csl
-    JOIN public.counter_sales cs ON cs.id = csl.sale_id
-    WHERE cs.status = 'needs_owner'
+    JOIN public.counter_sales cs ON cs.id = csl.sale_id AND cs.store_id = v_store_id
+    WHERE csl.store_id = v_store_id
+      AND cs.status = 'needs_owner'
       AND cs.sold_at >= now() - (p_window_days || ' days')::interval
     GROUP BY csl.variant_id
   ),
@@ -7724,7 +8265,9 @@ BEGIN
     LEFT JOIN sales_movements sm ON sm.variant_id = pv.id
     LEFT JOIN pending_needs_owner pno ON pno.variant_id = pv.id
     LEFT JOIN assembly_net an ON an.variant_id = pv.id
-    WHERE pv.track_stock = true
+    WHERE pv.store_id = v_store_id
+      AND pv.track_stock = true
+      AND pv.archived_at IS NULL
   ),
   recent_suppliers AS (
     SELECT DISTINCT ON (grl.variant_id)
@@ -7733,9 +8276,10 @@ BEGIN
       s.name AS sup_name,
       s.contact_info AS sup_contact
     FROM public.goods_receipt_lines grl
-    JOIN public.goods_receipts gr ON gr.id = grl.receipt_id
-    LEFT JOIN public.suppliers s ON s.id = gr.supplier_id
-    WHERE gr.status = 'posted'
+    JOIN public.goods_receipts gr ON gr.id = grl.receipt_id AND gr.store_id = v_store_id
+    LEFT JOIN public.suppliers s ON s.id = gr.supplier_id AND s.store_id = v_store_id
+    WHERE grl.store_id = v_store_id
+      AND gr.status = 'posted'
     ORDER BY grl.variant_id, gr.posting_date DESC
   ),
   calculated AS (
@@ -7754,26 +8298,32 @@ BEGIN
       rs.sup_name AS sup_name,
       rs.sup_contact AS sup_contact
     FROM public.product_variants pv
-    JOIN public.products p ON p.id = pv.product_id
+    JOIN public.products p ON p.id = pv.product_id AND p.store_id = v_store_id
     JOIN variant_sales vs ON vs.v_id = pv.id
     LEFT JOIN recent_suppliers rs ON rs.variant_id = pv.id
     LEFT JOIN (
       SELECT res.variant_id, SUM(res.quantity) AS reserved
       FROM public.reservations res
-      WHERE res.status = 'active'
+      WHERE res.store_id = v_store_id
+        AND res.status = 'active'
       GROUP BY res.variant_id
     ) r ON r.variant_id = pv.id
-    WHERE pv.track_stock = true
+    WHERE pv.store_id = v_store_id
+      AND pv.track_stock = true
+      AND pv.archived_at IS NULL
+      AND p.status <> 'archived'
       AND vs.total_sold > 0
   )
   SELECT
     c.v_id,
     c.p_id,
     (SELECT pt.title FROM public.product_translations pt
-     WHERE pt.product_id = c.p_id ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1),
+     WHERE pt.product_id = c.p_id AND pt.store_id = v_store_id
+     ORDER BY (pt.lang_code = 'az') DESC, pt.lang_code LIMIT 1),
     c.v_sku,
     (SELECT vb.barcode FROM public.variant_barcodes vb
-     WHERE vb.variant_id = c.v_id ORDER BY vb.created_at LIMIT 1),
+     WHERE vb.variant_id = c.v_id AND vb.store_id = v_store_id
+     ORDER BY vb.created_at LIMIT 1),
     c.v_uom,
     c.sup_id,
     c.sup_name,
@@ -7813,7 +8363,8 @@ AS $function$
     )::numeric(14, 2)
   )
   FROM public.orders o
-  WHERE o.created_at >= p_from
+  WHERE o.store_id = (SELECT public.current_store_id())
+    AND o.created_at >= p_from
     AND o.created_at <= p_to;
 $function$
 
@@ -8367,6 +8918,55 @@ BEGIN
 END;
 $function$
 
+function | merge_guest_cart(p_session_id text, p_user_id uuid) | CREATE OR REPLACE FUNCTION public.merge_guest_cart(p_session_id text, p_user_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.current_store_id();
+  v_count integer;
+BEGIN
+  PERFORM public.assert_row_in_store('users', p_user_id);
+
+  -- One merge per user at a time, so two sessions merging together cannot both insert the same line.
+  PERFORM 1 FROM public.users AS u WHERE u.id = p_user_id FOR NO KEY UPDATE;
+
+  -- The DELETE locks the guest rows: a concurrent retry waits, then finds them gone.
+  WITH guest AS (
+    DELETE FROM public.cart_items AS c
+    WHERE c.store_id = v_store AND c.session_id = p_session_id AND c.user_id IS NULL
+    RETURNING c.product_id, c.variant_id, c.quantity
+  ),
+  target AS (
+    SELECT g.product_id, g.variant_id, sum(g.quantity) AS quantity,
+      (SELECT c.id FROM public.cart_items AS c
+       WHERE c.store_id = v_store AND c.user_id = p_user_id
+         AND c.product_id = g.product_id AND c.variant_id IS NOT DISTINCT FROM g.variant_id
+       ORDER BY c.created_at, c.id
+       LIMIT 1) AS line_id
+    FROM guest AS g
+    GROUP BY g.product_id, g.variant_id
+  ),
+  updated AS (
+    UPDATE public.cart_items AS c
+    SET quantity = LEAST(c.quantity + t.quantity, 99)
+    FROM target AS t
+    WHERE c.id = t.line_id
+  ),
+  inserted AS (
+    INSERT INTO public.cart_items (store_id, user_id, product_id, variant_id, quantity)
+    SELECT v_store, p_user_id, t.product_id, t.variant_id, LEAST(t.quantity, 99)
+    FROM target AS t
+    WHERE t.line_id IS NULL
+  )
+  SELECT count(*) INTO v_count FROM guest;
+
+  RETURN v_count;
+END;
+$function$
+
 function | money_activity(p_from date, p_to date, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.money_activity(p_from date, p_to date, p_session_user uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -8436,6 +9036,7 @@ DECLARE
   v_refunds jsonb;
   v_expenses jsonb;
   v_exp_total numeric;
+  v_debt_wo numeric;
   v_comm_actual numeric;
   v_comm_est numeric;
   v_in jsonb;
@@ -8524,6 +9125,19 @@ BEGIN
     GROUP BY x.category
   ) t;
 
+  -- #782 (§5): a debt the owner wrote off is a loss of its day; the sale stays as it was, so revenue does not change.
+  SELECT COALESCE(sum(e.amount), 0) INTO v_debt_wo
+  FROM public.counter_debt_entries e
+  WHERE e.store_id = v_store AND e.kind = 'write_off' AND public.money_day(e.created_at) BETWEEN p_from AND p_to
+    AND NOT EXISTS (SELECT 1 FROM public.counter_debt_entries r WHERE r.store_id = v_store AND r.reverses_entry_id = e.id);
+  -- #807 (§5): a return of a written-off debt sale gives no money back for that part; the goods came back, so the
+  -- return's write_off refund takes it off the write-off loss on the return's day.
+  v_debt_wo := v_debt_wo - (
+    SELECT COALESCE(sum(rf.amount), 0) FROM public.customer_return_refunds rf
+    JOIN public.customer_returns cr ON cr.id = rf.return_id
+    WHERE rf.store_id = v_store AND rf.method = 'write_off' AND cr.status = 'posted'
+      AND public.money_day(cr.posted_at) BETWEEN p_from AND p_to);
+
   -- Commission is a cost of the day the card money was taken: a payout's commission is split over the days it covers;
   -- card money not received yet (or from before the bank was started) is estimated at the rate, day by day.
   SELECT COALESCE(sum(pd.commission), 0) INTO v_comm_actual FROM public.bank_payout_days(v_store) pd
@@ -8593,7 +9207,8 @@ BEGIN
     'commission_actual', v_comm_actual,
     'commission_estimated', v_comm_est,
     'commission_pct', v_rate,
-    'net_profit', v_gross - v_exp_total - v_comm_actual - v_comm_est,
+    'debt_written_off', v_debt_wo,
+    'net_profit', v_gross - v_exp_total - v_debt_wo - v_comm_actual - v_comm_est,
     'lines_without_cost', (v_till ->> 'lines_without_cost')::integer + (v_online ->> 'lines_without_cost')::integer,
     'money_in', v_in,
     'money_in_by_day', v_days);
@@ -9806,7 +10421,13 @@ BEGIN
      OR EXISTS (SELECT 1 FROM public.customer_returns r WHERE r.sale_id = v_new.id AND r.status <> 'rejected') THEN
     RAISE EXCEPTION 'Sale % already settled an exchange or has a return', v_new.sale_number USING ERRCODE = 'ST181';
   END IF;
-  FOR v_need IN SELECT s.method, s.amount FROM public.counter_return_split(v_old.id, v_r.refund_total) s LOOP
+  -- #807: the split reads the customer's debt and write-offs, so take the debt lock before it, as posting does;
+  -- the written-off part gives no money back, so the new sale needs nothing for it.
+  IF EXISTS (SELECT 1 FROM public.counter_sale_payments p WHERE p.sale_id = v_old.id AND p.method = 'debt') THEN
+    PERFORM public.counter_debt_lock(v_store);
+  END IF;
+  FOR v_need IN SELECT s.method, s.amount FROM public.counter_return_split(v_old.id, v_r.refund_total) s
+                WHERE s.method <> 'write_off' LOOP
     SELECT COALESCE(sum(p.amount), 0) INTO v_paid
     FROM public.counter_sale_payments p WHERE p.sale_id = v_new.id AND p.method = v_need.method;
     IF v_paid < v_need.amount
@@ -10036,12 +10657,39 @@ function | private.public_variant_availability() | CREATE OR REPLACE FUNCTION pr
  STABLE SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-  select a.variant_id, a.product_id, a.available_quantity
-  from public.product_variant_availability a
-  join public.product_variants pv on pv.id = a.variant_id
-  where pv.store_id = public.current_store_id()
-     or (public.current_store_id() is null
-         and (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role')
+  SELECT a.variant_id, a.product_id, a.available_quantity
+  FROM public.product_variant_availability AS a
+  JOIN public.product_variants AS pv ON pv.id = a.variant_id
+  WHERE pv.archived_at IS NULL
+    AND (pv.store_id = public.current_store_id()
+         OR (public.current_store_id() IS NULL
+             AND (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role'))
+$function$
+
+function | private.public_variant_availability_for(p_product_ids uuid[]) | CREATE OR REPLACE FUNCTION private.public_variant_availability_for(p_product_ids uuid[])
+ RETURNS TABLE(variant_id uuid, product_id uuid, available_quantity numeric)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT a.variant_id, a.product_id, a.available_quantity
+  FROM public.product_variant_availability AS a
+  JOIN public.product_variants AS pv ON pv.id = a.variant_id
+  WHERE a.product_id = ANY (p_product_ids)
+    AND pv.archived_at IS NULL
+    AND (pv.store_id = public.current_store_id()
+         OR (public.current_store_id() IS NULL
+             AND (nullif(current_setting('request.jwt.claims', true), '')::jsonb ->> 'role') = 'service_role'))
+$function$
+
+function | product_variant_availability_for(p_product_ids uuid[]) | CREATE OR REPLACE FUNCTION public.product_variant_availability_for(p_product_ids uuid[])
+ RETURNS TABLE(variant_id uuid, product_id uuid, available_quantity numeric)
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT f.variant_id, f.product_id, f.available_quantity
+  FROM private.public_variant_availability_for(p_product_ids) AS f
 $function$
 
 function | purge_store_data(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.purge_store_data(p_store_id uuid)
@@ -11708,6 +12356,7 @@ DECLARE
   v_store_id uuid;
   v_name text;
   v_phone text;
+  v_archived_id uuid;
   v_short record;
 BEGIN
   SELECT o.store_id, o.customer_name, o.customer_phone INTO v_store_id, v_name, v_phone
@@ -11725,6 +12374,16 @@ BEGIN
   WHERE pv.id IN (SELECT l.variant_id FROM public.order_item_variants(p_order_id) AS l WHERE l.track_stock)
   ORDER BY pv.id
   FOR UPDATE;
+
+  SELECT pv.id INTO v_archived_id
+  FROM public.product_variants AS pv
+  WHERE pv.id IN (SELECT l.variant_id FROM public.order_item_variants(p_order_id) AS l WHERE l.track_stock)
+    AND pv.archived_at IS NOT NULL
+  ORDER BY pv.id
+  LIMIT 1;
+  IF v_archived_id IS NOT NULL THEN
+    RAISE EXCEPTION 'Variant % is archived and cannot be reserved', v_archived_id USING ERRCODE = 'ST222';
+  END IF;
 
   SELECT n.variant_id, n.need, pv.on_hand - COALESCE(res.qty, 0) AS available INTO v_short
   FROM (
@@ -11911,6 +12570,28 @@ BEGIN
   SELECT e.* INTO v_entry FROM public.counter_debt_entries e WHERE e.id = p_entry_id AND e.store_id = v_store;
   IF NOT FOUND OR v_entry.kind IN ('reversal', 'return')
      OR EXISTS (SELECT 1 FROM public.counter_debt_entries r WHERE r.reverses_entry_id = p_entry_id) THEN
+    RAISE EXCEPTION 'Debt entry % cannot be reversed', p_entry_id USING ERRCODE = 'ST092';
+  END IF;
+  -- #807: a write-off that returns already took off (goods back) cannot be reversed past that, or the loss would go
+  -- below zero and the customer would owe for goods they gave back.
+  -- Reversing a repayment moves later write-offs onto older sales, so it is checked the same way. And once a return
+  -- of the customer's debt sales posted after the entry, that return may already have given its money back or used its
+  -- write-off, so the entry stays (a reversal is for a mistake, found before the goods come back).
+  IF v_entry.kind IN ('repayment', 'write_off') AND (
+       EXISTS (SELECT 1 FROM public.counter_sales cs
+               WHERE cs.store_id = v_store AND cs.customer_id = v_entry.customer_id
+                 AND public.counter_sale_write_off_left(cs.id, p_entry_id) < 0)
+       OR EXISTS (SELECT 1 FROM public.customer_returns r
+                  JOIN public.counter_sales cs ON cs.id = r.sale_id
+                  WHERE cs.store_id = v_store AND cs.customer_id = v_entry.customer_id AND r.status = 'posted'
+                    -- #818: posted_at is the return transaction's start, before it took the debt lock; its refund
+                    -- rows carry the moment it read the debt, so an entry committed in between counts as before it.
+                    -- posted_at stays for returns with no refund row and for rows written before #818.
+                    AND (r.posted_at > v_entry.created_at
+                         OR EXISTS (SELECT 1 FROM public.customer_return_refunds rf
+                                    WHERE rf.return_id = r.id AND rf.created_at > v_entry.created_at))
+                    AND EXISTS (SELECT 1 FROM public.counter_sale_payments p
+                                WHERE p.sale_id = cs.id AND p.method = 'debt'))) THEN
     RAISE EXCEPTION 'Debt entry % cannot be reversed', p_entry_id USING ERRCODE = 'ST092';
   END IF;
   INSERT INTO public.counter_debt_entries (store_id, customer_id, kind, amount, reason, reverses_entry_id, actor_id)
@@ -12652,6 +13333,63 @@ BEGIN
   WHERE a.store_id = v_store AND a.user_id = p_user AND a.is_default AND a.id <> p_id;
   UPDATE public.customer_addresses AS a SET is_default = true, updated_at = now()
   WHERE a.id = p_id AND NOT a.is_default;
+END;
+$function$
+
+function | set_default_variant(p_variant_id uuid) | CREATE OR REPLACE FUNCTION public.set_default_variant(p_variant_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_product_id uuid;
+  v_price numeric(10,2);
+  v_archived_at timestamptz;
+  v_was_default boolean;
+BEGIN
+  PERFORM public.assert_row_in_store('product_variants', p_variant_id);
+
+  SELECT pv.store_id, pv.product_id
+  INTO v_store, v_product_id
+  FROM public.product_variants AS pv
+  WHERE pv.id = p_variant_id;
+
+  IF v_product_id IS NULL THEN
+    RAISE EXCEPTION 'Variant % not found', p_variant_id USING ERRCODE = 'ST002';
+  END IF;
+
+  -- Lock all sibling variants in deterministic id order BEFORE reading mutable columns (H1).
+  PERFORM 1
+  FROM public.product_variants AS pv
+  WHERE pv.store_id = v_store AND pv.product_id = v_product_id
+  ORDER BY pv.id
+  FOR UPDATE;
+
+  SELECT pv.price, pv.archived_at, pv.is_default
+  INTO v_price, v_archived_at, v_was_default
+  FROM public.product_variants AS pv
+  WHERE pv.store_id = v_store AND pv.id = p_variant_id;
+
+  IF v_price IS NULL THEN
+    RAISE EXCEPTION 'Variant % not found', p_variant_id USING ERRCODE = 'ST002';
+  END IF;
+  IF v_archived_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Archived variant % cannot be the default variant', p_variant_id USING ERRCODE = 'ST221';
+  END IF;
+
+  IF NOT v_was_default THEN
+    PERFORM pg_catalog.set_config('app.switching_default_variant', 'on', true);
+    UPDATE public.product_variants AS pv
+    SET is_default = false, updated_at = now()
+    WHERE pv.store_id = v_store AND pv.product_id = v_product_id AND pv.is_default AND pv.id <> p_variant_id;
+
+    UPDATE public.product_variants AS pv
+    SET is_default = true, updated_at = now()
+    WHERE pv.store_id = v_store AND pv.id = p_variant_id AND NOT pv.is_default;
+    PERFORM pg_catalog.set_config('app.switching_default_variant', 'off', true);
+  END IF;
 END;
 $function$
 
@@ -14045,10 +14783,20 @@ function | trg_counter_sale_line_product_on_sale() | CREATE OR REPLACE FUNCTION 
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
+DECLARE
+  v_product_status text;
+  v_variant_archived_at timestamptz;
 BEGIN
-  IF EXISTS (SELECT 1 FROM public.product_variants v
-             JOIN public.products p ON p.store_id = v.store_id AND p.id = v.product_id
-             WHERE v.id = NEW.variant_id AND p.status = 'archived') THEN
+  SELECT p.status, v.archived_at
+  INTO v_product_status, v_variant_archived_at
+  FROM public.product_variants AS v
+  JOIN public.products AS p ON p.store_id = v.store_id AND p.id = v.product_id
+  WHERE v.id = NEW.variant_id;
+
+  IF v_variant_archived_at IS NOT NULL THEN
+    RAISE EXCEPTION 'Variant % is archived and not for sale', NEW.variant_id USING ERRCODE = 'ST222';
+  END IF;
+  IF v_product_status = 'archived' THEN
     RAISE EXCEPTION 'The product of variant % is archived and not for sale', NEW.variant_id USING ERRCODE = 'ST215';
   END IF;
   RETURN NEW;
@@ -14366,6 +15114,28 @@ BEGIN
 END;
 $function$
 
+function | trg_guard_image_variant_product() | CREATE OR REPLACE FUNCTION public.trg_guard_image_variant_product()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_variant_product_id uuid;
+BEGIN
+  IF NEW.variant_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  SELECT pv.product_id INTO v_variant_product_id
+  FROM public.product_variants AS pv
+  WHERE pv.store_id = NEW.store_id AND pv.id = NEW.variant_id;
+  IF v_variant_product_id IS NOT NULL AND v_variant_product_id <> NEW.product_id THEN
+    RAISE EXCEPTION 'Image variant % does not belong to product %', NEW.variant_id, NEW.product_id USING ERRCODE = 'ST223';
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_guard_non_draft_document_delete() | CREATE OR REPLACE FUNCTION public.trg_guard_non_draft_document_delete()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -14447,8 +15217,10 @@ declare
   v_role text := (nullif(current_setting('request.jwt.claims', true), '')::jsonb) ->> 'role';
   v_store uuid;
 begin
-  if v_role is distinct from 'store_api'
-     and not (v_role = 'service_role' and public.header_store_id() is not null) then
+  if v_role = 'service_role' and public.header_store_id() is null then
+    raise exception 'service role call without a store' using errcode = '42501';
+  end if;
+  if v_role is distinct from 'store_api' and v_role is distinct from 'service_role' then
     if tg_op = 'DELETE' then return old; end if;
     return new;
   end if;
@@ -14505,6 +15277,51 @@ BEGIN
     ) THEN
       RAISE EXCEPTION 'Cannot disable stock tracking for variant % with active reservations',
         OLD.id USING ERRCODE = 'ST033';
+    END IF;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
+function | trg_guard_variant_lifecycle() | CREATE OR REPLACE FUNCTION public.trg_guard_variant_lifecycle()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_boxes text;
+BEGIN
+  IF TG_OP = 'UPDATE' AND OLD.is_default AND NOT NEW.is_default
+     AND current_setting('app.switching_default_variant', true) IS DISTINCT FROM 'on' THEN
+    RAISE EXCEPTION 'Default variant % cannot be unset directly; promote another variant first', NEW.id USING ERRCODE = 'ST219';
+  END IF;
+
+  IF NEW.archived_at IS NOT NULL THEN
+    IF NEW.is_default THEN
+      IF TG_OP = 'INSERT' OR OLD.is_default IS DISTINCT FROM NEW.is_default THEN
+        RAISE EXCEPTION 'Archived variant % cannot be the default variant', NEW.id USING ERRCODE = 'ST221';
+      END IF;
+      RAISE EXCEPTION 'Default variant % cannot be archived; promote another variant first', NEW.id USING ERRCODE = 'ST219';
+    END IF;
+    IF TG_OP = 'UPDATE' AND OLD.archived_at IS NULL THEN
+      IF EXISTS (
+        SELECT 1 FROM public.reservations AS r
+        WHERE r.store_id = NEW.store_id AND r.variant_id = NEW.id AND r.status = 'active'
+      ) THEN
+        RAISE EXCEPTION 'Variant % has active reservations and cannot be archived', NEW.id USING ERRCODE = 'ST220';
+      END IF;
+      SELECT string_agg(DISTINCT COALESCE(
+               (SELECT t.title FROM public.product_translations AS t
+                WHERE t.store_id = bx.store_id AND t.product_id = bx.id
+                ORDER BY (t.lang_code = 'az') DESC, t.lang_code LIMIT 1), bx.slug), ', ')
+      INTO v_boxes
+      FROM public.bundle_parts AS bp
+      JOIN public.products AS bx ON bx.store_id = bp.store_id AND bx.id = bp.box_product_id
+      WHERE bp.store_id = NEW.store_id AND bp.variant_id = NEW.id AND bx.status <> 'archived';
+      IF v_boxes IS NOT NULL THEN
+        RAISE EXCEPTION 'Variant % is a part of a gift box on sale', NEW.id USING ERRCODE = 'ST217', DETAIL = v_boxes;
+      END IF;
     END IF;
   END IF;
   RETURN NEW;
@@ -14656,6 +15473,24 @@ BEGIN
 END;
 $function$
 
+function | trg_order_item_pin_variant() | CREATE OR REPLACE FUNCTION public.trg_order_item_pin_variant()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.variant_id IS NULL AND NEW.product_id IS NOT NULL THEN
+    SELECT pv.id INTO NEW.variant_id
+    FROM public.product_variants AS pv
+    WHERE pv.store_id = NEW.store_id
+      AND pv.product_id = NEW.product_id
+      AND pv.is_default;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_order_item_product_on_sale() | CREATE OR REPLACE FUNCTION public.trg_order_item_product_on_sale()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -14664,18 +15499,34 @@ function | trg_order_item_product_on_sale() | CREATE OR REPLACE FUNCTION public.
 AS $function$
 DECLARE
   v_status text;
+  v_product uuid;
+  v_variant_archived_at timestamptz;
+  v_source text;
+  v_store uuid;
 BEGIN
-  SELECT p.status INTO v_status
-  FROM public.products p
-  WHERE p.id = COALESCE((SELECT v.product_id FROM public.product_variants v WHERE v.id = NEW.variant_id),
+  IF NEW.variant_id IS NOT NULL THEN
+    SELECT v.archived_at INTO v_variant_archived_at
+    FROM public.product_variants AS v
+    WHERE v.id = NEW.variant_id;
+    IF v_variant_archived_at IS NOT NULL THEN
+      RAISE EXCEPTION 'Variant % is archived and not for sale', NEW.variant_id USING ERRCODE = 'ST222';
+    END IF;
+  END IF;
+
+  v_product := COALESCE((SELECT v.product_id FROM public.product_variants AS v WHERE v.id = NEW.variant_id),
                         NEW.product_id);
+  SELECT p.status INTO v_status FROM public.products AS p WHERE p.id = v_product;
   IF v_status IS NULL OR v_status = 'active' THEN
     RETURN NEW;
   END IF;
   IF v_status = 'archived' THEN
     RAISE EXCEPTION 'Product % is archived and not for sale', NEW.product_id USING ERRCODE = 'ST215';
   END IF;
-  IF (SELECT o.source FROM public.orders o WHERE o.id = NEW.order_id) = 'online' THEN
+  SELECT o.source, o.store_id INTO v_source, v_store FROM public.orders AS o WHERE o.id = NEW.order_id;
+  IF v_source = 'online' AND NOT EXISTS (
+    SELECT 1 FROM public.store_settings AS s
+    WHERE s.store_id = v_store AND s.key = 'recipient_wrap_product_id' AND s.value = v_product::text
+  ) THEN
     RAISE EXCEPTION 'Product % is hidden and not sold online', NEW.product_id USING ERRCODE = 'ST216';
   END IF;
   RETURN NEW;
@@ -14980,6 +15831,105 @@ BEGIN
       USING ERRCODE = 'ST081';
   END IF;
   RETURN NEW;
+END;
+$function$
+
+function | trg_sync_product_from_default_variant() | CREATE OR REPLACE FUNCTION public.trg_sync_product_from_default_variant()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+BEGIN
+  -- A price at or above the old "was" price ends the sale, as set_default_variant did before (#754).
+  UPDATE public.products AS p
+  SET price = NEW.price,
+      sku = NEW.sku,
+      original_price = CASE
+        WHEN p.original_price IS NOT NULL AND p.original_price <= NEW.price THEN NULL
+        ELSE p.original_price
+      END,
+      is_on_sale = CASE
+        WHEN p.is_on_sale AND p.original_price IS NOT NULL AND p.original_price <= NEW.price THEN false
+        ELSE p.is_on_sale
+      END
+  WHERE p.store_id = NEW.store_id AND p.id = NEW.product_id
+    AND (p.price IS DISTINCT FROM NEW.price
+         OR p.sku IS DISTINCT FROM NEW.sku
+         OR (p.original_price IS NOT NULL AND p.original_price <= NEW.price));
+  RETURN NULL;
+END;
+$function$
+
+function | trg_sync_variant_barcode_mirror() | CREATE OR REPLACE FUNCTION public.trg_sync_variant_barcode_mirror()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid;
+  v_variant uuid;
+  v_old_variant uuid;
+BEGIN
+  IF TG_OP = 'DELETE' THEN
+    v_store := OLD.store_id;
+    v_variant := OLD.variant_id;
+  ELSE
+    v_store := NEW.store_id;
+    v_variant := NEW.variant_id;
+    IF TG_OP = 'UPDATE' THEN
+      v_old_variant := OLD.variant_id;
+    END IF;
+  END IF;
+
+  UPDATE public.product_variants AS pv
+  SET barcode = m.barcode, updated_at = now()
+  FROM (
+    SELECT v.id,
+           (SELECT vb.barcode FROM public.variant_barcodes AS vb
+            WHERE vb.store_id = v.store_id AND vb.variant_id = v.id AND vb.is_primary) AS barcode
+    FROM public.product_variants AS v
+    WHERE v.store_id = v_store AND v.id IN (v_variant, v_old_variant)
+  ) AS m
+  WHERE pv.store_id = v_store AND pv.id = m.id AND pv.barcode IS DISTINCT FROM m.barcode;
+  RETURN NULL;
+END;
+$function$
+
+function | trg_sync_variant_option_signature() | CREATE OR REPLACE FUNCTION public.trg_sync_variant_option_signature()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_id uuid;
+BEGIN
+  FOR v_id IN
+    SELECT DISTINCT x.id
+    FROM unnest(ARRAY[
+      CASE WHEN TG_OP <> 'INSERT' THEN OLD.variant_id END,
+      CASE WHEN TG_OP <> 'DELETE' THEN NEW.variant_id END
+    ]) AS x(id)
+    WHERE x.id IS NOT NULL
+    ORDER BY x.id
+  LOOP
+    -- Lock first, so the UPDATE below reads values committed by a concurrent writer of the same variant.
+    -- NO KEY UPDATE does not conflict with the foreign-key lock that writer already holds.
+    -- A variant that is being deleted (cascade) matches no row in either statement.
+    PERFORM 1 FROM public.product_variants AS pv WHERE pv.id = v_id FOR NO KEY UPDATE;
+
+    UPDATE public.product_variants AS pv
+    SET option_signature = (
+      SELECT string_agg(vov.option_value_id::text, ',' ORDER BY vov.option_value_id)
+      FROM public.variant_option_values AS vov
+      WHERE vov.variant_id = v_id
+    )
+    WHERE pv.id = v_id;
+  END LOOP;
+
+  RETURN NULL;
 END;
 $function$
 
@@ -15554,12 +16504,15 @@ grant column | users.full_name | authenticated:UPDATE
 grant function | add_delivery_preset() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | add_goods_receipt_line(p_receipt_id uuid, p_variant_id uuid, p_quantity integer, p_unit_cost numeric, p_sort_order integer, p_entry_id uuid, p_match_cost boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | add_store_isolation(p_table regclass, p_append_only boolean) | postgres:EXECUTE
+grant function | admin_create_product_with_variants(p_actor_id uuid, p_payload jsonb, p_option_types jsonb, p_variants jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_delete_category(p_category_id uuid, p_target_category_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | admin_delete_variant(p_variant_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_duplicate_product(p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_reorder_brands(p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_reorder_categories(p_parent_id uuid, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_category(p_category_id uuid, p_slug text, p_icon_url text, p_parent_id uuid, p_translations jsonb, p_is_active boolean, p_position integer) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | admin_save_product(p_product_id uuid, p_actor_id uuid, p_payload jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | admin_update_variant(p_variant_id uuid, p_actor_id uuid, p_patch jsonb) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | apply_order_address(p_order uuid, p_address jsonb) | postgres:EXECUTE, service_role:EXECUTE
 grant function | apply_order_delivery(p_order uuid, p_city text, p_method uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | apply_order_schedule(p_order uuid, p_schedule jsonb) | postgres:EXECUTE, service_role:EXECUTE
@@ -15617,15 +16570,19 @@ grant function | control_plane.detach_platform_admin_from_stores() | postgres:EX
 grant function | control_plane.set_updated_at() | postgres:EXECUTE
 grant function | copy_reversed_goods_receipt(p_receipt_id uuid, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | correct_variant_cost(p_variant_id uuid, p_new_cost numeric, p_note text, p_actor_id uuid, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | counter_catalog() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | counter_customer_debts(p_store_id uuid, p_customer_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_debt_lock(p_store_id uuid) | postgres:EXECUTE
 grant function | counter_lookup(p_query text, p_product_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | counter_return_split(p_sale uuid, p_total numeric) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_sale_json(p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | counter_sale_write_off_left(p_sale uuid, p_skip uuid) | postgres:EXECUTE, service_role:EXECUTE
+grant function | counter_sale_write_off_shares(p_store uuid, p_customer uuid, p_skip uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_settings_effective(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | counter_store_open_debt(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_cash_debts(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_fix_pin(p_order uuid, p_courier uuid, p_lat numeric, p_lng numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | courier_held_summary(p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | courier_line_balance(p_item_id uuid) | postgres:EXECUTE
 grant function | courier_order_due(p_order_id uuid) | postgres:EXECUTE
 grant function | courier_orders_to_settle(p_courier_id uuid, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -15699,6 +16656,7 @@ grant function | last_purchase_costs(p_variant_ids uuid[]) | postgres:EXECUTE, s
 grant function | lock_courier_line(p_item_id uuid, p_actor_id uuid, p_permission text, OUT order_id uuid, OUT store_id uuid, OUT variant_id uuid, OUT line_quantity integer, OUT line_total numeric, OUT outstanding integer, OUT owed numeric) | postgres:EXECUTE
 grant function | log_order_call(p_order uuid, p_actor uuid, p_outcome text, p_confirm boolean, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | mark_courier_units_not_returned(p_item_id uuid, p_quantity integer, p_actor_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | merge_guest_cart(p_session_id text, p_user_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | money_activity(p_from date, p_to date, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | money_day(p_ts timestamp with time zone) | postgres:EXECUTE
 grant function | money_summary(p_from date, p_to date, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
@@ -15731,6 +16689,8 @@ grant function | preview_customer_return(p_payload jsonb, p_actor uuid) | postgr
 grant function | private.category_is_visible(p_category_id uuid) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.order_hold_queue_rows() | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | private.public_variant_availability() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | private.public_variant_availability_for(p_product_ids uuid[]) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | product_variant_availability_for(p_product_ids uuid[]) | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | purge_store_data(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | rbac_assert_team_change(p_actor uuid, p_user uuid, p_old_role text, p_old_store_role uuid, p_new_role text, p_new_store_role uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | rbac_member_permissions(p_role text, p_store_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -15782,6 +16742,7 @@ grant function | search_products(query_text text, lang_code text) | anon:EXECUTE
 grant function | self_delivery_enabled(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_bank_commission(p_pct numeric, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | set_default_customer_address(p_user uuid, p_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | set_default_variant(p_variant_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_opening_cost(p_variant_id uuid, p_cost numeric, p_is_free boolean) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_courier_note(p_order uuid, p_courier uuid, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_order_delivery_fee(p_actor uuid, p_order uuid, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -15828,12 +16789,14 @@ grant function | trg_guard_assembly_reservation() | postgres:EXECUTE, service_ro
 grant function | trg_guard_counter_sale_line_change() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_document_header_update() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_document_line_draft() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_guard_image_variant_product() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_non_draft_document_delete() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_receipt_costs_draft() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_stocktake_lines_track_stock() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_store_api_write() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_store_id_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_track_stock_change() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_guard_variant_lifecycle() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_variant_on_hand_insert() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_guard_variant_on_hand_update() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_guard_variant_uom_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -15845,6 +16808,7 @@ grant function | trg_order_courier_events_append_only() | postgres:EXECUTE, serv
 grant function | trg_order_delivery_attempts_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_failed_cancels_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_item_parts() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_order_item_pin_variant() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_item_product_on_sale() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_recipients_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_order_transfers_guard() | postgres:EXECUTE, service_role:EXECUTE
@@ -15862,6 +16826,9 @@ grant function | trg_sale_line_keep_cost() | postgres:EXECUTE, service_role:EXEC
 grant function | trg_stock_movement_costs_append_only() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_stock_movements_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | trg_stocktakes_no_typed_posting_date() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_sync_product_from_default_variant() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_sync_variant_barcode_mirror() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_sync_variant_option_signature() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_users_courier_left() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_users_store_role_sync() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_variant_costs_fill() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -16173,6 +17140,7 @@ index | counter_sales.counter_sales_store_sale_number_key | CREATE UNIQUE INDEX 
 index | counter_sales.idx_counter_sales_customer | CREATE INDEX idx_counter_sales_customer ON public.counter_sales USING btree (store_id, customer_id) WHERE (customer_id IS NOT NULL)
 index | counter_sales.idx_counter_sales_needs_owner | CREATE INDEX idx_counter_sales_needs_owner ON public.counter_sales USING btree (created_at) WHERE (status = 'needs_owner'::text)
 index | counter_sales.idx_counter_sales_posting_date | CREATE INDEX idx_counter_sales_posting_date ON public.counter_sales USING btree (posting_date DESC)
+index | counter_sales.idx_counter_sales_store_posting | CREATE INDEX idx_counter_sales_store_posting ON public.counter_sales USING btree (store_id, posting_date DESC)
 index | counter_settings.counter_settings_pkey | CREATE UNIQUE INDEX counter_settings_pkey ON public.counter_settings USING btree (store_id)
 index | counter_settings.idx_counter_settings_updated_by | CREATE INDEX idx_counter_settings_updated_by ON public.counter_settings USING btree (store_id, updated_by)
 index | coupon_usages.coupon_usages_coupon_id_user_id_order_id_key | CREATE UNIQUE INDEX coupon_usages_coupon_id_user_id_order_id_key ON public.coupon_usages USING btree (coupon_id, user_id, order_id)
@@ -16296,6 +17264,7 @@ index | orders.idx_orders_delivery_method | CREATE INDEX idx_orders_delivery_met
 index | orders.idx_orders_delivery_slot | CREATE INDEX idx_orders_delivery_slot ON public.orders USING btree (store_id, delivery_slot_id, promised_from) WHERE (delivery_slot_id IS NOT NULL)
 index | orders.idx_orders_entered_by | CREATE INDEX idx_orders_entered_by ON public.orders USING btree (store_id, entered_by) WHERE (entered_by IS NOT NULL)
 index | orders.idx_orders_store_created | CREATE INDEX idx_orders_store_created ON public.orders USING btree (store_id, created_at DESC)
+index | orders.idx_orders_store_status | CREATE INDEX idx_orders_store_status ON public.orders USING btree (store_id, status)
 index | orders.idx_orders_user_pending | CREATE INDEX idx_orders_user_pending ON public.orders USING btree (store_id, user_id) WHERE ((status = 'pending'::public.order_status) AND (user_id IS NOT NULL))
 index | orders.orders_created_idx | CREATE INDEX orders_created_idx ON public.orders USING btree (created_at DESC)
 index | orders.orders_pkey | CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)
@@ -16326,6 +17295,7 @@ index | pickup_payments.pickup_payments_order_id_key | CREATE UNIQUE INDEX picku
 index | pickup_payments.pickup_payments_pkey | CREATE UNIQUE INDEX pickup_payments_pkey ON public.pickup_payments USING btree (id)
 index | product_categories.product_categories_one_per_product | CREATE UNIQUE INDEX product_categories_one_per_product ON public.product_categories USING btree (store_id, product_id)
 index | product_categories.product_categories_pkey | CREATE UNIQUE INDEX product_categories_pkey ON public.product_categories USING btree (product_id, category_id)
+index | product_images.idx_product_images_product_variant_sort | CREATE INDEX idx_product_images_product_variant_sort ON public.product_images USING btree (product_id, variant_id, sort_order)
 index | product_images.idx_product_images_url | CREATE UNIQUE INDEX idx_product_images_url ON public.product_images USING btree (product_id, url)
 index | product_images.product_images_pkey | CREATE UNIQUE INDEX product_images_pkey ON public.product_images USING btree (id)
 index | product_option_types.product_option_types_pkey | CREATE UNIQUE INDEX product_option_types_pkey ON public.product_option_types USING btree (id)
@@ -16338,8 +17308,10 @@ index | product_specs.product_specs_pkey | CREATE UNIQUE INDEX product_specs_pke
 index | product_specs.product_specs_product_id_idx | CREATE INDEX product_specs_product_id_idx ON public.product_specs USING btree (product_id)
 index | product_translations.product_translations_pkey | CREATE UNIQUE INDEX product_translations_pkey ON public.product_translations USING btree (id)
 index | product_translations.product_translations_product_id_lang_code_key | CREATE UNIQUE INDEX product_translations_product_id_lang_code_key ON public.product_translations USING btree (product_id, lang_code)
+index | product_variants.idx_product_variants_active_product_sort | CREATE INDEX idx_product_variants_active_product_sort ON public.product_variants USING btree (product_id, sort_order) WHERE (archived_at IS NULL)
 index | product_variants.idx_product_variants_product_id_sort | CREATE INDEX idx_product_variants_product_id_sort ON public.product_variants USING btree (product_id, sort_order)
 index | product_variants.idx_product_variants_single_default | CREATE UNIQUE INDEX idx_product_variants_single_default ON public.product_variants USING btree (product_id) WHERE (is_default = true)
+index | product_variants.product_variants_option_signature_excl | CREATE INDEX product_variants_option_signature_excl ON public.product_variants USING btree (product_id, option_signature) WHERE (option_signature IS NOT NULL)
 index | product_variants.product_variants_pkey | CREATE UNIQUE INDEX product_variants_pkey ON public.product_variants USING btree (id)
 index | product_variants.product_variants_store_id_id_key | CREATE UNIQUE INDEX product_variants_store_id_id_key ON public.product_variants USING btree (store_id, id)
 index | product_variants.product_variants_store_sku_key | CREATE UNIQUE INDEX product_variants_store_sku_key ON public.product_variants USING btree (store_id, sku)
@@ -16364,6 +17336,7 @@ index | reservations.idx_reservations_assembly_batch | CREATE INDEX idx_reservat
 index | reservations.idx_reservations_counter_sale | CREATE UNIQUE INDEX idx_reservations_counter_sale ON public.reservations USING btree (counter_sale_id) WHERE (counter_sale_id IS NOT NULL)
 index | reservations.idx_reservations_customer_phone | CREATE INDEX idx_reservations_customer_phone ON public.reservations USING btree (customer_phone)
 index | reservations.idx_reservations_order_item | CREATE INDEX idx_reservations_order_item ON public.reservations USING btree (order_item_id) WHERE (order_item_id IS NOT NULL)
+index | reservations.idx_reservations_store_active_variant | CREATE INDEX idx_reservations_store_active_variant ON public.reservations USING btree (store_id, variant_id) WHERE (status = 'active'::text)
 index | reservations.reservations_pkey | CREATE UNIQUE INDEX reservations_pkey ON public.reservations USING btree (id)
 index | reservations.reservations_store_id_id_key | CREATE UNIQUE INDEX reservations_store_id_id_key ON public.reservations USING btree (store_id, id)
 index | reservations.reservations_store_reservation_number_key | CREATE UNIQUE INDEX reservations_store_reservation_number_key ON public.reservations USING btree (store_id, reservation_number)
@@ -16387,6 +17360,7 @@ index | stock_movements.idx_stock_movements_correlation_id | CREATE INDEX idx_st
 index | stock_movements.idx_stock_movements_created | CREATE INDEX idx_stock_movements_created ON public.stock_movements USING btree (created_at DESC)
 index | stock_movements.idx_stock_movements_posting_date | CREATE INDEX idx_stock_movements_posting_date ON public.stock_movements USING btree (posting_date DESC)
 index | stock_movements.idx_stock_movements_reference | CREATE INDEX idx_stock_movements_reference ON public.stock_movements USING btree (reference_type, reference_id, variant_id)
+index | stock_movements.idx_stock_movements_store_posting | CREATE INDEX idx_stock_movements_store_posting ON public.stock_movements USING btree (store_id, posting_date)
 index | stock_movements.idx_stock_movements_transaction_id | CREATE INDEX idx_stock_movements_transaction_id ON public.stock_movements USING btree (transaction_id) WHERE (transaction_id IS NOT NULL)
 index | stock_movements.idx_stock_movements_variant_created | CREATE INDEX idx_stock_movements_variant_created ON public.stock_movements USING btree (variant_id, created_at DESC)
 index | stock_movements.idx_stock_movements_variant_posting_date | CREATE INDEX idx_stock_movements_variant_posting_date ON public.stock_movements USING btree (variant_id, posting_date DESC)
@@ -17151,6 +18125,7 @@ trigger | public.order_item_costs.trg_order_item_costs_parts | CREATE TRIGGER tr
 trigger | public.order_item_costs.trg_order_item_costs_store_api_guard | CREATE TRIGGER trg_order_item_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_item_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_items.trg_order_items_cost_keep | CREATE TRIGGER trg_order_items_cost_keep AFTER INSERT ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_sale_line_keep_cost() enabled=O
 trigger | public.order_items.trg_order_items_guard_store_id | CREATE TRIGGER trg_order_items_guard_store_id BEFORE UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.order_items.trg_order_items_pin_variant | CREATE TRIGGER trg_order_items_pin_variant BEFORE INSERT ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_order_item_pin_variant() enabled=O
 trigger | public.order_items.trg_order_items_store_api_guard | CREATE TRIGGER trg_order_items_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.order_items.trg_order_items_zz_product_on_sale | CREATE TRIGGER trg_order_items_zz_product_on_sale BEFORE INSERT ON public.order_items FOR EACH ROW EXECUTE FUNCTION public.trg_order_item_product_on_sale() enabled=O
 trigger | public.order_recipients.trg_order_recipients_guard | CREATE TRIGGER trg_order_recipients_guard BEFORE UPDATE ON public.order_recipients FOR EACH ROW EXECUTE FUNCTION public.trg_order_recipients_guard() enabled=O
@@ -17198,6 +18173,7 @@ trigger | public.pickup_payments.trg_pickup_payments_guard_store_id | CREATE TRI
 trigger | public.pickup_payments.trg_pickup_payments_store_api_guard | CREATE TRIGGER trg_pickup_payments_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.pickup_payments FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_categories.trg_product_categories_guard_store_id | CREATE TRIGGER trg_product_categories_guard_store_id BEFORE UPDATE ON public.product_categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.product_categories.trg_product_categories_store_api_guard | CREATE TRIGGER trg_product_categories_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_categories FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.product_images.trg_guard_image_variant_product | CREATE TRIGGER trg_guard_image_variant_product BEFORE INSERT OR UPDATE OF variant_id, product_id ON public.product_images FOR EACH ROW EXECUTE FUNCTION public.trg_guard_image_variant_product() enabled=O
 trigger | public.product_images.trg_product_images_guard_store_id | CREATE TRIGGER trg_product_images_guard_store_id BEFORE UPDATE ON public.product_images FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.product_images.trg_product_images_store_api_guard | CREATE TRIGGER trg_product_images_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_images FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.product_option_types.trg_product_option_types_guard_store_id | CREATE TRIGGER trg_product_option_types_guard_store_id BEFORE UPDATE ON public.product_option_types FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
@@ -17213,10 +18189,12 @@ trigger | public.product_translations.trg_product_translations_store_api_guard |
 trigger | public.product_variants.product_variants_guard_on_hand | CREATE TRIGGER product_variants_guard_on_hand BEFORE UPDATE OF on_hand ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_on_hand_update() enabled=O
 trigger | public.product_variants.product_variants_guard_on_hand_insert | CREATE TRIGGER product_variants_guard_on_hand_insert BEFORE INSERT ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_on_hand_insert() enabled=O
 trigger | public.product_variants.product_variants_guard_uom | CREATE TRIGGER product_variants_guard_uom BEFORE UPDATE OF unit_of_measure ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_uom_immutable() enabled=O
+trigger | public.product_variants.trg_guard_variant_lifecycle | CREATE TRIGGER trg_guard_variant_lifecycle BEFORE INSERT OR UPDATE OF archived_at, is_default ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_variant_lifecycle() enabled=O
 trigger | public.product_variants.trg_guard_variant_track_stock | CREATE TRIGGER trg_guard_variant_track_stock BEFORE UPDATE OF track_stock ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_track_stock_change() enabled=O
 trigger | public.product_variants.trg_product_variants_box_single | CREATE TRIGGER trg_product_variants_box_single BEFORE INSERT OR UPDATE OF product_id ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_box_single_variant() enabled=O
 trigger | public.product_variants.trg_product_variants_guard_store_id | CREATE TRIGGER trg_product_variants_guard_store_id BEFORE UPDATE ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.product_variants.trg_product_variants_store_api_guard | CREATE TRIGGER trg_product_variants_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.product_variants FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.product_variants.trg_product_variants_sync_product | CREATE TRIGGER trg_product_variants_sync_product AFTER INSERT OR UPDATE OF price, sku, is_default ON public.product_variants FOR EACH ROW WHEN (new.is_default) EXECUTE FUNCTION public.trg_sync_product_from_default_variant() enabled=O
 trigger | public.products.trg_products_guard_store_id | CREATE TRIGGER trg_products_guard_store_id BEFORE UPDATE ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.products.trg_products_kind_immutable | CREATE TRIGGER trg_products_kind_immutable BEFORE UPDATE OF kind ON public.products FOR EACH ROW EXECUTE FUNCTION public.trg_product_kind_immutable() enabled=O
 trigger | public.products.trg_products_search_text | CREATE TRIGGER trg_products_search_text AFTER INSERT OR UPDATE OF slug, brand ON public.products FOR EACH ROW EXECUTE FUNCTION public.fn_update_search_text() enabled=O
@@ -17295,6 +18273,7 @@ trigger | public.users.trg_users_updated_at | CREATE TRIGGER trg_users_updated_a
 trigger | public.users.trg_users_zz_staff_plan_limit | CREATE TRIGGER trg_users_zz_staff_plan_limit BEFORE INSERT OR UPDATE OF role ON public.users FOR EACH ROW EXECUTE FUNCTION public.trg_enforce_staff_plan_limit() enabled=O
 trigger | public.variant_barcodes.trg_variant_barcodes_guard_store_id | CREATE TRIGGER trg_variant_barcodes_guard_store_id BEFORE UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.variant_barcodes.trg_variant_barcodes_store_api_guard | CREATE TRIGGER trg_variant_barcodes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.variant_barcodes.trg_variant_barcodes_sync_mirror | CREATE TRIGGER trg_variant_barcodes_sync_mirror AFTER INSERT OR DELETE OR UPDATE OF barcode, is_primary, variant_id ON public.variant_barcodes FOR EACH ROW EXECUTE FUNCTION public.trg_sync_variant_barcode_mirror() enabled=O
 trigger | public.variant_cost_corrections.trg_variant_cost_corrections_guard_store_id | CREATE TRIGGER trg_variant_cost_corrections_guard_store_id BEFORE UPDATE ON public.variant_cost_corrections FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.variant_cost_corrections.trg_variant_cost_corrections_store_api_guard | CREATE TRIGGER trg_variant_cost_corrections_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_cost_corrections FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.variant_costs.trg_variant_costs_fill | CREATE TRIGGER trg_variant_costs_fill BEFORE INSERT ON public.variant_costs FOR EACH ROW EXECUTE FUNCTION public.trg_variant_costs_fill() enabled=O
@@ -17303,6 +18282,7 @@ trigger | public.variant_costs.trg_variant_costs_guard_store_id | CREATE TRIGGER
 trigger | public.variant_costs.trg_variant_costs_store_api_guard | CREATE TRIGGER trg_variant_costs_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_costs FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.variant_option_values.trg_variant_option_values_guard_store_id | CREATE TRIGGER trg_variant_option_values_guard_store_id BEFORE UPDATE ON public.variant_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.variant_option_values.trg_variant_option_values_store_api_guard | CREATE TRIGGER trg_variant_option_values_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.variant_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.variant_option_values.trg_variant_option_values_sync_signature | CREATE TRIGGER trg_variant_option_values_sync_signature AFTER INSERT OR DELETE OR UPDATE ON public.variant_option_values FOR EACH ROW EXECUTE FUNCTION public.trg_sync_variant_option_signature() enabled=O
 trigger | public.wishlists.trg_wishlists_guard_store_id | CREATE TRIGGER trg_wishlists_guard_store_id BEFORE UPDATE ON public.wishlists FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.wishlists.trg_wishlists_store_api_guard | CREATE TRIGGER trg_wishlists_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.wishlists FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 view | order_aged_holds | security_invoker=true

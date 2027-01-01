@@ -6,7 +6,7 @@ import type { NavModule, NavTab } from "./modules";
 import { useNeedsYouCounts } from "./useNeedsYouCounts";
 
 /** The module's pages: an underline row from tablet up, a scrolling chip row on a phone. */
-export function ModuleTabs({ module, active }: { module: NavModule; active: NavTab }) {
+export function ModuleTabs({ module, active, borderless = false }: { module: NavModule; active: NavTab; borderless?: boolean }) {
   const { t } = useI18n();
   const counts = useNeedsYouCounts();
   const items = module.tabs.map((tab) => {
@@ -25,7 +25,9 @@ export function ModuleTabs({ module, active }: { module: NavModule; active: NavT
   const ariaLabel = t("Admin.Nav.moduleTabsAria");
   return (
     <>
-      <div className="hidden md:block"><UnderlineTabs items={items} active={active.href} ariaLabel={ariaLabel} /></div>
+      <div className="hidden md:block">
+        <UnderlineTabs items={items} active={active.href} ariaLabel={ariaLabel} borderless={borderless} />
+      </div>
       <ChipLinks items={items} active={active.href} ariaLabel={ariaLabel} className="md:hidden" />
     </>
   );

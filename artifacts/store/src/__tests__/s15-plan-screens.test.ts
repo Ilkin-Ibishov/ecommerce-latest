@@ -110,18 +110,19 @@ describe("PlanPage after the audit", () => {
 });
 
 describe("OnboardingChecklist", () => {
-  it("lists open steps with links and hides when everything is done", async () => {
-    route({ "GET /api/admin/onboarding": () => ({ data: { done: false, steps: [
-      { id: "first_product", status: "todo" }, { id: "whatsapp_sender", status: "done" }, { id: "delivery_methods", status: "not_available" },
-    ] } }) });
-    render(React.createElement(OnboardingChecklist));
-    const link = await screen.findByText("Admin.Onboarding.step_first_product");
+  // The list now arrives with GET /admin/today (useTodayData); the component only draws it.
+  it("lists open steps with links and hides when everything is done", () => {
+    render(React.createElement(OnboardingChecklist, { list: { done: false, steps: [
+      { id: "first_product", status: "todo" }, { id: "whatsapp_sender", status: "done" }, { id: "delivery_methods", status: "todo" },
+    ] } }));
+    const link = screen.getByText("Admin.Onboarding.step_first_product");
     expect(link.closest("a")?.getAttribute("href")).toBe("/admin/products/new");
+    const deliveryLink = screen.getByText("Admin.Onboarding.step_delivery_methods");
+    expect(deliveryLink.closest("a")?.getAttribute("href")).toBe("/admin/settings?tab=delivery");
     cleanup();
-    route({ "GET /api/admin/onboarding": () => ({ data: { done: true, steps: [] } }) });
-    const { container } = render(React.createElement(OnboardingChecklist));
-    await waitFor(() => expect(mocks.adminJson).toHaveBeenCalled());
+    const { container } = render(React.createElement(OnboardingChecklist, { list: { done: true, steps: [] } }));
     expect(container.textContent).toBe("");
+    expect(mocks.adminJson).not.toHaveBeenCalled();
   });
 });
 

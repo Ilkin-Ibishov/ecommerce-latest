@@ -7,11 +7,10 @@ import { Router, type IRouter } from "express";
 import { requireSuperAdmin } from "../../middlewares/requireSuperAdmin";
 import { runProvisioning } from "../../lib/platform/provision";
 import { buildSteps } from "../../lib/platform/provision-steps";
-import { param } from "../../lib/param";
+import { param, UUID_RE as UUID } from "../../lib/param";
 import { config } from "../../lib/config";
 
 const router: IRouter = Router();
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 router.post("/platform/store-activation/:id", requireSuperAdmin, async (req, res): Promise<void> => {
   const id = param(req, "id");

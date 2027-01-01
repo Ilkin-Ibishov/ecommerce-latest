@@ -18,10 +18,19 @@ import { timingSafeEqual } from "node:crypto";
 import type { Request, Response } from "express";
 import { getControlPlaneSupabase } from "../../lib/control-plane-supabase";
 import { getStoreFeed, validateMarkRead } from "../../lib/notifications/feed";
-import { param } from "../../lib/param";
+import { param, UUID_RE as UUID } from "../../lib/param";
 
 const router: IRouter = Router();
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Loads only the notifications with the given ids (empty input = no query). */
+async function fetchNotificationsByIds(
+  cp: ReturnType<typeof getControlPlaneSupabase>,
+  ids: string[],
+): Promise<{ id: string; content: string; created_at: string }[]> {
+  if (ids.length === 0) return [];
+  const { data } = await cp.from("platform_notifications").select("id, content, created_at").in("id", ids);
+  return data ?? [];
+}
 
 // ---------------------------------------------------------------------------
 // Per_Store_Credential verification (constant-time)
@@ -138,16 +147,16 @@ router.get(
 
     const cp = getControlPlaneSupabase();
 
-    // Fetch all notifications, targets, and reads from control-plane DB
-    const [notificationsResult, targetsResult, readsResult] = await Promise.all([
-      cp.from("platform_notifications").select("id, content, created_at"),
-      cp.from("platform_notification_targets").select("notification_id, store_id"),
-      cp.from("platform_notification_reads").select("notification_id, store_id"),
+    // Fetch this store's targets/reads from control-plane DB
+    const [targetsResult, readsResult] = await Promise.all([
+      cp.from("platform_notification_targets").select("notification_id, store_id").eq("store_id", store.id),
+      cp.from("platform_notification_reads").select("notification_id, store_id").eq("store_id", store.id),
     ]);
-
-    const notifications = notificationsResult.data ?? [];
     const targets = targetsResult.data ?? [];
     const reads = readsResult.data ?? [];
+
+    // Only targeted notifications are visible (see getStoreFeed), so filter in SQL instead of reading all rows.
+    const notifications = await fetchNotificationsByIds(cp, targets.map((t) => t.notification_id));
 
     // Use pure function to compute the feed for this store
     const feed = getStoreFeed({
@@ -178,14 +187,13 @@ router.post(
 
     const cp = getControlPlaneSupabase();
 
-    // Fetch notifications and targets for validation
-    const [notificationsResult, targetsResult] = await Promise.all([
-      cp.from("platform_notifications").select("id, content, created_at"),
-      cp.from("platform_notification_targets").select("notification_id, store_id"),
-    ]);
-
-    const notifications = notificationsResult.data ?? [];
+    // This store's targets for validation, then only those notifications
+    const targetsResult = await cp
+      .from("platform_notification_targets")
+      .select("notification_id, store_id")
+      .eq("store_id", store.id);
     const targets = targetsResult.data ?? [];
+    const notifications = await fetchNotificationsByIds(cp, targets.map((t) => t.notification_id));
 
     // Validate the mark-read request using the pure function
     const result = validateMarkRead({

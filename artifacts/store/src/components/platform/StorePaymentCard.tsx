@@ -5,6 +5,7 @@
  */
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { formatDisplayDate } from "@/lib/az-dates";
 import { formatAzn } from "@/lib/format-money";
 import { useI18n } from "@/lib/i18n/context";
 import { canReject, decide, type ActionError, type PendingPlanInvoice } from "@/lib/platform/plan-payments";
@@ -17,9 +18,7 @@ export interface PaymentOutcome {
 }
 
 function day(iso: string | null, locale?: string): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString(locale, { dateStyle: "medium" });
+  return formatDisplayDate(iso, locale ?? "en", { year: true, shortMonth: true });
 }
 
 export function StorePaymentCard({

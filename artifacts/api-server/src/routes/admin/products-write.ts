@@ -7,7 +7,7 @@ import { writeAudit } from "../../lib/audit";
 import { auditDiff } from "../../lib/audit-diff";
 import { productAuditSnapshot, productTitleFrom } from "../../lib/audit-snapshots";
 import { callAdminRpc, isStErrorCode, mapDbError, sendDbError } from "../../lib/db-error";
-import { isProductHistoryRefusal, PRODUCT_HAS_HISTORY, sendProductDbError, validateCategoryIds, validateDuplicateImageUrls } from "./products-shared";
+import { isProductHistoryRefusal, PRODUCT_HAS_HISTORY, sendProductDbError, validateCategoryIds } from "./products-shared";
 import { param } from "../../lib/param";
 import { correctCostIfChanged } from "../../lib/inventory/variant-cost";
 
@@ -16,16 +16,8 @@ router.patch("/admin/products/:id", requireTeam, guard("PATCH /admin/products/:i
   const rawId = param(req, "id");
   const body = req.validatedBody as z.infer<typeof UpdateProductSchema>;
   const { sku, slug, price, is_featured, is_on_sale, is_deal_of_day, sort_order,
-    brand, original_price, translations, images, category_ids, specs, cost_price, cost_is_free, cost_note } = body;
+    brand, original_price, translations, category_ids, specs, cost_price, cost_is_free, cost_note } = body;
   const admin = ctx.admin;
-
-  if (images !== undefined) {
-    const imgValidationErr = validateDuplicateImageUrls(images);
-    if (imgValidationErr) {
-      res.status(400).json({ error: imgValidationErr });
-      return;
-    }
-  }
 
   // CAT-007: Pre-validate category_ids BEFORE mutating or deleting any rows
   const catValidationErr = await validateCategoryIds(admin, category_ids);

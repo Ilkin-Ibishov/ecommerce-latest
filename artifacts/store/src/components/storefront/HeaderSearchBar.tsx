@@ -139,7 +139,7 @@ export function SearchBar({ locale, onClose, inline, autoFocus }: {
         placeholder={t("Header.searchPlaceholder")}
         aria-label={t("Aria.search")}
         className={cn(
-          "h-11 w-full rounded-full border border-transparent bg-muted pl-10 pr-4 text-[15px] text-foreground",
+          "h-11 w-full rounded-full border border-border/80 bg-muted pl-10 pr-4 text-[15px] text-foreground",
           "placeholder:text-muted-foreground transition-[border-color,background-color,box-shadow] duration-200 ease-d",
           "hover:border-input focus:border-primary focus:bg-background focus:outline-none focus:ring-1 focus:ring-primary",
           "max-md:text-base [&::-webkit-search-cancel-button]:appearance-none",

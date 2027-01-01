@@ -325,3 +325,23 @@ describe("landing QA fixes (D1-D5, D7)", () => {
     }
   }, 15_000);
 });
+
+describe("landing QA Pass 1 polish (#762)", () => {
+  it("renders high-contrast validation error styling and dark image decode placeholders", () => {
+    const html = renderLanding("ru", config);
+    expect(html).toContain(".su .er{color:#fff;background:#7f1d1d;");
+    expect(html).toContain(".fr img{display:block;width:100%;height:auto;border-radius:20px;background:#1e293b}");
+    expect(html).toContain('<img src="/landing/img/counter-ru.jpg" width="750" height="1624" decoding="sync" fetchpriority="high"');
+    expect(html).toContain('<img src="/landing/img/dashboard-ru.jpg" width="750" height="1624" decoding="sync" fetchpriority="high"');
+  });
+
+  it("renders the Russian consent checkbox label without a space before the period", () => {
+    const dom = new JSDOM(renderLanding("ru", config));
+    try {
+      const label = dom.window.document.querySelector("label.ck span");
+      expect(label?.textContent).toMatch(/Политикой конфиденциальности\.$/);
+    } finally {
+      dom.window.close();
+    }
+  });
+});

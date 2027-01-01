@@ -1,3 +1,4 @@
+import { UUID_RE as UUID } from "../lib/param";
 /**
  * Store_Metrics_Endpoint — aggregate-only shaper.
  *
@@ -18,14 +19,14 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 import { verifyStoreCredential } from "../lib/store-hooks/credential";
 import { getAdminSupabase } from "../lib/supabase";
-import { createStoreDb } from "../lib/store-db";
+import { PLATFORM_SCOPE } from "../lib/service-scope";
+import { storeDbFor } from "../lib/store-db";
 import { rpcAllowedForStore } from "../lib/store-rpc";
 import { sendInternalError } from "../lib/db-error";
 import { reportRequestError } from "../lib/observability";
 
 const router: IRouter = Router();
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const storeMetricsOrdersSchema = z.object({
   order_count: z.coerce.number().int().nonnegative(),
@@ -57,7 +58,7 @@ router.get(
     // Shared model: the control plane names the store in X-Store-Id; the shared secret proves the caller.
     let expectedStoreId = "";
     if (headerStoreId && UUID.test(headerStoreId)) {
-      const { data: known, error: knownErr } = await (getAdminSupabase() as any)
+      const { data: known, error: knownErr } = await (getAdminSupabase(PLATFORM_SCOPE) as any)
         .from("stores")
         .select("id")
         .eq("id", headerStoreId)
@@ -109,7 +110,7 @@ router.get(
     // --- Compute aggregates from the Store's own DB via SQL RPC (SHL-005, SHL-006) ---
     // Aggregates order_count (all orders) and revenue_total (excluding cancelled and
     // refused_at_delivery) inside Postgres so PostgREST's 1000-row cap never truncates totals.
-    const db = createStoreDb(getAdminSupabase(expectedStoreId), expectedStoreId);
+    const db = storeDbFor(expectedStoreId);
     if (!rpcAllowedForStore("get_store_metrics_orders", expectedStoreId)) {
       res.status(501).json({ error: "Store metrics not available for this store yet" });
       return;

@@ -49,7 +49,7 @@ export default function CourierUnitsPage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const res = await adminFetch(apiUrl("/admin/courier-units"));
+      const res = await adminFetch(apiUrl("/admin/courier-units"), { cache: "no-store" });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(t("Admin.CourierUnits.loadFailed"));
       setRows(Array.isArray(data.items) ? data.items : []);
@@ -77,11 +77,29 @@ export default function CourierUnitsPage() {
         setActionError(errorText(data.error));
       } else {
         setOpen(null);
-        await load();
+        // Apply the returned balance immediately, the refetch below brings the full server state.
+        if (data && typeof data === "object" && "outstanding_quantity" in data) {
+          setRows((prev) =>
+            prev.flatMap((item) => {
+              if (item.item_id !== row.item_id) return [item];
+              const nextOutstanding = Number(
+                (data as Partial<CourierUnitRow>).outstanding_quantity ?? item.outstanding_quantity,
+              );
+              const nextOwed =
+                "owed_amount" in data
+                  ? ((data as Partial<CourierUnitRow>).owed_amount ?? null)
+                  : item.owed_amount;
+              if (nextOutstanding <= 0 && Number(nextOwed ?? 0) <= 0) return [];
+              return [{ ...item, outstanding_quantity: nextOutstanding, owed_amount: nextOwed }];
+            }),
+          );
+        }
       }
     } catch {
       setActionError(t("Admin.Common.networkError"));
     } finally {
+      // Also after a failure: the server may have recorded the step although the answer was lost (#783).
+      await load();
       setBusy(false);
     }
   };

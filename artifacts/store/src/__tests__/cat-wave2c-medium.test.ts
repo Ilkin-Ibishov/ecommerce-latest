@@ -25,6 +25,8 @@ vi.mock("@/lib/hooks/useAdminList", async (importOriginal) => ({
 }));
 vi.mock("@/components/admin/ProductImagePanel", () => ({ ProductImagePanel: () => null }));
 vi.mock("@/components/admin/ProductVariantManager", () => ({ ProductVariantManager: () => null }));
+// #939: the Alış panel reads its own API; this test is about the form, so the panel is left out.
+vi.mock("@/pages/admin/product-form/PurchasesPanel", () => ({ PurchasesPanel: () => null }));
 vi.mock("@/components/admin/CreateDepositModal", () => ({ CreateDepositModal: () => null }));
 vi.mock("@/components/admin/CategoryFilter", () => ({ CategoryFilter: () => null }));
 vi.mock("@/components/admin/counter/LookupBox", () => ({ LookupBox: () => null }));

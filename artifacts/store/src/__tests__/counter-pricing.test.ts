@@ -135,5 +135,93 @@ describe("counter pricing", () => {
         },
       ));
     });
+
+    // #812 PRC-01, the till side of the data rule MON-02: post_counter_sale refuses a sale whose sums disagree (ST023).
+    // No old bundles here: the API refuses them since #341 (gift boxes replaced them); old bundles are covered below (#813).
+    it("any cart with gift boxes: the sums post_counter_sale checks hold, and a box keeps its price after the sale discount", () => {
+      const discount = fc.option(fc.oneof(
+        fc.record({ type: fc.constant("percent" as const), value: fc.integer({ min: 1, max: 10_000 }).map((n) => n / 100) }),
+        fc.record({ type: fc.constant("amount" as const), value: fc.integer({ min: 1, max: 300_000 }).map((n) => n / 100) }),
+      ));
+      fc.assert(fc.property(
+        fc.array(fc.record({ qty: fc.integer({ min: 1, max: 9 }), price: fc.integer({ min: 0, max: 50_000 }), discount, box: fc.boolean() }),
+          { minLength: 1, maxLength: 15 }),
+        fc.integer({ min: 0, max: 300_000 }),
+        (cart, ownerQ) => {
+          // A box line takes no line discount: the server refuses one (ST097).
+          const lines = cart.map((c, i) => ({ ...line(i + 1, `V${i}`, c.qty, c.price / 100), discount: c.box ? null : c.discount, no_sale_discount: c.box }));
+          const r = priceCounterSale(lines, [], ownerQ / 100);
+          const own = lines.map((l, i) => lineDiscountQ(cart[i].qty * cart[i].price, l.discount));
+          r.lines.forEach((l, i) => expect(q(l.line_discount)).toBe(own[i]));
+          const afterOwn = cart.map((c, i) => c.qty * c.price - own[i]);
+          expect(afterOwn.reduce((s, n) => s + n, 0) - q(r.owner_discount)).toBe(q(r.total_amount));
+          expect(r.lines.reduce((s, l) => s + q(l.net_line_total), 0)).toBe(q(r.total_amount));
+          expect(q(r.owner_discount)).toBeLessThanOrEqual(Math.min(ownerQ, afterOwn.reduce((s, n, i) => s + (cart[i].box ? 0 : n), 0)));
+          r.lines.forEach((l, i) => {
+            expect(q(l.net_line_total)).toBeGreaterThanOrEqual(0);
+            expect(q(l.net_line_total)).toBeLessThanOrEqual(afterOwn[i]);
+            if (cart[i].box) expect(q(l.net_line_total)).toBe(afterOwn[i]);
+          });
+        },
+      ));
+    });
+
+    it("gh-813: bundle discount after a line discount allocates over what is left and never makes a line negative", () => {
+      const b: BundleDefinition = {
+        id: "b",
+        bundle_price: 5,
+        lines: [{ variant_id: "A", quantity: 1 }, { variant_id: "C", quantity: 1 }],
+      };
+      const r = priceCounterSale(
+        [off(line(1, "A", 1, 10, "b"), "percent", 90), line(2, "C", 1, 10, "b")],
+        [b],
+        0,
+      );
+      expect(r.lines.map((l) => l.line_discount)).toEqual([9, 0]);
+      expect(r.lines.map((l) => l.net_line_total)).toEqual([0, 0]);
+      expect(r.bundle_discount).toBe(11);
+      expect(r.owner_discount).toBe(0);
+      expect(r.total_amount).toBe(0);
+    });
+
+    it("gh-813: any cart with old bundles and line discounts keeps sums exact and lines non-negative", () => {
+      const discount = fc.option(fc.oneof(
+        fc.record({ type: fc.constant("percent" as const), value: fc.integer({ min: 1, max: 10_000 }).map((n) => n / 100) }),
+        fc.record({ type: fc.constant("amount" as const), value: fc.integer({ min: 1, max: 300_000 }).map((n) => n / 100) }),
+      ));
+      fc.assert(fc.property(
+        fc.integer({ min: 1, max: 5 }),
+        fc.integer({ min: 1, max: 5 }),
+        fc.integer({ min: 0, max: 50_000 }),
+        fc.integer({ min: 0, max: 50_000 }),
+        fc.integer({ min: 0, max: 50_000 }),
+        discount,
+        discount,
+        fc.integer({ min: 0, max: 100_000 }),
+        (qtyA, qtyB, priceA, priceB, bundlePrice, dA, dB, ownerQ) => {
+          const b: BundleDefinition = {
+            id: "b",
+            bundle_price: bundlePrice / 100,
+            lines: [{ variant_id: "A", quantity: 1 }, { variant_id: "B", quantity: 1 }],
+          };
+          const lines: PricingLine[] = [
+            { ...line(1, "A", qtyA, priceA / 100, "b"), discount: dA },
+            { ...line(2, "B", qtyB, priceB / 100, "b"), discount: dB },
+          ];
+          const r = priceCounterSale(lines, [b], ownerQ / 100);
+          const gross = [qtyA * priceA, qtyB * priceB];
+          const own = lines.map((l, i) => lineDiscountQ(gross[i], l.discount));
+          const afterOwn = gross.map((g, i) => g - own[i]);
+          expect(afterOwn.reduce((s, n) => s + n, 0) - q(r.bundle_discount) - q(r.owner_discount)).toBe(q(r.total_amount));
+          expect(r.lines.reduce((s, l) => s + q(l.net_line_total), 0)).toBe(q(r.total_amount));
+          expect(q(r.bundle_discount)).toBeGreaterThanOrEqual(0);
+          expect(q(r.owner_discount)).toBeGreaterThanOrEqual(0);
+          r.lines.forEach((l, i) => {
+            expect(q(l.net_line_total)).toBeGreaterThanOrEqual(0);
+            expect(q(l.net_line_total)).toBeLessThanOrEqual(afterOwn[i]);
+          });
+        },
+      ));
+    });
   });
 });

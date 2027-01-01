@@ -35,6 +35,7 @@ function createReq(overrides: Partial<Request> = {}): Request {
   return {
     headers: {},
     params: {},
+    store: { id: "00000000-0000-4000-8000-000000000001", slug: "", status: "active" },
     log: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
     ...overrides,
   } as unknown as Request;
@@ -227,6 +228,7 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
         customer_name: "Test Customer",
         customer_phone: "+994501234567",
         delivery_address: "456 Main St, Baku",
+        notes: "Ring doorbell",
         total_azn: 75.5,
         discount_azn: 5,
         created_at: "2024-01-15T10:30:00Z",
@@ -337,6 +339,7 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
       expect(body.customer_name).toBe("Test Customer");
       expect(body.customer_phone).toBe("+994501234567");
       expect(body.delivery_address).toBe("456 Main St, Baku");
+      expect(body.notes).toBe("Ring doorbell");
       expect(body.total_azn).toBe(75.5);
       expect(body.discount_azn).toBe(5);
       expect(body.created_at).toBe("2024-01-15T10:30:00Z");
@@ -443,9 +446,32 @@ describe("GET /profile/orders/:id - Auth & Ownership (Req 2.1, 2.2, 2.3, 2.4)", 
       expect(body.id).toBe(orderId);
       expect(body.order_items).toEqual([]);
       expect(body.status_history).toEqual([]);
+      expect(body.gift_payer).toBeNull();
     });
 
-    it.each(["orders", "order_items", "order_status_history"])(
+    it.each(["sender", "recipient"] as const)(
+      "returns gift_payer=%s when order_recipients has a row (#833)",
+      async (payer) => {
+        const userId = "user-owner-456";
+        mockGetUserAuth({ id: userId });
+        mockedGetAdminSupabase.mockReturnValue({
+          from: vi.fn((table: string) => {
+            if (table === "orders") return createQueryBuilder({ data: { id: "o1", user_id: userId }, error: null });
+            if (table === "order_recipients") return createQueryBuilder({ data: { payer }, error: null });
+            return createQueryBuilder({ data: [], error: null });
+          }),
+        } as unknown as ReturnType<typeof mockedGetAdminSupabase>);
+
+        const req = createReq({ headers: { authorization: "Bearer valid-token" }, params: { id: "deadbeef" } });
+        const res = createRes();
+        await requireUser(req, res as unknown as Response, createNext());
+        await getProfileOrderHandler()(req, res as unknown as Response);
+
+        expect((res.body as any).gift_payer).toBe(payer);
+      },
+    );
+
+    it.each(["orders", "order_items", "order_status_history", "order_recipients"])(
       "answers 500, not 404 or a partial order, when reading %s fails",
       async (failingTable) => {
         const userId = "user-owner-456";

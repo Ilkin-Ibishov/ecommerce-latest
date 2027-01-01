@@ -10,6 +10,8 @@ import type { UpdateStoreSettingsRequestDeliveryFailedOwnerWhatsapp } from './up
 import type { UpdateStoreSettingsRequestDeliveryPreparingStep } from './updateStoreSettingsRequestDeliveryPreparingStep';
 import type { UpdateStoreSettingsRequestDeliverySelfDelivery } from './updateStoreSettingsRequestDeliverySelfDelivery';
 import type { UpdateStoreSettingsRequestDeliverySlotsEnabled } from './updateStoreSettingsRequestDeliverySlotsEnabled';
+import type { UpdateStoreSettingsRequestRecipientOrdersEnabled } from './updateStoreSettingsRequestRecipientOrdersEnabled';
+import type { UpdateStoreSettingsRequestRecipientPaysEnabled } from './updateStoreSettingsRequestRecipientPaysEnabled';
 
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
@@ -51,4 +53,13 @@ export interface UpdateStoreSettingsRequest {
      * @pattern ^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$
      */
   delivery_slot_lead_minutes?: string;
+  /** #287. Shoppers can send an order as a gift. Off when unset. */
+  recipient_orders_enabled?: UpdateStoreSettingsRequestRecipientOrdersEnabled;
+  /** #287. The recipient of a gift may pay at the door. Off when unset. */
+  recipient_pays_enabled?: UpdateStoreSettingsRequestRecipientPaysEnabled;
+  /**
+     * #913. The product whose active variants are a gift order's packaging choices; empty for none.
+     * @pattern ^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$
+     */
+  recipient_wrap_product_id?: string;
 }

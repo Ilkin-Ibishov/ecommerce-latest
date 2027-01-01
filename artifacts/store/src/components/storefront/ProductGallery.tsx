@@ -37,7 +37,8 @@ const reduceMotion = () =>
  */
 export default function ProductGallery({ images, title = "", badge }: ProductGalleryProps) {
   const { t } = useI18n();
-  const sorted = [...images].sort((a, b) => a.sort_order - b.sort_order);
+  // Preserve caller order (e.g. filterVariantImages puts dedicated variant photos before shared ones, C1).
+  const sorted = images;
   const [active, setActive] = useState(0);
   const [zoom, setZoom] = useState<{ i: number; x: number; y: number } | null>(null);
   const [lightbox, setLightbox] = useState<number | null>(null);
@@ -45,11 +46,12 @@ export default function ProductGallery({ images, title = "", badge }: ProductGal
   const trackRef = useRef<HTMLDivElement>(null);
   const frame = useRef(0);
   const firstId = sorted[0]?.id;
+  const orderKey = sorted.map((img) => img.id).join(",");
 
   useEffect(() => {
     setActive(0);
     trackRef.current?.scrollTo?.({ left: 0 });
-  }, [firstId, sorted.length]);
+  }, [orderKey]);
 
   useEffect(() => setRatio(null), [firstId]);
 
@@ -125,6 +127,7 @@ export default function ProductGallery({ images, title = "", badge }: ProductGal
                     preset="gallery"
                     alt={img.alt_text || title}
                     loading={i === 0 ? "eager" : "lazy"}
+                    fetchPriority={i === 0 ? "high" : undefined}
                     onLoad={i === 0 ? onFirstLoad : undefined}
                     className="h-full w-full object-contain"
                   />

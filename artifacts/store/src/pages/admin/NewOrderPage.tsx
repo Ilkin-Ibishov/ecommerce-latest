@@ -6,6 +6,7 @@ import { Money } from "@/components/ui/money";
 import { Notice } from "@/components/ui/notice";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { VariantSearch } from "@/components/admin/order-desk/VariantSearch";
+import { PastCustomerSearch } from "@/components/admin/order-desk/PastCustomerSearch";
 import { OrderLinesEditor, addVariantLine, lineFromLookup } from "@/components/admin/order-desk/OrderLinesEditor";
 import { useNewOrder, type ManualSource } from "./new-order/useNewOrder";
 import { DeliveryPicker } from "@/components/delivery/DeliveryPicker";
@@ -68,6 +69,8 @@ export default function NewOrderPage() {
               className="max-w-sm"
             />
           </div>
+          {/* #930: a repeat customer is picked from the store's earlier orders; the fields stay editable. */}
+          <PastCustomerSearch onPick={form.pickCustomer} disabled={form.saving} />
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("Admin.OrderDesk.customerName")} required>
               <Input value={form.name} onChange={(e) => form.setName(e.target.value)} autoComplete="off" maxLength={200} />

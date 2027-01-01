@@ -1,3 +1,9 @@
+export const LOCALE_PREFIX_RE = /^\/(az|ru|en)(?:\/|$)/i;
+
+export function hasLocalePrefix(path: string): boolean {
+  return LOCALE_PREFIX_RE.test(path.trim());
+}
+
 /**
  * Validates banner URLs (`cta_url` / `image_url`): allows empty/null, safe
  * single-slash relative paths (`/products`), or `http(s)://` URLs. Rejects

@@ -21,7 +21,7 @@ export function VarianceKpiCards({ summary }: { summary: StocktakeVarianceRespon
       <div
         className={`p-5 rounded-xl border shadow-sm space-y-1 ${
           summary.unvalued_shrinkage_units > 0
-            ? "bg-warning/10 border-warning/30 text-warning"
+            ? "bg-warning/10 border-warning/30 text-warning-text"
             : "bg-card border-border"
         }`}
       >

@@ -34,7 +34,7 @@ Status letters and sources: `docs/business-rules.md`.
 - D Category rules (status, manual order, delete moves products, main page shows subcategory products, link
   redirects): `docs/archive/design-notes/categories-and-delivery-methods.md` §2 [design 2026-12-10, boards 38, M17,
   delegated 2026-12-13]. B in the database and API (S12a); screens:
-  `docs/audits/s12-open-items.md`.
+  `docs/archive/audits/s12-open-items.md`.
 - B At the counter an owner or seller may change a non-bundle line's unit price (0 or more, two decimals). The line keeps
   `list_unit_price` and `charged_unit_price` and the sale keeps the cashier; `price_mismatch` flags the difference to
   the owner only; revenue and margin use the charged price. Bundles: see §11. Online orders are always priced by
@@ -49,3 +49,10 @@ Status letters and sources: `docs/business-rules.md`.
   above-standard difference per seller per day. Online orders never go above the price at order time; where a price is
   shown on a shelf, that price applies (assumed consumer-law point, to check with the accountant or a lawyer)
   [Ilkin 2026-12-13, delegated 2026-12-13].
+
+## Variants
+
+- B A product has options (for example size or colour) with values. A variant is one combination of values.
+- B Every product has one default variant. Its price is the product price.
+- B A combination of values must be unique among the product's variants. Archived variants count too.
+- B A product can have up to 20 images. An image can be set to one variant [#754].

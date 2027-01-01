@@ -1,9 +1,9 @@
 import type { CSSProperties } from "react";
 import { Star } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatDisplayDate } from "@/lib/az-dates";
 import { ReviewForm } from "./ReviewForm";
-
-import { fill } from "@/lib/i18n/fill";
+import { formatReviewCount } from "./StarDisplay";
 export interface ReviewItem {
   id: string;
   content: string;
@@ -41,7 +41,7 @@ export function ProductReviews({ productId, comments, avgRating, ratedCount, use
                 <Star key={s} size={16} className={s <= Math.round(avgRating) ? "fill-current text-warning" : "text-input"} />
               ))}
             </span>
-            <span className="text-sm text-muted-foreground">{fill(t("StoreBrowse.reviews.count"), { count: ratedCount })}</span>
+            <span className="text-sm text-muted-foreground">{formatReviewCount(locale, ratedCount, t)}</span>
           </p>
         )}
         <p className="max-w-[46ch] text-[13px] leading-relaxed text-muted-foreground">{t("StoreBrowse.reviews.note")}</p>
@@ -65,7 +65,7 @@ export function ProductReviews({ productId, comments, avgRating, ratedCount, use
                     </span>
                   )}
                   <span className="text-muted-foreground" aria-hidden>·</span>
-                  <time dateTime={c.created_at} className="text-muted-foreground">{new Date(c.created_at).toLocaleDateString(locale === "az" ? "az-AZ" : locale)}</time>
+                  <time dateTime={c.created_at} className="text-muted-foreground">{formatDisplayDate(c.created_at, locale, { year: true })}</time>
                 </p>
                 <p className="text-[15px] leading-relaxed whitespace-pre-line text-text-2">{c.content}</p>
               </li>

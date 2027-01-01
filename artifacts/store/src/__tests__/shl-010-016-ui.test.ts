@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import React from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, waitFor, screen, cleanup, act } from "@testing-library/react";
 import { Router as WouterRouter } from "wouter";
 import { memoryLocation } from "wouter/memory-location";
@@ -39,22 +40,22 @@ vi.mock("@/lib/i18n/context");
 vi.mock("@/components/auth/LoginModal", () => ({ LoginModal: () => null }));
 vi.mock("@/components/admin/LocaleSwitcher", () => ({ LocaleSwitcher: () => null }));
 vi.mock("@/hooks/use-toast", () => ({ toast: vi.fn(), toastAdminError: vi.fn() }));
-vi.mock("recharts", () => ({
-  ResponsiveContainer: ({ children }: { children: React.ReactNode }) => React.createElement("div", null, children),
-  LineChart: () => null, Line: () => null, XAxis: () => null, YAxis: () => null, CartesianGrid: () => null,
-  Tooltip: () => null, PieChart: () => null, Pie: () => null, Cell: () => null, Legend: () => null, BarChart: () => null, Bar: () => null,
-}));
 
 import AdminLayout from "@/pages/admin/AdminLayout";
 import DashboardPage from "@/pages/admin/DashboardPage";
 import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { EMPTY_KPIS } from "@/components/admin/dashboard/dashboard-summary";
 import { jsonResponse as jsonRes } from "@/__tests__/helpers/http";
+import { todayResponse } from "@/__tests__/helpers/today-response";
 
 function RoleConsumerProbe() {
   const { isOwner, userId, loading } = useAdminRole();
   return React.createElement("div", { "data-testid": "role-probe" }, `${loading}:${isOwner}:${userId}`);
 }
+
+beforeAll(async () => {
+  await import("@/pages/admin/admin-layout/AdminAuthedShell");
+}, 30_000);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -65,36 +66,32 @@ afterEach(() => cleanup());
 
 describe("SHL-010 & SHL-016", () => {
   // NAV-1: the low-stock block left Today; its queue row and tile still read the live signals, never the legacy list.
-  it("SHL-010: Today reads low stock from /signals and links its queue row to /admin/inventory?filter=low_stock", async () => {
-    mocks.adminJsonSpy.mockResolvedValue(null);
-    mocks.adminJsonSpy.mockResolvedValueOnce({
-      kpis: EMPTY_KPIS,
-      dailyRevenue: [],
-      statusBreakdown: [],
-      topProducts: [],
-      revenueByCategory: [],
-      recentOrders: [],
-      lowStockProducts: [{ id: "old-id", title: "Legacy Under10 Item", stock: 8, image: null }],
-    });
-    mocks.adminFetchSpy.mockImplementation((url: string) => {
-      if (url.includes("/signals/summary")) return Promise.resolve(jsonRes({ low_stock_count: 1, dead_stock_count: 0, reorder_suggestions_count: 0 }));
-      if (url.includes("/signals/low-stock")) {
-        return Promise.resolve(jsonRes({
-          variants: [{ variant_id: "v-1", product_id: "p-sig", product_title: "Live Variant Item", variant_sku: "LV-1", available_quantity: 2, threshold: 4, status: "low" }],
-        }));
-      }
-      return Promise.resolve(jsonRes({}));
-    });
+  it("SHL-010: Today reads low stock from the signals section and links its queue row to /admin/inventory?filter=low_stock", async () => {
+    mocks.adminJsonSpy.mockResolvedValue(todayResponse({
+      summary: { kpis: EMPTY_KPIS, recentOrders: [], lowStockProducts: [{ id: "old-id", title: "Legacy Under10 Item", stock: 8, image: null }] },
+      signals: {
+        low_stock_count: 1, out_of_stock_count: 0, dead_stock_count: 0, reorder_suggestions_count: 0,
+        low_stock: [{ variant_id: "v-1", product_id: "p-sig", product_title: "Live Variant Item", variant_sku: "LV-1", available_quantity: 2, threshold: 4, status: "low" }],
+      },
+    }));
 
     const { hook } = memoryLocation({ path: "/admin" });
-    render(React.createElement(WouterRouter, { hook, children: React.createElement(DashboardPage) }));
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      React.createElement(
+        QueryClientProvider,
+        { client: qc },
+        React.createElement(WouterRouter, { hook, children: React.createElement(DashboardPage) }),
+      ),
+    );
 
     await waitFor(() => {
       expect(document.querySelector('a[href="/admin/inventory?filter=low_stock"]')).toBeTruthy();
     });
     expect(screen.queryByText("Legacy Under10 Item")).toBeNull();
-    const tile = document.querySelector('a[href="/admin/inventory/reorder"]');
-    expect(tile?.textContent).toContain("1");
+    const lowStockLinks = document.querySelectorAll('a[href="/admin/inventory?filter=low_stock"]');
+    expect(lowStockLinks.length).toBe(2);
+    expect(Array.from(lowStockLinks).some((el) => el.textContent?.includes("1"))).toBe(true);
   });
 
   it("SHL-016: AdminLayout shares role/userId via context and only refetches inbox count on auth or admin-inbox-changed", async () => {
@@ -114,10 +111,13 @@ describe("SHL-010 & SHL-016", () => {
       React.createElement(WouterRouter, { hook: loc.hook, children: React.createElement(AdminLayout, null, React.createElement(RoleConsumerProbe)) }),
     );
 
-    await waitFor(() => {
-      expect(screen.getByTestId("role-probe").textContent).toBe("false:true:admin-42");
-      expect(inboxCalls).toBe(1);
-    });
+    await waitFor(
+      () => {
+        expect(screen.getByTestId("role-probe").textContent).toBe("false:true:admin-42");
+        expect(inboxCalls).toBe(1);
+      },
+      { timeout: 5000 },
+    );
     expect(mocks.usersQueryCount).toBe(1);
 
     await act(async () => {

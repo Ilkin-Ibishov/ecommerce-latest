@@ -61,14 +61,30 @@ export const STOCK_ROUTES: Record<string, string> = {
   "POST /admin/suppliers": "stock.manage",
   "PATCH /admin/suppliers/:id": "stock.manage",
   "DELETE /admin/suppliers/:id": "stock.adjust",
+  // inventory-options.ts (#754)
+  "POST /admin/products/:id/options": "products.manage",
+  "POST /admin/options/:optionTypeId/values": "products.manage",
+  "DELETE /admin/options/:optionTypeId": "products.manage",
+  "DELETE /admin/option-values/:valueId": "products.manage",
+  // inventory-options-rename.ts (#785)
+  "PATCH /admin/options/:optionTypeId": "products.manage",
+  "PATCH /admin/option-values/:valueId": "products.manage",
   // inventory-scan.ts
   "GET /inventory/scan/:barcode": "stock.view|counter.view",
   // inventory-stock-adjust.ts
   "POST /admin/stock/adjust": "stock.adjust",
   // inventory-variant-update.ts
   "PATCH /admin/variants/:id": "products.manage|stock.manage",
+  // inventory-variant-lifecycle.ts (#754 Phase 4)
+  "POST /admin/variants/:id/set-default": "products.manage",
+  "POST /admin/variants/:id/archive": "products.manage",
+  "POST /admin/variants/:id/restore": "products.manage",
+  // inventory-variant-delete.ts (#785)
+  "DELETE /admin/variants/:id": "products.manage",
   // inventory-variants.ts
   "GET /admin/variants/:id/movements": "stock.view",
   "GET /admin/products/:id/variants": "stock.view|products.view",
+  // admin/product-purchases.ts (#939): the product page's "Alış" panel; costs only with money.view.
+  "GET /admin/products/:id/purchases": "stock.view",
   "POST /admin/products/:id/variants": "products.manage|stock.manage",
 };

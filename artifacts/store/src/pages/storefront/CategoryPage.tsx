@@ -11,6 +11,7 @@ import { useDelayedFlag } from "@/lib/hooks/useDelayedFlag";
 import { StorefrontBreadcrumb, resolveBreadcrumbPath, type BreadcrumbSegment } from "@/components/storefront/StorefrontBreadcrumb";
 import { getCategoriesTree } from "@/lib/queries/categories";
 import { createClient } from "@/lib/supabase/client";
+import { withFromPrice } from "@/lib/queries/storefront-reads";
 import { CategoryChips } from "@/components/storefront/category/CategoryChips";
 import { ListingHead } from "@/components/storefront/browse/ListingHead";
 import { SortSheetButton, SortTabs } from "@/components/storefront/browse/SortControl";
@@ -78,7 +79,9 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
         }
         setCategory(json.category);
         setSubcategories(json.subcategories ?? []);
-        setProducts(json.products ?? []);
+        const listed = await withFromPrice(createClient(), json.products ?? []);
+        if (cancelled) return;
+        setProducts(listed);
         setCount(json.total ?? 0);
 
         // Resolve breadcrumb from category tree
@@ -186,7 +189,7 @@ export default function CategoryPage({ locale, slug }: { locale: string; slug: s
               stock: product.stock,
               availableStock: product.available_quantity,
               available_quantity: product.available_quantity,
-              brand: product.brand,
+              brand: product.brand, fromPrice: product.fromPrice, variantCount: product.variantCount,
             }))}
             loading={false}
             locale={locale}

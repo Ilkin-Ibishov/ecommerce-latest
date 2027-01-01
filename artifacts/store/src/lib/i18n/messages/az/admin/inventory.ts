@@ -160,7 +160,10 @@ export default {
     insufficientDataTooltip: "Etibarlı sürət üçün ən azı 3 satış əməliyyatı tələb olunur",
     onOrderFootnote: "* Yolda olan mallar burada hesablanmır.",
     formulaFootnote: "Miqdar satış sürətinə görə hesablanır və tam ədədə yuxarı yuvarlaqlaşdırılır.",
-    emptyState: "İndi heç nə sifariş etmək lazım deyil.",
+    emptyState: "Satış sürətinə görə sifariş tövsiyəsi yoxdur.",
+    emptyHint: "Bu siyahı son dövrdə satışı olan və stoku azalan malları göstərir. Satış tarixçəsi olmayan az qalan və ya bitmiş mallar üçün anbar siyahısına baxın.",
+    emptySearch: "Axtarışa uyğun məhsul tapılmadı.",
+    viewLowStock: "Az qalan mallara bax",
     ownerOnlyNotice: "Bu siyahını yalnız mağaza sahibi görür.",
   },
   StockCell: {
@@ -175,6 +178,10 @@ export default {
     priceTitle: "Qiyməti redaktə etmək üçün klikləyin",
     priceInvalid: "0-dan böyük və 9 999 999-a qədər düzgün qiymət daxil edin.",
     priceFailed: "Qiymət yenilənmədi",
+    priceSaved: "Qiymət yeniləndi: {price}",
+    priceUnchanged: "Qiymət dəyişmədi",
+    reservedSub: "ayrılıb {count}",
+    reservedTitle: "Rəfdə {onHand} · ayrılıb {reserved} · satıla bilər {available}",
     saved: "Yadda saxlandı. Rəfdə: {count}",
   },
   StockReasons: {

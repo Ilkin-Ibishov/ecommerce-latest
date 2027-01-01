@@ -8,6 +8,7 @@ export interface ImagePasteTabProps {
   productId: string;
   existingUrls: string[];
   remainingSlots: number;
+  selectedVariantId?: string | null;
   onImageAdded: () => void;
 }
 
@@ -21,6 +22,7 @@ export function ImagePasteTab({
   productId,
   existingUrls,
   remainingSlots,
+  selectedVariantId = null,
   onImageAdded,
 }: ImagePasteTabProps) {
   const { t } = useI18n();
@@ -81,7 +83,7 @@ export function ImagePasteTab({
     try {
       const response = await adminFetch(apiUrl(`/admin/products/${productId}/images`), {
         method: "POST",
-        body: JSON.stringify({ url, source: "paste" }),
+        body: JSON.stringify({ url, source: "paste", ...(selectedVariantId ? { variant_id: selectedVariantId } : {}) }),
       });
 
       if (!response.ok) {

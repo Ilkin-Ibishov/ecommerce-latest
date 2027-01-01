@@ -4213,6 +4213,7 @@ export type Database = {
           source: string;
           store_id: string;
           url: string;
+          variant_id: string | null;
         };
         ComputedFields: never;
         Insert: {
@@ -4223,6 +4224,7 @@ export type Database = {
           source?: string;
           store_id?: string;
           url: string;
+          variant_id?: string | null;
         };
         Update: {
           alt_text?: string | null;
@@ -4232,6 +4234,7 @@ export type Database = {
           source?: string;
           store_id?: string;
           url?: string;
+          variant_id?: string | null;
         };
         Relationships: [
           {
@@ -4247,6 +4250,13 @@ export type Database = {
             isOneToOne: false;
             referencedRelation: "stores";
             referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "product_images_variant_id_fkey";
+            columns: ["store_id", "variant_id"];
+            isOneToOne: false;
+            referencedRelation: "product_variants";
+            referencedColumns: ["store_id", "id"];
           },
         ];
       };
@@ -4418,6 +4428,7 @@ export type Database = {
       };
       product_variants: {
         Row: {
+          archived_at: string | null;
           barcode: string | null;
           created_at: string;
           id: string;
@@ -4435,6 +4446,7 @@ export type Database = {
         };
         ComputedFields: never;
         Insert: {
+          archived_at?: string | null;
           barcode?: string | null;
           created_at?: string;
           id?: string;
@@ -4451,6 +4463,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          archived_at?: string | null;
           barcode?: string | null;
           created_at?: string;
           id?: string;
@@ -6796,6 +6809,10 @@ export type Database = {
         };
         Returns: undefined;
       };
+      courier_held_summary: {
+        Args: { p_session_user: string };
+        Returns: Json;
+      };
       courier_line_balance: { Args: { p_item_id: string }; Returns: Json };
       courier_order_due: { Args: { p_order_id: string }; Returns: number };
       courier_orders_to_settle: {
@@ -7343,6 +7360,14 @@ export type Database = {
         Args: { p_actor: string; p_payload: Json };
         Returns: Json;
       };
+      product_variant_availability_for: {
+        Args: { p_product_ids: string[] };
+        Returns: {
+          available_quantity: number;
+          product_id: string;
+          variant_id: string;
+        }[];
+      };
       purge_store_data: { Args: { p_store_id: string }; Returns: Json };
       rbac_assert_team_change: {
         Args: {
@@ -7542,6 +7567,10 @@ export type Database = {
         Args: { p_id: string; p_user: string };
         Returns: undefined;
       };
+      set_default_variant: {
+        Args: { p_variant_id: string };
+        Returns: undefined;
+      };
       set_opening_cost: {
         Args: { p_cost: number; p_is_free?: boolean; p_variant_id: string };
         Returns: undefined;
@@ -7674,6 +7703,7 @@ export type Database = {
         Args: { p_product_id?: string; p_query?: string };
         Returns: Json;
       };
+      counter_catalog: { Args: never; Returns: Json };
       add_goods_receipt_line: {
         Args: {
           p_entry_id?: string;

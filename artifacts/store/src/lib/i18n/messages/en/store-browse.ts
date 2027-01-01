@@ -74,6 +74,9 @@ StoreBrowse: {
     inCart: "In your cart",
     payTitle: "Pay on delivery",
     payBody: "Pay when your order arrives. No card needed.",
+    giftTitle: "Can be sent as a gift.",
+    giftBody: "The greeting card is free; you add the recipient at checkout.",
+    giftWrap: "Packaging: {range}.",
     freeDelivery: "Free delivery on orders over {amount} AZN",
     deliveryRules: "Delivery terms",
     returnRules: "Return policy",
@@ -85,6 +88,8 @@ StoreBrowse: {
   reviews: {
     title: "Reviews",
     count: "{count} reviews",
+    countOne: "{count} review",
+    countFew: "{count} reviews",
     note: "Only customers who bought this product can review it. Reviews appear here once the shop approves them.",
     empty: "No reviews yet. If you bought this product, write the first one.",
     rate: "Rate it",

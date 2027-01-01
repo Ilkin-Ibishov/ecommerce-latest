@@ -1,7 +1,12 @@
 import { createHash, randomInt } from "crypto";
+import {
+  isAzMobile,
+  isValidTypedPhone,
+  normalizeAzPhone as normalizePhone,
+  validateAzPhone,
+} from "@workspace/common";
 import type { Json } from "@workspace/supabase-types";
 import { getAdminSupabase } from "./supabase";
-import { isProductionRuntime } from "./runtime-env";
 import { config } from "./config";
 
 /** RPC results typed as Json: narrow to an object so fields can be read safely. */
@@ -16,7 +21,7 @@ const MAX_REQUESTS_PER_HOUR = 5;
 const MAX_REQUESTS_PER_DAY = 5;
 const MAX_VERIFY_ATTEMPTS = 5;
 
-const IS_DEV = !isProductionRuntime();
+const IS_DEV = !config.isProductionRuntime;
 
 // Test bypass: these phones accept TEST_CODE and skip rate limits — outside
 // production only. In production the set is empty, so the bypass cannot match.
@@ -52,50 +57,10 @@ export function _resetDevOtpStore(): void {
   devSendHistory.clear();
 }
 
-export function validateAzPhone(phone: string): boolean {
-  return /^\+994\d{9}$/.test(phone);
-}
-
-/**
- * A phone typed by staff: a whole Azerbaijani number (any spacing, or a leading 0), or an international one typed
- * with a leading + (8 to 15 digits, not +994). A foreign number is never passed through normalizePhone.
- */
-export function isValidTypedPhone(phone: string): boolean {
-  const plain = phone.replace(/[\s()-]/g, "");
-  if (plain.startsWith("+") && !plain.startsWith("+994")) return /^\+\d{8,15}$/.test(plain);
-  return validateAzPhone(normalizePhone(phone));
-}
-
-// Azerbaijani mobile prefixes (Azercell 10, 50, 51; Bakcell 55, 99; Nar 70, 77; Naxtel 60). Codes go only to
-// these, so nobody can pump codes to landlines or made-up numbers (design note password-sign-in.md, case 1).
-const AZ_MOBILE_PREFIXES = new Set(["10", "50", "51", "55", "60", "70", "77", "99"]);
-
-/** True for a canonical +994 number on an Azerbaijani mobile prefix. */
-export function isAzMobile(phone: string): boolean {
-  return validateAzPhone(phone) && AZ_MOBILE_PREFIXES.has(phone.slice(4, 6));
-}
+export { isAzMobile, isValidTypedPhone, normalizePhone, validateAzPhone };
 
 export function isBypassPhone(phone: string): boolean {
   return TEST_PHONES.has(normalizePhone(phone));
-}
-
-/**
- * Normalize a phone number to the canonical Azerbaijan form `+994XXXXXXXXX`
- * (consistent with `validateAzPhone`). Pure and idempotent: applying it twice
- * yields the same result. Strips any non-digit characters, an optional `994`
- * country prefix, and a single leading `0` (national trunk prefix) before
- * re-applying the canonical `+994` prefix.
- *
- * Used to keep the `public.users` lookup, the Auth `createUser`/`upsert` writes,
- * and the `listUsers` recovery match all comparing the same canonical value, so
- * a stored-vs-queried format difference (e.g. `994...` vs `+994...`) can no
- * longer cause a false `existingRow = null`.
- */
-export function normalizePhone(phone: string): string {
-  let digits = (phone ?? "").replace(/\D/g, "");
-  if (digits.startsWith("994")) digits = digits.slice(3);
-  if (digits.startsWith("0")) digits = digits.slice(1);
-  return `+994${digits}`;
 }
 
 function hashCode(code: string): string {
@@ -121,7 +86,7 @@ export function devGetLastOTP(storeId: string, phone: string, namespace?: string
 
 /** Seconds until this number may get a new code, read from its latest send (otp_send_log, as request_otp_code counts); the full cooldown when unknown. */
 async function cooldownLeft(storeId: string, dbPhone: string): Promise<number> {
-  const { data } = await getAdminSupabase()
+  const { data } = await getAdminSupabase(storeId)
     .from("otp_send_log")
     .select("created_at")
     .eq("store_id", storeId)
@@ -172,7 +137,7 @@ export async function requestOTP(
   }
 
   const code = String(randomInt(100000, 999999));
-  const admin = getAdminSupabase();
+  const admin = getAdminSupabase(storeId);
   const { data, error } = await admin.rpc("request_otp_code", {
     p_store_id: storeId,
     p_phone: dbPhone,
@@ -201,7 +166,7 @@ export async function requestOTP(
 export async function checkRateLimit(storeId: string, phone: string): Promise<{ allowed: boolean; reason?: string }> {
   if (TEST_PHONES.has(phone) || IS_DEV) return { allowed: true };
 
-  const admin = getAdminSupabase();
+  const admin = getAdminSupabase(storeId);
   const now = new Date();
   const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
   const oneMinuteAgo = new Date(now.getTime() - COOLDOWN_SECONDS * 1000);
@@ -238,7 +203,7 @@ export async function createOTP(storeId: string, phone: string): Promise<string>
   const code = String(randomInt(100000, 999999));
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000).toISOString();
 
-  const admin = getAdminSupabase();
+  const admin = getAdminSupabase(storeId);
   await admin.from("otp_requests").insert({
     store_id: storeId,
     phone,
@@ -283,7 +248,7 @@ export async function verifyOTP(storeId: string, phone: string, code: string, na
     return { valid: true };
   }
 
-  const admin = getAdminSupabase();
+  const admin = getAdminSupabase(storeId);
   const rpcFn = (admin as unknown as { rpc?: unknown }).rpc;
   if (typeof rpcFn === "function") {
     const { data, error } = await admin.rpc("consume_otp_attempt", {

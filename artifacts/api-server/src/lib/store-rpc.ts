@@ -166,6 +166,7 @@ const STORE_AWARE: Record<string, boolean> = {
   reverse_cash_movement: true,
   courier_orders_to_settle: true,
   courier_cash_debts: true,
+  courier_held_summary: true,
   record_courier_handover: true,
   confirm_courier_handover: true,
   reopen_courier_handover: true,
@@ -200,6 +201,18 @@ const STORE_AWARE: Record<string, boolean> = {
   search_products: true,
   // The till's search: reads only default_store_id().
   counter_lookup: true,
+  // TILL-1: the till's left menu and its lists; reads only default_store_id().
+  counter_catalog: true,
+  // #754 Phase 4: atomic default variant switch (store-scoped via assert_row_in_store).
+  set_default_variant: true,
+  // #785: one-transaction variant edit (assert_row_in_store on the variant) and matrix create (admin_save_product,
+  // then rows in that product's store only).
+  admin_update_variant: true,
+  admin_create_product_with_variants: true,
+  // #785: asserts the user's store, then works only on current_store_id() cart rows.
+  merge_guest_cart: true,
+  // #785 US-5: assert_row_in_store on the variant, then history checks and the delete in that store only.
+  admin_delete_variant: true,
 };
 
 export class RpcNotStoreAwareError extends Error {

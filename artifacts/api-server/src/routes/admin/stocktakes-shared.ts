@@ -105,9 +105,7 @@ export const openingCostsSchema = SetStocktakeOpeningCostsBody.extend({
   ),
 });
 
-export function paramId(raw: string | string[] | undefined): string {
-  return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
-}
+export { normalizeParam as paramId } from "../../lib/param";
 
 export function pickProductTitle(v: RawVariantTitleRow | undefined): string | null {
   const translations = v?.products?.product_translations ?? [];

@@ -2,6 +2,7 @@ import { EMPTY_ADDRESS_DETAILS, ADDRESS_DETAIL_KEYS, type AddressDetails } from 
 import type { OrderDeliveryAnswers } from "@/components/delivery/useOrderDelivery";
 import { NO_DELIVERY_TIME, type DeliveryTimeAnswer } from "@/lib/delivery-time";
 import { isInAzerbaijan, type DeliveryPin } from "@/lib/maps/location";
+import { isRecord, readStored, removeStored, writeStored } from "@/lib/safe-storage";
 
 /**
  * What the customer typed at checkout, kept in sessionStorage. A language switch, and a phone that reloads the page
@@ -22,6 +23,7 @@ export interface CheckoutDraft extends OrderDeliveryAnswers {
   form: CheckoutForm;
   details: AddressDetails;
   pin: DeliveryPin | null;
+  savedAddressId: string;
 }
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "");
@@ -47,11 +49,8 @@ function readTime(value: unknown): DeliveryTimeAnswer {
 }
 
 export function loadCheckoutDraft(): CheckoutDraft {
-  let saved: Record<string, unknown> = {};
-  try {
-    const parsed: unknown = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? "{}");
-    if (typeof parsed === "object" && parsed !== null) saved = parsed as Record<string, unknown>;
-  } catch { /* an unreadable draft is an empty one */ }
+  // Each field is checked below, so a draft from an older build gives back what still fits.
+  const saved = readStored(DRAFT_KEY, isRecord, "session") ?? {};
   const details = (typeof saved.details === "object" && saved.details !== null ? saved.details : {}) as Record<string, unknown>;
   return {
     form: {
@@ -64,6 +63,7 @@ export function loadCheckoutDraft(): CheckoutDraft {
     time: readTime(saved.time),
     city: text(saved.city),
     methodId: text(saved.methodId),
+    savedAddressId: text(saved.savedAddressId),
     details: ADDRESS_DETAIL_KEYS.reduce<AddressDetails>(
       (all, key) => ({ ...all, [key]: text(details[key]) }),
       EMPTY_ADDRESS_DETAILS,
@@ -73,11 +73,9 @@ export function loadCheckoutDraft(): CheckoutDraft {
 }
 
 export function saveCheckoutDraft({ form, ...rest }: CheckoutDraft): void {
-  try {
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ ...form, ...rest }));
-  } catch { /* private mode: the form simply does not survive a reload */ }
+  writeStored(DRAFT_KEY, { ...form, ...rest }, "session");
 }
 
 export function clearCheckoutDraft(): void {
-  try { sessionStorage.removeItem(DRAFT_KEY); } catch { /* ignore */ }
+  removeStored(DRAFT_KEY, "session");
 }

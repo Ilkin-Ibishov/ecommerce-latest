@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { storeDb } from "../lib/store-db";
 import { platformStatus } from "../middlewares/platformStatus";
-import { isSafeBannerUrl } from "@workspace/common";
+import { isSafeBannerUrl, hasLocalePrefix } from "@workspace/common";
 import { sendDbError } from "../lib/db-error";
+import { setPublicStorefrontCache } from "../lib/public-cache";
 
 const router = Router();
 
@@ -17,7 +18,7 @@ export function formatStorefrontCtaUrl(ctaUrl: string | null | undefined): strin
   if (!trimmed) return null;
   if (/^https?:\/\//i.test(trimmed)) return trimmed;
   if (trimmed === "/") return "/";
-  if (/^\/(?:az|ru|en)(?:\/|$)/.test(trimmed)) return trimmed;
+  if (hasLocalePrefix(trimmed)) return trimmed;
   return trimmed.replace(/^\/+/, "");
 }
 
@@ -35,6 +36,7 @@ router.get("/banners", platformStatus("storefront_read"), async (req, res) => {
     image_url: isSafeBannerUrl(b.image_url) ? b.image_url : null,
     cta_url: formatStorefrontCtaUrl(b.cta_url),
   }));
+  setPublicStorefrontCache(res);
   return res.json(rows);
 });
 

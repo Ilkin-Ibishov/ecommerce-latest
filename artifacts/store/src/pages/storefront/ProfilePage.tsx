@@ -2,10 +2,11 @@ import { usePageTitle } from "@/lib/usePageTitle";
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
-import { createClient } from "@/lib/supabase/client";
+import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { LoginModal } from "@/components/auth/LoginModal";
 import { useProfile } from "@/lib/hooks/useProfile";
 import { useI18n } from "@/lib/i18n/context";
+import { publicUserEmail } from "@/lib/account-display";
 import { OrderCard } from "@/components/storefront/profile/OrderCard";
 import { InlineEditor } from "@/components/storefront/profile/InlineEditor";
 import { AccountNav, type AccountTab } from "@/components/storefront/profile/AccountNav";
@@ -17,12 +18,11 @@ import { Package, UserRound } from "lucide-react";
 
 import { dButtonVariants } from "@/components/ui/button";
 export default function ProfilePage({ locale }: { locale: string }) {
-  const [user, setUser] = useState<any>(null);
+  const { user, authKnown, signOut } = useStorefrontAuth();
   const [orders, setOrders] = useState<any[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [showLogin, setShowLogin] = useState(false);
-  const [pageLoading, setPageLoading] = useState(true);
-  const supabase = createClient();
+  const pageLoading = !authKnown;
   const { profile, loading: profileLoading, updateProfile } = useProfile();
   const { t } = useI18n();
   usePageTitle(locale, t("Profile.myOrders"), true);
@@ -31,19 +31,10 @@ export default function ProfilePage({ locale }: { locale: string }) {
   const showOrdersSkeleton = useDelayedFlag(ordersLoading);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }: any) => {
-      setUser(data.user ?? null);
-      setPageLoading(false);
-      if (data.user) loadOrders();
-      else setOrdersLoading(false);
-    });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => {
-      setUser(session?.user ?? null);
-      if (session?.user) loadOrders();
-      else { setOrders([]); setOrdersLoading(false); }
-    });
-    return () => subscription.unsubscribe();
-  }, []);
+    if (!authKnown) return;
+    if (user) void loadOrders();
+    else { setOrders([]); setOrdersLoading(false); }
+  }, [authKnown, user?.id]);
 
   const loadOrders = async () => {
     setOrdersLoading(true);
@@ -57,8 +48,7 @@ export default function ProfilePage({ locale }: { locale: string }) {
   };
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    setUser(null);
+    await signOut();
     setOrders([]);
   };
 
@@ -79,13 +69,16 @@ export default function ProfilePage({ locale }: { locale: string }) {
     );
   }
 
-  const displayName = profile?.full_name || profile?.phone || user?.phone || user?.email || t("Notifications.unknownCustomer");
-  const phone = profile?.phone ?? user?.phone ?? "";
+  const resolvedName = profile?.full_name?.trim() || profile?.phone?.trim() || user?.phone?.trim() || publicUserEmail(user?.email) || "";
+  const nameLoading = profileLoading && !resolvedName;
+  const displayName = resolvedName || t("Notifications.unknownCustomer");
+  const phone = profile?.phone?.trim() || user?.phone?.trim() || "";
 
   return (
     <div className="mx-auto grid w-full max-w-[1296px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 sm:py-8 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-14 lg:px-8 lg:py-10">
       <AccountNav
         name={displayName}
+        nameLoading={nameLoading}
         phone={phone}
         tab={tab}
         onTab={setTab}

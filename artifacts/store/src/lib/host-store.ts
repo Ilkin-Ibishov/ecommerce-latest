@@ -10,13 +10,38 @@ export function platformDomain(): string {
   return (import.meta.env.VITE_PLATFORM_DOMAIN ?? platformConfig.domain).toLowerCase();
 }
 
+/** #757: the platform's support WhatsApp (the landing's quote number); empty when the owner has not set one. */
+export function platformSupportWhatsapp(): string {
+  return platformConfig.contactWhatsapp.trim();
+}
+
+/**
+ * Comma-separated hosts (mirroring the API's LEGACY_FIRST_STORE_HOSTS) that belong to the
+ * first store without a `store_domains` row, so they must stay on the platform path.
+ */
+export function legacyFirstStoreHosts(
+  raw: string = import.meta.env.VITE_LEGACY_FIRST_STORE_HOSTS ?? "",
+): string[] {
+  return raw
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+}
+
 /**
  * Decides whether a hostname is the platform itself (current single-store behaviour)
- * or a store subdomain `<slug>.<platformDomain>` that must be resolved via the API.
- * localhost, IPs, foreign hosts, the apex and `www` stay on the platform path.
+ * or a store host (`<slug>.<platformDomain>` or a shop's own domain, #634) that must be
+ * resolved via the API. localhost, IPs, preview hosts, legacy first-store hosts, the apex
+ * and `www.<platformDomain>` stay on the platform path.
  */
-export function classifyHost(hostname: string, domain: string = platformDomain()): HostKind {
+export function classifyHost(
+  hostname: string,
+  domain: string = platformDomain(),
+  legacyHosts: string[] = legacyFirstStoreHosts(),
+): HostKind {
   const host = hostname.toLowerCase();
+  if (legacyHosts.includes(host)) return { kind: "platform" };
+  if (isOwnDomainHost(host, domain, legacyHosts)) return { kind: "store", hostname: host };
   const suffix = `.${domain}`;
   if (!host.endsWith(suffix)) return { kind: "platform" };
   const label = host.slice(0, -suffix.length);
@@ -25,12 +50,18 @@ export function classifyHost(hostname: string, domain: string = platformDomain()
 }
 
 /**
- * True for a shop's own domain or its www (#415): not the platform or its subdomains, not local, not a provider host.
+ * True for a shop's own domain or its www (#415): not the platform or its subdomains, not local,
+ * not a legacy first-store host, not a provider host.
  */
-export function isOwnDomainHost(hostname: string, domain: string = platformDomain()): boolean {
+export function isOwnDomainHost(
+  hostname: string,
+  domain: string = platformDomain(),
+  legacyHosts: string[] = legacyFirstStoreHosts(),
+): boolean {
   const host = hostname.toLowerCase();
   if (!host.includes(".") || /^\d+(\.\d+){3}$/.test(host)) return false;
   if (host === domain || host.endsWith(`.${domain}`)) return false;
+  if (legacyHosts.includes(host)) return false;
   return !/\.(vercel\.app|workers\.dev|pages\.dev)$/.test(host);
 }
 

@@ -23,6 +23,9 @@ Fix used: launch both with Node's built-in `--env-file=<path>` flag instead of g
 - API: `node --env-file=artifacts/api-server/.env --enable-source-maps artifacts/api-server/dist/index.mjs`
 - Store: `node --env-file=artifacts/store/.env artifacts/store/node_modules/vite/bin/vite.js --config artifacts/store/vite.config.ts --host 0.0.0.0`
 
+For single-store local dev on `localhost` without a `store_domains` row or `LEGACY_FIRST_STORE_HOSTS`, set
+`ALLOW_DEFAULT_STORE=1` in `artifacts/api-server/.env` (never set in production).
+
 Both commands run from the repo root; paths in `--env-file` and the script argument are relative
 to wherever the launcher's cwd actually is, so use absolute-from-repo-root paths to avoid ambiguity.
 

@@ -2,7 +2,7 @@ import { AssignStoreRoleBody, RenameTeamMemberBody } from "@workspace/api-zod";
 import { Router, type Request, type Response } from "express";
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { sendDbError } from "../../lib/db-error";
-import { param } from "../../lib/param";
+import { param, UUID_RE as UUID_REGEX } from "../../lib/param";
 import { writeAudit } from "../../lib/audit";
 import { assertTeamAction, findTeamMember } from "../../lib/team-members";
 
@@ -13,7 +13,6 @@ import { assertTeamAction, findTeamMember } from "../../lib/team-members";
  */
 const router = Router();
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function userId(req: Request, res: Response): string | null {
   const id = param(req, "id");

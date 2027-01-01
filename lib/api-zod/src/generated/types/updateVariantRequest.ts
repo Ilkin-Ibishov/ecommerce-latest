@@ -55,4 +55,6 @@ export interface UpdateVariantRequest {
      * @maxLength 20
      */
   pack_unit?: string;
+  /** @maxItems 20 */
+  option_value_ids?: string[];
 }

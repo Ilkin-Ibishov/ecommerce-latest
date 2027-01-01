@@ -1,21 +1,25 @@
-import { couponItems } from "@/lib/cart/coupon-items";
+import { couponItems, isStoredPromo, PROMO_STORAGE_KEY } from "@/lib/cart/coupon-items";
+import { readStored, removeStored, writeStored } from "@/lib/safe-storage";
+import { useCouponRecheck } from "@/lib/cart/use-coupon-recheck";
 import { apiFetch } from "@/lib/api-client";
 import { couponErrorText } from "@/lib/checkout-errors";
 import { useEffect, useId, useRef, useState } from "react";
 import { Link } from "wouter";
 import { X, ShoppingBag, Truck, ArrowRight } from "lucide-react";
 import { useCart } from "@/lib/cart/context";
+import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { useSettings } from "@/lib/settings/context";
 import { cn } from "@/lib/utils";
 import { CartLine } from "./cart/CartLine";
 import { CartPromo, type AppliedPromo } from "./cart/CartPromo";
 import { FreeDeliveryBar } from "./cart/FreeDeliveryBar";
+import { CartGiftSwitch } from "./cart/CartGiftSwitch";
 import { EmptyState } from "@/components/ui/empty-state";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-const PROMO_STORAGE_KEY = "ilk_promo";
 
 interface CartDrawerProps {
   open: boolean;
@@ -37,15 +41,12 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
   const [promo, setPromo] = useState<AppliedPromo | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem(PROMO_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setPromo(parsed);
-        setPromoCode(parsed.code);
-        setPromoOpen(true);
-      }
-    } catch { /* ignore */ }
+    const saved = readStored(PROMO_STORAGE_KEY, isStoredPromo);
+    if (saved) {
+      setPromo(saved);
+      setPromoCode(saved.code);
+      setPromoOpen(true);
+    }
   }, []);
 
   useEffect(() => {
@@ -74,7 +75,26 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
       : null;
   const hasThreshold = threshold !== null && threshold > 0;
   const freeDelivery = hasThreshold ? subtotal >= threshold : false;
-  const discountAmount = promo?.discount_amount ?? 0;
+  // #776: the discount shows only once it was checked for this exact cart; a change re-checks it, a refusal clears it.
+  const promoCheck = useCouponRecheck({
+    code: promo?.code ?? "", applied: Boolean(promo), subtotal, items,
+    onFresh: (data) => {
+      if (!promo) return;
+      const applied = { code: promo.code, discount_amount: data.discount_amount, description: data.description };
+      setPromo(applied);
+      writeStored(PROMO_STORAGE_KEY, applied);
+    },
+    onRefused: (data) => {
+      setPromo(null);
+      removeStored(PROMO_STORAGE_KEY);
+      setPromoError(couponErrorText(t, data, "CartDrawer.invalidPromo"));
+    },
+  });
+  const discountAmount = promoCheck.fresh ? (promo?.discount_amount ?? 0) : 0;
+  const saleSavings = items.reduce(
+    (sum, i) => (i.original_price != null && i.original_price > i.price ? sum + (i.original_price - i.price) * i.quantity : sum),
+    0,
+  );
   const total = Math.max(0, subtotal - discountAmount);
 
   const applyPromo = async () => {
@@ -89,11 +109,12 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
       if (!res.ok) {
         setPromoError(couponErrorText(t, data, "CartDrawer.invalidPromo"));
         setPromo(null);
-        localStorage.removeItem(PROMO_STORAGE_KEY);
+        removeStored(PROMO_STORAGE_KEY);
       } else {
         const applied = { code: promoCode.trim(), discount_amount: data.discount_amount, description: data.description };
         setPromo(applied);
-        localStorage.setItem(PROMO_STORAGE_KEY, JSON.stringify(applied));
+        promoCheck.markChecked();
+        writeStored(PROMO_STORAGE_KEY, applied);
         setPromoError("");
       }
     } catch { setPromoError(t("CartDrawer.promoCheckFailed")); }
@@ -104,7 +125,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
     setPromo(null);
     setPromoCode("");
     setPromoError("");
-    localStorage.removeItem(PROMO_STORAGE_KEY);
+    removeStored(PROMO_STORAGE_KEY);
   };
 
   const checkoutHref = `/${locale}/checkout${promo ? `?promo=${encodeURIComponent(promo.code)}` : ""}`;
@@ -173,7 +194,7 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
             <ul className="flex flex-col pt-1" aria-label={t("CartDrawer.cart")}>
               {items.map((item, i) => (
                 <CartLine
-                  key={item.product_id}
+                  key={cartItemKey(item)}
                   item={item}
                   locale={locale}
                   index={i}
@@ -201,28 +222,35 @@ export default function CartDrawer({ open, onClose, locale }: CartDrawerProps) {
             />
 
             <div className="space-y-3 px-5 pt-2">
-              {promo && (
+              <CartGiftSwitch />
+              {promo && promoCheck.fresh && (
                 <div className="space-y-1.5 text-sm tabular">
                   <div className="flex justify-between text-muted-foreground">
                     <span>{t("CartDrawer.subtotal")}</span>
-                    <span>{subtotal.toFixed(2)} AZN</span>
+                    <span>{formatAzn(subtotal)}</span>
                   </div>
                   <div className="flex justify-between font-medium text-success">
                     <span>{t("CartDrawer.discount")} ({promo.code})</span>
-                    <span>-{discountAmount.toFixed(2)} AZN</span>
+                    <span>-{formatAzn(discountAmount)}</span>
                   </div>
                 </div>
               )}
               <div className="flex items-baseline justify-between">
                 <span className="text-[15px] font-semibold text-ink">{t("CartDrawer.total")}</span>
-                <span className="tabular text-[22px] font-bold text-ink">{(promo ? total : subtotal).toFixed(2)} AZN</span>
+                <span className="tabular text-[22px] font-bold text-ink">{formatAzn(promo ? total : subtotal)}</span>
               </div>
+              {saleSavings > 0 && (
+                <div className="flex justify-between text-sm font-medium tabular text-success">
+                  <span>{t("CartDrawer.savings")}</span>
+                  <span>{formatAzn(saleSavings)}</span>
+                </div>
+              )}
               <Link
                 href={checkoutHref}
                 onClick={onClose}
                 className={dButtonVariants({ size: "xl", className: "w-full px-4" })}
               >
-                {t("CartDrawer.placeOrder")}{promo ? ` · ${total.toFixed(2)} AZN` : ""}
+                {t("CartDrawer.placeOrder")}{promo ? ` · ${formatAzn(total)}` : ""}
                 <ArrowRight size={18} aria-hidden="true" />
               </Link>
               <p className="flex items-center justify-center gap-1.5 text-center text-[13px] text-muted-foreground">

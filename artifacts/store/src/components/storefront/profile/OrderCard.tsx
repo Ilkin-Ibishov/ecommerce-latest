@@ -3,7 +3,11 @@ import { Link } from "wouter";
 import { ChevronDown, Check, RotateCcw } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
 import { useCart } from "@/lib/cart/context";
+import { formatDisplayDate } from "@/lib/az-dates";
+import { orderTimeText } from "@/lib/delivery-time";
+import { formatAzn } from "@/lib/format-money";
 import { useI18n } from "@/lib/i18n/context";
+import { toast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { OrderProgressBars } from "./OrderProgressBars";
 import { orderNo } from "@workspace/common";
@@ -20,8 +24,6 @@ const STATUS_LABEL_KEYS: Record<string, string> = {
   refused_at_delivery: "OrderTracking.statusRefusedAtDelivery",
   cancelled: "OrderTracking.statusCancelled",
 };
-
-const LOCALE_MAP: Record<string, string> = { az: "az-AZ", ru: "ru-RU", en: "en-US" };
 
 /**
  * One order in the account (Account + MShopAccount boards): number and date, item count and total, the
@@ -44,8 +46,8 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
   const statusText = STATUS_LABEL_KEYS[status] ? t(STATUS_LABEL_KEYS[status]) : status;
   const lines: any[] = order.order_items ?? [];
   const itemCount = lines.reduce((n, i) => n + Number(i.quantity || 0), 0);
-  const dateLocale = LOCALE_MAP[locale] ?? "en-US";
-  const created = new Date(order.created_at).toLocaleDateString(dateLocale, { day: "numeric", month: "long" });
+  const created = formatDisplayDate(order.created_at, locale);
+  const when = orderTimeText(order, locale, t);
 
   const handleReorder = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -61,6 +63,8 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
     ];
 
     let slugMap: Record<string, { slug?: string; price?: number }> = {};
+    // A failed lookup skips lines too, but must not claim they are no longer sold.
+    let lookedUp = missingIds.length === 0;
     if (missingIds.length > 0) {
       setReordering(true);
       try {
@@ -69,19 +73,28 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ product_ids: missingIds }),
         });
-        if (res.ok) slugMap = await res.json();
+        if (res.ok) { slugMap = await res.json(); lookedUp = true; }
       } catch { /* non-blocking: items without a resolved slug are skipped safely */ }
       finally { setReordering(false); }
     }
 
     let addedAny = false;
+    let skipped = 0;
     for (const item of orderItems) {
-      const resolved = item.product_id ? slugMap[item.product_id] : undefined;
+      const resolved = item.product_id ? slugMap[item.product_id] as { slug?: string; price?: number; variants?: Record<string, { price?: number }> } | undefined : undefined;
       const slug = item.product_slug ?? item.slug ?? item.products?.slug ?? resolved?.slug;
-      const price = Number(resolved?.price ?? item.product_price_snapshot);
-      if (typeof slug !== "string" || !slug || !item.product_id || !Number.isFinite(price) || price <= 0) continue;
+      // H3: skip archived/removed variants instead of falling back to the default variant price.
+      if (item.variant_id && resolved?.variants && resolved.variants[item.variant_id] === undefined) { skipped++; continue; }
+      const variantPrice = item.variant_id ? resolved?.variants?.[item.variant_id]?.price : undefined;
+      const price = Number(variantPrice ?? resolved?.price ?? item.product_price_snapshot);
+      if (typeof slug !== "string" || !slug || !item.product_id || !Number.isFinite(price) || price <= 0) { skipped++; continue; }
+      const variantLabel = item.variant_title_snapshot && item.variant_title_snapshot !== item.product_title_snapshot
+        ? item.variant_title_snapshot
+        : null;
       if (addItem({
         product_id: item.product_id,
+        ...(item.variant_id ? { variant_id: item.variant_id } : {}),
+        ...(variantLabel ? { variant_label: variantLabel } : {}),
         slug,
         title: item.product_title_snapshot,
         price,
@@ -91,6 +104,7 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
       }
     }
 
+    if (skipped > 0 && lookedUp) toast({ description: t("Toast.cartItemsRemoved"), variant: "destructive" });
     if (addedAny) {
       setAdded(true);
       if (addedTimer.current !== null) window.clearTimeout(addedTimer.current);
@@ -113,8 +127,13 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
             <span className="font-mono">#{orderNo(order)}</span> · {created}
           </h3>
           <span className="tabular text-sm text-muted-foreground">
-            {t("StoreBuy.account.itemsCount").replace("{count}", String(itemCount))} · {Number(order.total_azn).toFixed(2)} AZN
+            {t("StoreBuy.account.itemsCount").replace("{count}", String(itemCount))} · {formatAzn(order.total_azn)}
           </span>
+          {when && (
+            <span className="text-sm text-muted-foreground">
+              {t("DeliveryTime.when")}: {when}
+            </span>
+          )}
         </div>
         <span className={cn("text-sm font-semibold", failed ? "text-destructive" : status === "delivered" ? "text-success" : "text-ink")}>
           {statusText}
@@ -162,14 +181,14 @@ export function OrderCard({ order, locale, index = 0 }: { order: any; locale: st
             {lines.map((item: any) => (
               <div key={item.id} className="flex justify-between gap-3">
                 <span className="line-clamp-1 flex-1 text-text-2">{item.product_title_snapshot} ×{item.quantity}</span>
-                <span className="tabular shrink-0 font-medium text-ink">{Number(item.line_total).toFixed(2)} AZN</span>
+                <span className="tabular shrink-0 font-medium text-ink">{formatAzn(item.line_total)}</span>
               </div>
             ))}
             {Number(order.discount_azn) > 0 && (
-              <p className="tabular font-medium text-success">{t("Profile.orderDiscount")} -{Number(order.discount_azn).toFixed(2)} AZN</p>
+              <p className="tabular font-medium text-success">{t("Profile.orderDiscount")} -{formatAzn(order.discount_azn)}</p>
             )}
             <p className="border-t border-border pt-2 text-muted-foreground">
-              {new Date(order.created_at).toLocaleString(dateLocale)} · {order.delivery_address}
+              {formatDisplayDate(order.created_at, locale, { year: true, time: true })} · {order.delivery_address}
             </p>
             {order.notes && <p className="text-muted-foreground italic">{t("Profile.note")} {order.notes}</p>}
           </div>

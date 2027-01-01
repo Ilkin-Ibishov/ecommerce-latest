@@ -19,7 +19,7 @@ const mockTill = (allowZeroPriceSale: boolean): TillPayment => ({
   customer: null,
   setCustomer: () => {},
   cardToCardLabel: "",
-  allowZeroPriceSale,
+  allowZeroPriceSale, discountLimitPct: null, restore: () => {},
   legs: [{ method: "cash", amount: 0 }],
   problem: null,
   debtAmount: 0,

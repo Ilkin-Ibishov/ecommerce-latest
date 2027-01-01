@@ -1,7 +1,7 @@
 # Slice S12c: category and review admin screens
 
 Status: done (merged with this PR). Plan row: `docs/planning/v1-slices.md` S12. Depends on: S12a (#324), S12b
-(#327). What is left of S12: `docs/audits/s12-open-items.md`.
+(#327). What is left of S12: `docs/archive/audits/s12-open-items.md`.
 
 ## Purpose
 The owner can run the catalog from the admin without help: order, hide, rename and delete categories without losing

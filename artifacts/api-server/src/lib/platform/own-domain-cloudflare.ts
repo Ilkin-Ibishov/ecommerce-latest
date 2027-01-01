@@ -21,7 +21,7 @@ export interface CloudflareSaasEnv {
 }
 
 /** Null until all three are set on the API host; the token never reaches the browser. */
-export function cloudflareSaasEnv(env: NodeJS.ProcessEnv = process.env): CloudflareSaasEnv | null {
+export function cloudflareSaasEnv(env: Record<string, string | undefined>): CloudflareSaasEnv | null {
   const token = env.CF_SAAS_API_TOKEN?.trim();
   const zoneId = env.CF_SAAS_ZONE_ID?.trim();
   const cnameTarget = env.CF_SAAS_CNAME_TARGET?.trim().toLowerCase().replace(/\.$/, "");
@@ -55,6 +55,7 @@ async function call<T>(cfg: CloudflareSaasEnv, method: string, path: string, bod
     method,
     headers: { Authorization: `Bearer ${cfg.token}`, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(8_000),
   });
   const json = (await res.json().catch(() => ({}))) as Envelope<T>;
   return { ok: res.ok && json.success !== false, status: res.status, json };
@@ -83,8 +84,8 @@ export async function findCustomHostname(cfg: CloudflareSaasEnv, host: string, f
 export async function ensureCustomHostname(cfg: CloudflareSaasEnv, host: string, f: Fetch = fetch): Promise<CustomHostname | null> {
   const existing = await findCustomHostname(cfg, host, f).catch(() => null);
   if (existing) return existing;
-  const r = await call<unknown>(cfg, "POST", "/custom_hostnames", { hostname: host, ssl: SSL }, f);
-  if (r.ok) return toHostname(r.json.result);
+  const r = await call<unknown>(cfg, "POST", "/custom_hostnames", { hostname: host, ssl: SSL }, f).catch(() => null);
+  if (r?.ok) return toHostname(r.json.result);
   return null;
 }
 

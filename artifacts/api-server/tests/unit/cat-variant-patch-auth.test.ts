@@ -17,7 +17,7 @@ vi.mock("../../src/lib/supabase", async () => {
   return {
   getSupabase: () => ({ auth: { getUser: async () => ({ data: { user: { id: mocks.userId } } }) } }),
   getAdminSupabase: () => ({
-    rpc: (fn: string) => (fn === "get_team_access" ? { maybeSingle: async () => teamAccess(mocks.role, mocks.permissions as never) } : undefined),
+    rpc: (fn: string, args?: unknown) => (fn === "get_team_access" ? { maybeSingle: async () => teamAccess(mocks.role, mocks.permissions as never) } : (mocks.mockAdmin as { rpc?: (f: string, a: unknown) => unknown }).rpc?.(fn, args)),
     from: (table: string) => {
       if (table === "users") {
         // chainable: the store scope adds .eq("store_id", ...)
@@ -43,7 +43,7 @@ async function invokePatchVariant(params: Record<string, string>, body: unknown)
   let status = 200;
   let respBody: unknown;
   let sent = false;
-  const req = { method: "PATCH", params, query: {}, body, headers: { authorization: "Bearer test-token" }, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
+  const req = { method: "PATCH", params, query: {}, body, headers: { authorization: "Bearer test-token" }, store: { id: "00000000-0000-4000-8000-000000000001" }, log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } };
   const res = { status(c: number) { status = c; return this; }, json(p: unknown) { respBody = p; sent = true; return this; } };
   for (const h of layer.route.stack) {
     if (sent) break;
@@ -78,12 +78,9 @@ describe("CAT-008 API: PATCH /admin/variants/:id role guards and 404 check", () 
     mocks.role = "admin";
     const updates: unknown[] = [];
     mocks.mockAdmin = {
-      from: (table: string) => {
-        if (table === "product_variants") {
-          return { update: (p: unknown) => { updates.push(p); return { eq: () => ({ select: async () => ({ data: [{ id: "var-1" }], error: null }) }) }; } };
-        }
-        throw new Error(`Unexpected table: ${table}`);
-      },
+      // #785: the edit is one admin_update_variant call; the test reads the patch it sends.
+      rpc: async (fn: string, args: { p_patch: unknown }) => { if (fn === "admin_update_variant") updates.push(args.p_patch); return { data: null, error: null }; },
+      from: (table: string) => { throw new Error(`Unexpected table: ${table}`); },
     };
     const adminRes = await invokePatchVariant({ id: "var-1" }, { price: 25 });
     expect(adminRes.status).toBe(200);
@@ -94,6 +91,8 @@ describe("CAT-008 API: PATCH /admin/variants/:id role guards and 404 check", () 
   it("returns 404 when variant is missing even with empty updates (e.g. { cost_price: 10 }) without writing variant_costs or audit", async () => {
     mocks.role = "admin";
     mocks.mockAdmin = {
+      // #785: admin_update_variant raises ST002 for a missing variant before any write.
+      rpc: async () => ({ data: null, error: { code: "ST002", message: "Variant var-missing not found" } }),
       from: (table: string) => {
         if (table === "product_variants") {
           return { select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: null, error: null }) }) }) };
@@ -111,12 +110,8 @@ describe("#538 §4.3: the variant edit by permission", () => {
   const writes = () => {
     const updates: unknown[] = [];
     mocks.mockAdmin = {
-      from: (table: string) => {
-        if (table === "product_variants") {
-          return { update: (p: unknown) => { updates.push(p); return { eq: () => ({ select: async () => ({ data: [{ id: "var-1" }], error: null }) }) }; } };
-        }
-        throw new Error(`Unexpected table: ${table}`);
-      },
+      rpc: async (fn: string, args: { p_patch: unknown }) => { if (fn === "admin_update_variant") updates.push(args.p_patch); return { data: null, error: null }; },
+      from: (table: string) => { throw new Error(`Unexpected table: ${table}`); },
     };
     return updates;
   };

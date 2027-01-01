@@ -11,7 +11,7 @@ import { assertRpcAllowed } from "./store-rpc";
  * Wraps the service-role client, which bypasses RLS. For every store-scoped table:
  *  - select / update / delete get `.eq("store_id", id)` automatically;
  *  - insert / upsert stamp `store_id` on every row and throw when a row names another store.
- * A table not in STORE_SCOPED_TABLES is refused: it needs a visible getAdminSupabase() call.
+ * A table not in STORE_SCOPED_TABLES is refused: it needs a visible getAdminSupabase(storeId) call.
  * Joins (`select("*, other(*)")`) are filtered on the root table only; the T1 composite foreign keys
  * keep joined rows in the same store.
  */
@@ -60,7 +60,7 @@ export function createStoreDb(client: SupabaseClient<Database>, storeId: string)
         return { select: (...a: unknown[]) => (client.from(table as never).select as (...x: unknown[]) => any)(...a) };
       }
       if (!scoped.has(table)) {
-        throw new StoreScopeError(`Table "${table}" is not store-scoped; use getAdminSupabase() explicitly`);
+        throw new StoreScopeError(`Table "${table}" is not store-scoped; use getAdminSupabase(storeId) explicitly`);
       }
       const base = client.from(table as never) as unknown as ReturnType<SupabaseClient["from"]>;
       return {
@@ -79,8 +79,21 @@ export function createStoreDb(client: SupabaseClient<Database>, storeId: string)
   };
 }
 
+/** A store-scoped handle whose client also sends the store's `x-store-id`, so the database checks writes too. */
+export function storeDbFor(storeId: string): StoreDb {
+  return createStoreDb(getAdminSupabase(storeId), storeId);
+}
+
 /** The request's store-scoped handle. Throws when storeContext has not run. */
 export function storeDb(req: { store?: { id: string } }): StoreDb {
-  const id = storeIdOf(req);
-  return createStoreDb(getAdminSupabase(id), id);
+  return storeDbFor(storeIdOf(req));
+}
+
+/**
+ * The request's store-scoped handle, made on first use and then reused. For session middleware that may start its
+ * read before the token is verified (verifyBearerUserAnd) and later hands the same handle on as req.admin.
+ */
+export function lazyStoreDb(req: { store?: { id: string } }): () => StoreDb {
+  let db: StoreDb | undefined;
+  return () => (db ??= storeDb(req));
 }

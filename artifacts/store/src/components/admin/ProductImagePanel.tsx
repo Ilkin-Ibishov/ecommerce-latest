@@ -3,7 +3,7 @@ import { Barcode, Link, Upload, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
-import { ImageGrid, type ProductImage } from "./ImageGrid";
+import { ImageGrid, type ProductImage, type ImageVariantOption } from "./ImageGrid";
 import { ImageBarcodeTab } from "./ImageBarcodeTab";
 import { ImagePasteTab } from "./ImagePasteTab";
 import { ImageUploadTab } from "./ImageUploadTab";
@@ -11,11 +11,12 @@ import { useI18n } from "@/lib/i18n/context";
 
 export interface ProductImagePanelProps {
   productId: string;
+  variantsVersion?: number;
 }
 
 type TabId = "barcode" | "paste" | "upload";
 
-const MAX_IMAGES = 5;
+const MAX_IMAGES = 20;
 
 const TABS: { id: TabId; labelKey: string; icon: typeof Barcode }[] = [
   { id: "barcode", labelKey: "Admin.ProductImages.tabBarcode", icon: Barcode },
@@ -27,17 +28,19 @@ const TABS: { id: TabId; labelKey: string; icon: typeof Barcode }[] = [
  * Main orchestrator panel for managing product images.
  *
  * - Fetches current images on mount
- * - Displays image count and remaining slots (e.g., "3/5 images")
+ * - Displays image count and remaining slots (e.g., "3/20 images")
  * - Renders ImageGrid for existing images with reorder/delete
  * - Tab navigation: Barcode, Paste, Upload
- * - Disables all image-adding controls when product has 5 images
+ * - Disables all image-adding controls when product has 20 images
  * - Wires tab results to POST endpoint, then refreshes
  */
-export function ProductImagePanel({ productId }: ProductImagePanelProps) {
+export function ProductImagePanel({ productId, variantsVersion = 0 }: ProductImagePanelProps) {
   const { t } = useI18n();
   const tRef = useRef(t); // keeps fetchImages stable across provider re-renders
   tRef.current = t;
   const [images, setImages] = useState<ProductImage[]>([]);
+  const [variantOptions, setVariantOptions] = useState<ImageVariantOption[]>([]);
+  const [uploadVariantId, setUploadVariantId] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -70,6 +73,33 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
     fetchImages();
   }, [fetchImages]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await adminFetch(apiUrl(`/admin/products/${productId}/variants`));
+        if (!res.ok || cancelled) return;
+        const json = await res.json();
+        if (cancelled) return;
+        const rows = Array.isArray(json.variants) ? json.variants : [];
+        const opts: ImageVariantOption[] = rows.map((v: { id: string; sku?: string | null; archived_at?: string | null; options?: Array<{ value: string }> }) => {
+          const labels = Array.isArray(v.options) ? v.options.map((o) => o.value).filter(Boolean) : [];
+          const base = labels.length > 0 ? labels.join(" · ") : (v.sku || v.id.slice(0, 8));
+          return {
+            id: v.id,
+            label: v.archived_at ? `${base} (${tRef.current("Admin.Variants.archived")})` : base,
+            archived: Boolean(v.archived_at),
+          };
+        });
+        setVariantOptions(opts);
+        setUploadVariantId((cur) => (cur && !opts.some((o) => o.id === cur && !o.archived) ? "" : cur));
+      } catch {
+        // Leave variant selector hidden if variants fail to load.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [productId, variantsVersion]);
+
   /**
    * Called by the Barcode tab when the admin selects images.
    * Posts each URL sequentially then refreshes the list.
@@ -81,7 +111,7 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
       try {
         const res = await adminFetch(apiUrl(`/admin/products/${productId}/images`), {
           method: "POST",
-          body: JSON.stringify({ url, source: "barcode" }),
+          body: JSON.stringify({ url, source: "barcode", ...(uploadVariantId ? { variant_id: uploadVariantId } : {}) }),
         });
         if (!res.ok) {
           const data = await res.json().catch(() => ({}));
@@ -188,6 +218,7 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
           <ImageGrid
             productId={productId}
             images={images}
+            variantOptions={variantOptions}
             onReorder={handleGridChange}
             onDelete={handleGridChange}
           />
@@ -222,7 +253,22 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
 
       {/* Active tab content */}
       {!isAtMax && (
-        <div>
+        <div className="space-y-3">
+          {variantOptions.some((o) => !o.archived) && (
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              <span>{t("Admin.ProductImages.variantLabel")}</span>
+              <select
+                value={uploadVariantId}
+                onChange={(e) => setUploadVariantId(e.target.value)}
+                className="rounded-md border border-border bg-background px-2 py-1 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="">{t("Admin.ProductImages.variantShared")}</option>
+                {variantOptions.filter((opt) => !opt.archived).map((opt) => (
+                  <option key={opt.id} value={opt.id}>{opt.label}</option>
+                ))}
+              </select>
+            </label>
+          )}
           {activeTab === "barcode" && (
             <ImageBarcodeTab
               productId={productId}
@@ -236,6 +282,7 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
               productId={productId}
               existingUrls={existingUrls}
               remainingSlots={remainingSlots}
+              selectedVariantId={uploadVariantId || null}
               onImageAdded={handleImageAdded}
             />
           )}
@@ -243,6 +290,7 @@ export function ProductImagePanel({ productId }: ProductImagePanelProps) {
             <ImageUploadTab
               productId={productId}
               remainingSlots={remainingSlots}
+              selectedVariantId={uploadVariantId || null}
               onImageAdded={handleImageAdded}
             />
           )}

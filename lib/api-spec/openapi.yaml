@@ -1476,6 +1476,25 @@ paths:
           description: Unauthorized
         "403":
           description: Forbidden
+  /admin/counter/catalog:
+    get:
+      operationId: getCounterCatalog
+      tags: [counter]
+      summary: The till's left menu and its lists (TILL-1)
+      description: >-
+        Main categories that hold something to sell, in the shop's order, and every product that is not archived and
+        has a variant that is not archived. The page filters the products by category itself. No cost fields.
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CounterCatalog"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
   /admin/counter/favorites:
     get:
       operationId: listCounterFavorites
@@ -2035,8 +2054,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/CounterDebtsResponse"
         "400":
           description: Invalid request
           content:
@@ -2058,8 +2076,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/CashBoxStateResponse"
         "400":
           description: Invalid request
           content:
@@ -2465,8 +2482,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/MoneySummaryResponse"
         "400":
           description: Invalid request
           content:
@@ -2636,8 +2652,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/BankStateResponse"
         "400":
           description: Invalid request
           content:
@@ -2964,14 +2979,21 @@ paths:
       operationId: listCourierCash
       tags: [cash]
       summary: Couriers with their cash debt (S7)
+      parameters:
+        - name: held
+          in: query
+          required: false
+          description: '"1" answers only {held}: what each courier still holds for delivered orders (total, orders, oldest)'
+          schema:
+            type: string
+            enum: ["1"]
       responses:
         "200":
           description: OK
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/CourierCashResponse"
         "400":
           description: Invalid request
           content:
@@ -4415,7 +4437,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "503":
-          description: messaging_key_not_configured (server cannot encrypt the token)
+          description: messaging_key_not_configured (server cannot encrypt the token) or messaging_provider_unreachable (UltraMsg did not answer)
           content:
             application/json:
               schema:
@@ -4591,6 +4613,35 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/today:
+    get:
+      operationId: getAdminToday
+      tags: [settings]
+      summary: Everything the Today screen shows, in one request
+      description: >-
+        Needs money.view. Dates are worked out on the server in Asia/Baku. A section the caller may not read is null
+        and is not listed in errors: signals needs stock.view, agedHolds orders.view, moneyPlaces.cashBox, couriers and
+        debts counter.view, onboarding the store owner. A section that failed to load is null and listed in errors.
+        summary answers like /admin/dashboard/summary?view=today for the current month, sales like /admin/money/summary
+        for today and yesterday, agedHolds like /admin/orders/aged-holds?count_only=true and moneyPlaces.couriers like
+        /admin/couriers/cash?held=1.
+      responses:
+        "200":
+          description: The sections the caller may read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminTodayResponse"
+        "401":
+          description: Unauthorized
+        "403":
+          description: Forbidden
+        "500":
+          description: The caller's role could not be read
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
   /admin/dashboard/summary:
     get:
       operationId: getDashboardSummary
@@ -4624,14 +4675,20 @@ paths:
           schema:
             type: string
             default: Asia/Baku
+        - name: view
+          in: query
+          required: false
+          description: '"today" answers only kpis.pendingCurrent and recentOrders (the Today screen)'
+          schema:
+            type: string
+            enum: [today]
       responses:
         "200":
           description: Dashboard summary
           content:
             application/json:
               schema:
-                type: object
-                additionalProperties: true
+                $ref: "#/components/schemas/DashboardSummaryResponse"
         "400":
           description: Invalid date range
           content:
@@ -4895,10 +4952,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  data:
-                    $ref: "#/components/schemas/OnboardingChecklist"
+                $ref: "#/components/schemas/OnboardingResponse"
 
   /admin/me:
     get:
@@ -4907,7 +4961,7 @@ paths:
       summary: The signed-in team member's role, store role and permission keys
       description: >-
         #538 (rbac-v1.md §13.1). The owner gets every key; an employee the keys of their store role. Read on every
-        request, so a changed role shows on the next call. features.role_editor reflects RBAC_ROLE_EDITOR (§14.3).
+        request, so a changed role shows on the next call.
       responses:
         "200":
           description: Session
@@ -4976,8 +5030,7 @@ paths:
       tags: [users]
       summary: The store's roles with their keys and members
       description: >-
-        #542 (rbac-v1.md §13.2, §14.3). Needs employees.view. The default role comes first. When the role editor is
-        off for the store (RBAC_ROLE_EDITOR) only the default role is listed, so the role picker offers only it.
+        #542 (rbac-v1.md §13.2). Needs employees.view. The default role comes first.
       responses:
         "200":
           description: Store roles
@@ -4998,7 +5051,7 @@ paths:
       tags: [users]
       summary: Create a store role from a template or from another role
       description: >-
-        #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only, and only when the role editor is on for the store.
+        #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only.
         Give exactly one of template_key and source_role_id. A store has at most 20 roles. Audited in the database
         (create_store_role).
       requestBody:
@@ -5026,12 +5079,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
-        "404":
-          description: feature_off (the role editor is off for this store, §14.3)
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: role_limit_reached (20 roles), or role_name_taken
           content:
@@ -5044,7 +5091,7 @@ paths:
       tags: [users]
       summary: Save a store role's name, description and permission keys
       description: >-
-        #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only, role editor on. The key set must be closed: every key's
+        #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only. The key set must be closed: every key's
         required key is in the set; the server never adds one. The answer lists the keys added and removed and how
         many members the role has, for the confirmation of S20. Audited in the database (update_store_role).
       parameters:
@@ -5080,7 +5127,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: feature_off, or not_found
+          description: not_found
           content:
             application/json:
               schema:
@@ -5102,7 +5149,7 @@ paths:
       tags: [users]
       summary: Delete a store role that has no members
       description: >-
-        #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only, role editor on. The default role and a role with members
+        #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only. The default role and a role with members
         stay (the refusal names the members). The database keeps the deleted role's name and keys in audit_log
         (delete_store_role).
       parameters:
@@ -5122,7 +5169,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
         "404":
-          description: feature_off, or not_found
+          description: not_found
           content:
             application/json:
               schema:
@@ -5168,7 +5215,7 @@ paths:
     get:
       operationId: getInboxCount
       tags: [settings]
-      summary: Unseen inbox item count for the signed-in staff member
+      summary: Unseen inbox item count and needs_you counts for the signed-in staff member
       responses:
         "200":
           description: Count
@@ -5179,8 +5226,19 @@ paths:
                 properties:
                   count:
                     type: integer
+                  needs_you:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        key:
+                          type: string
+                        count:
+                          type: integer
+                      required: [key, count]
                 required:
                   - count
+                  - needs_you
 
   /admin/inbox/seen:
     post:
@@ -7066,7 +7124,255 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/products/{id}/options:
+    post:
+      operationId: createProductOptionType
+      tags: [inventory]
+      summary: Create an option type (and optional values) for a product
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductOptionTypeRequest"
+      responses:
+        "201":
+          description: Option type created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductOptionType"
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option type already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/options/{optionTypeId}/values:
+    post:
+      operationId: createProductOptionValue
+      tags: [inventory]
+      summary: Add a value to a product option type
+      parameters:
+        - name: optionTypeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductOptionValueRequest"
+      responses:
+        "201":
+          description: Option value created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductOptionValue"
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Option type not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option value already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/options/{optionTypeId}:
+    patch:
+      operationId: renameProductOptionType
+      tags: [inventory]
+      summary: Rename a product option type
+      parameters:
+        - name: optionTypeId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameProductOptionTypeRequest"
+      responses:
+        "200":
+          description: Option type renamed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Option type not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option type already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteProductOptionType
+      tags: [inventory]
+      summary: Delete an unused product option type
+      parameters:
+        - name: optionTypeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Option type deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Option type not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option type is used by a variant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/option-values/{valueId}:
+    patch:
+      operationId: renameProductOptionValue
+      tags: [inventory]
+      summary: Rename a product option value
+      parameters:
+        - name: valueId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RenameProductOptionValueRequest"
+      responses:
+        "200":
+          description: Option value renamed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Option value not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option value already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteProductOptionValue
+      tags: [inventory]
+      summary: Delete an unused product option value
+      parameters:
+        - name: valueId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Option value deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Option value not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Option value is used by a variant
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/products/{id}/variants:
+    get:
+      operationId: listProductVariants
+      tags: [inventory]
+      summary: List variants and option types for a product
+      description: Optional query param `include_archived=false` excludes archived variants; defaults to including archived variants so admin can restore them.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product variants and option types
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductVariantsResponse"
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     post:
       operationId: createVariant
       tags: [inventory]
@@ -7107,7 +7413,159 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/products/{id}/purchases:
+    get:
+      operationId: listProductPurchases
+      tags: [inventory]
+      summary: The product's newest posted goods receipts (product page "Alış" panel)
+      description: "#939. Up to 5 posted goods receipts that hold any variant of the product, newest first, with only that product's lines, and the total count. Drafts and reversed receipts are left out. Cost fields (unit_cost, landed_unit_cost, cost_corrected_at, opening_cost_min, opening_cost_max) are present only for money.view."
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Newest posted receipts of the product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductPurchasesResponse"
+        "400":
+          description: The id is not a uuid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "403":
+          description: Missing permission
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/variants/{id}/set-default:
+    post:
+      operationId: setDefaultVariant
+      tags: [inventory]
+      summary: Atomically mark an active variant as the product's default and sync products.price
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Default variant switched
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Variant is archived
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/variants/{id}/archive:
+    post:
+      operationId: archiveVariant
+      tags: [inventory]
+      summary: Archive a non-default variant with no active reservations
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Variant archived
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Variant is default or has active reservations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/variants/{id}/restore:
+    post:
+      operationId: restoreVariant
+      tags: [inventory]
+      summary: Restore an archived variant back to active
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Variant restored
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
   /admin/variants/{id}:
+    delete:
+      operationId: deleteVariant
+      tags: [inventory]
+      summary: Delete a non-default variant that has no history
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Variant deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SuccessResponse"
+        "404":
+          description: Variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Variant is the default (variant_is_default) or has history (variant_has_history)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
     patch:
       operationId: updateVariant
       tags: [inventory]
@@ -7305,7 +7763,7 @@ paths:
     post:
       operationId: addProductImage
       tags: [products]
-      summary: Attach an HTTPS image URL to a product (max 5 images)
+      summary: Attach an HTTPS image URL to a product (max 20 images)
       parameters:
         - name: id
           in: path
@@ -7334,6 +7792,74 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "409":
           description: Image already attached
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /admin/products/{id}/images/{imageId}:
+    patch:
+      operationId: updateProductImage
+      tags: [products]
+      summary: Assign or clear the variant link of a product image
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: imageId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductImageRequest"
+      responses:
+        "200":
+          description: Image updated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                  product_id:
+                    type: string
+                  variant_id:
+                    type: string
+                    nullable: true
+                  url:
+                    type: string
+                  alt_text:
+                    type: string
+                    nullable: true
+                  sort_order:
+                    type: integer
+                  source:
+                    type: string
+                required: [id, product_id, variant_id, url, sort_order, source]
+        "400":
+          description: Invalid body
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Product, image, or variant not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Variant belongs to a different product
           content:
             application/json:
               schema:
@@ -8648,8 +9174,11 @@ paths:
       operationId: listCustomerReturns
       tags: [returns]
       summary: Customer returns, newest first
-      description: S11. The owner sees every return; a seller sees the returns they recorded. status filters (waiting returns are needs_owner).
+      description: S11. The owner sees every return; a seller sees the returns they recorded. `status` filters (waiting returns are `needs_owner`); `q` matches a receipt number (`sale_number`), an order number (`order_number`), a full order or sale id, or an order's 8-character short code.
       parameters:
+        - $ref: "#/components/parameters/PageLimit"
+        - $ref: "#/components/parameters/PageOffset"
+        - $ref: "#/components/parameters/SearchQuery"
         - name: status
           in: query
           required: false
@@ -8658,13 +9187,27 @@ paths:
             enum: [posted, needs_owner, rejected]
       responses:
         "200":
-          description: Returns
+          description: Page of customer returns
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/CustomerReturn"
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CustomerReturn"
+                  total:
+                    type: integer
+                required:
+                  - items
+                  - total
+        "400":
+          description: Invalid pagination or filter parameters
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
         "403":
           description: Forbidden
     post:
@@ -9740,6 +10283,56 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductSpecInput"
+        option_types:
+          type: array
+          maxItems: 3
+          description: Option definitions created with a new product (#754). Ignored on update.
+          items:
+            $ref: "#/components/schemas/CreateProductOptionTypeRequest"
+        variants:
+          type: array
+          maxItems: 50
+          description: Initial variants created with a new product (#754). Row 0 becomes the default variant.
+          items:
+            type: object
+            properties:
+              option_values:
+                type: array
+                maxItems: 3
+                items:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              sku:
+                type: string
+                nullable: true
+                maxLength: 64
+              barcode:
+                type: string
+                nullable: true
+                maxLength: 64
+              price:
+                type: number
+                minimum: 0
+                maximum: 9999999
+              cost_price:
+                type: number
+                minimum: 0
+                maximum: 9999999
+              cost_is_free:
+                type: boolean
+              stock:
+                type: integer
+                minimum: 0
+                maximum: 999999
+              unit_of_measure:
+                type: string
+                maxLength: 20
+              track_stock:
+                type: boolean
+            required:
+              - price
+              - cost_price
       required:
         - slug
         - price
@@ -10011,19 +10604,11 @@ components:
           description: Permission keys (lib/common/src/permissions.ts); the owner gets all of them.
           items:
             type: string
-        features:
-          type: object
-          properties:
-            role_editor:
-              type: boolean
-          required:
-            - role_editor
       required:
         - role
         - user_id
         - store_role
         - permissions
-        - features
     UserRole:
       type: string
       enum: [customer, staff, courier, admin]
@@ -10886,6 +11471,11 @@ components:
         reorder_suggestions_count:
           type: integer
           nullable: true
+        low_stock:
+          type: array
+          description: The variants low_stock_count and out_of_stock_count are counted from
+          items:
+            $ref: "#/components/schemas/LowStockVariant"
       required:
         - low_stock_count
         - out_of_stock_count
@@ -11103,6 +11693,18 @@ components:
           type: string
           pattern: "^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$"
           description: "#617. Minutes from now before a window may start, 0 to 720. 120 when unset."
+        recipient_orders_enabled:
+          type: string
+          enum: ["true", "false"]
+          description: "#287. Shoppers can send an order as a gift. Off when unset."
+        recipient_pays_enabled:
+          type: string
+          enum: ["true", "false"]
+          description: "#287. The recipient of a gift may pay at the door. Off when unset."
+        recipient_wrap_product_id:
+          type: string
+          pattern: "^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$"
+          description: "#913. The product whose active variants are a gift order's packaging choices; empty for none."
     WhatsappCredentialsInput:
       type: object
       properties:
@@ -12070,6 +12672,53 @@ components:
           items:
             $ref: "#/components/schemas/CounterLookupItem"
       required: [matched_by, items]
+    CounterCatalogCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+      required: [id, title]
+    CounterCatalogProduct:
+      type: object
+      properties:
+        product_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        price_min:
+          type: number
+          description: The lowest price of the product's variants that are not archived.
+        price_max:
+          type: number
+        available:
+          type: number
+          nullable: true
+          description: Free stock over those variants (on hand less active reservations); null when a variant does not track stock.
+        variant_count:
+          type: integer
+        category_ids:
+          type: array
+          description: The main categories the product falls under, a subcategory counted as its main category. Empty means no category.
+          items:
+            type: string
+            format: uuid
+      required: [product_id, title, price_min, price_max, available, variant_count, category_ids]
+    CounterCatalog:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: "#/components/schemas/CounterCatalogCategory"
+        products:
+          type: array
+          items:
+            $ref: "#/components/schemas/CounterCatalogProduct"
+      required: [categories, products]
     CounterFavoriteRequest:
       type: object
       properties:
@@ -12986,6 +13635,11 @@ components:
           type: string
           enum: [sender, recipient]
           description: Who the courier calls first (default sender).
+        wrap_variant_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: "#913. One of the store's packaging choices (GET /site-settings gift.wrap); the API adds it as one order line. 409 wrap_unavailable when it is no longer a choice."
       required:
         - recipient_name
         - recipient_phone
@@ -13034,6 +13688,90 @@ components:
         - title
         - needed
         - available
+    DashboardSummaryResponse:
+      type: object
+      description: Dashboard KPIs and chart series, documented loosely
+      additionalProperties: true
+    MoneySummaryResponse:
+      type: object
+      description: A period's money summary, as the money_summary function answers it
+      additionalProperties: true
+    CashBoxStateResponse:
+      type: object
+      description: The cash box now, as the cash_box_state function answers it
+      additionalProperties: true
+    BankStateResponse:
+      type: object
+      description: The bank state, as the bank_state function answers it
+      additionalProperties: true
+    CourierCashResponse:
+      type: object
+      description: Courier cash; {items} or, with held=1, {held}
+      additionalProperties: true
+    CounterDebtsResponse:
+      type: object
+      description: Open customer debts and the store's debt cap
+      additionalProperties: true
+    OnboardingResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/OnboardingChecklist"
+    AdminTodayResponse:
+      type: object
+      properties:
+        summary:
+          allOf:
+            - $ref: "#/components/schemas/DashboardSummaryResponse"
+          nullable: true
+        signals:
+          allOf:
+            - $ref: "#/components/schemas/InventorySignalsSummary"
+          nullable: true
+        agedHolds:
+          allOf:
+            - $ref: "#/components/schemas/AgedOrderHoldsResponse"
+          nullable: true
+        sales:
+          type: object
+          nullable: true
+          properties:
+            today:
+              $ref: "#/components/schemas/MoneySummaryResponse"
+            yesterday:
+              $ref: "#/components/schemas/MoneySummaryResponse"
+          required: [today, yesterday]
+        moneyPlaces:
+          type: object
+          properties:
+            cashBox:
+              allOf:
+                - $ref: "#/components/schemas/CashBoxStateResponse"
+              nullable: true
+            bank:
+              allOf:
+                - $ref: "#/components/schemas/BankStateResponse"
+              nullable: true
+            couriers:
+              allOf:
+                - $ref: "#/components/schemas/CourierCashResponse"
+              nullable: true
+            debts:
+              allOf:
+                - $ref: "#/components/schemas/CounterDebtsResponse"
+              nullable: true
+          required: [cashBox, bank, couriers, debts]
+        onboarding:
+          allOf:
+            - $ref: "#/components/schemas/OnboardingResponse"
+          nullable: true
+        errors:
+          type: array
+          description: The sections that failed to load (not the ones the caller may not read)
+          items:
+            type: string
+            enum: [summary, signals, agedHolds, sales, moneyPlaces.cashBox, moneyPlaces.bank, moneyPlaces.couriers, moneyPlaces.debts, onboarding]
+      required: [summary, signals, agedHolds, sales, moneyPlaces, onboarding, errors]
     ErrorResponse:
       type: object
       properties:
@@ -13782,7 +14520,7 @@ components:
           nullable: true
         kind:
           type: string
-          enum: [till_correction, stocktake_down, stocktake_up, write_off, void, courier_not_returned, courier_waived]
+          enum: [till_correction, stocktake_down, stocktake_up, write_off, void, courier_not_returned, courier_waived, debt_write_off]
         reason:
           type: string
           nullable: true
@@ -14335,6 +15073,181 @@ components:
           type: string
           minLength: 1
           maxLength: 20
+        option_value_ids:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            format: uuid
+
+    ProductOptionValue:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        value:
+          type: string
+        sort_order:
+          type: integer
+      required: [id, value, sort_order]
+
+    ProductOptionType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        sort_order:
+          type: integer
+        values:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductOptionValue"
+      required: [id, name, sort_order, values]
+
+    VariantOptionBadge:
+      type: object
+      properties:
+        option_type_id:
+          type: string
+          format: uuid
+        option_type_name:
+          type: string
+        option_value_id:
+          type: string
+          format: uuid
+        value:
+          type: string
+      required: [option_type_id, option_type_name, option_value_id, value]
+
+    ProductPurchaseLine:
+      type: object
+      properties:
+        variant_id:
+          type: string
+        sku:
+          type: string
+          nullable: true
+        unit_of_measure:
+          type: string
+        options:
+          type: array
+          items:
+            type: string
+        quantity:
+          type: number
+        unit_cost:
+          type: number
+          nullable: true
+        landed_unit_cost:
+          type: number
+          nullable: true
+      required: [variant_id, sku, unit_of_measure, options, quantity]
+    ProductPurchaseReceipt:
+      type: object
+      properties:
+        receipt_id:
+          type: string
+        receipt_number:
+          type: string
+        reference_note:
+          type: string
+          nullable: true
+        received_at:
+          type: string
+        supplier_id:
+          type: string
+          nullable: true
+        supplier_name:
+          type: string
+          nullable: true
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductPurchaseLine"
+        cost_corrected_at:
+          type: string
+          nullable: true
+      required: [receipt_id, receipt_number, reference_note, received_at, supplier_id, supplier_name, lines]
+    ProductPurchasesResponse:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductPurchaseReceipt"
+        total:
+          type: integer
+        opening_cost_min:
+          type: number
+          nullable: true
+        opening_cost_max:
+          type: number
+          nullable: true
+      required: [items, total]
+    ProductVariantsResponse:
+      type: object
+      properties:
+        variants:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        option_types:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductOptionType"
+      required: [variants, option_types]
+
+    CreateProductOptionTypeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+        values:
+          type: array
+          maxItems: 50
+          items:
+            type: string
+            minLength: 1
+            maxLength: 100
+      required:
+        - name
+
+    RenameProductOptionTypeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 50
+      required:
+        - name
+
+    RenameProductOptionValueRequest:
+      type: object
+      properties:
+        value:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+        - value
+
+    CreateProductOptionValueRequest:
+      type: object
+      properties:
+        value:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+        - value
 
     AdjustStockRequest:
       type: object
@@ -14489,8 +15402,22 @@ components:
         source:
           type: string
           enum: [search, barcode, paste, upload]
+        variant_id:
+          type: string
+          format: uuid
+          nullable: true
       required:
         - url
+
+    UpdateProductImageRequest:
+      type: object
+      properties:
+        variant_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+        - variant_id
 
     ReorderProductImagesRequest:
       type: object
@@ -14498,7 +15425,7 @@ components:
         image_ids:
           type: array
           minItems: 1
-          maxItems: 5
+          maxItems: 20
           items:
             type: string
             format: uuid
@@ -14749,7 +15676,8 @@ components:
       properties:
         method:
           type: string
-          enum: [cash, card, card_to_card, debt]
+          enum: [cash, card, card_to_card, debt, write_off]
+          description: write_off is no money, the part that came off a debt the owner wrote off (#807)
         amount:
           type: number
       required: [method, amount]
@@ -14796,6 +15724,9 @@ components:
           nullable: true
         order_id:
           type: string
+          nullable: true
+        order_number:
+          type: integer
           nullable: true
         status:
           type: string

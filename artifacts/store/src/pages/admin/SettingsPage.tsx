@@ -3,7 +3,7 @@ import { useEffect, useState, useRef, type ChangeEvent } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { hexToHsl, hslToHex } from "@/lib/settings/color-utils";
-import type { SiteSettings, ColorPalette } from "@/lib/settings/context";
+import { invalidateSettingsCache, type SiteSettings, type ColorPalette } from "@/lib/settings/context";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { useUnsavedChanges } from "@/lib/hooks/useUnsavedChanges";
 import TypographyTabComponent from "./settings/TypographyTab";
@@ -153,6 +153,7 @@ export default function AdminSettingsPage() {
       }
       const data = (await res.json()) as { url?: string };
       if (data?.url) {
+        invalidateSettingsCache();
         const urlField = target === "logo" ? "logo_url" : "favicon_url";
         setSettings((prev) => (prev ? { ...prev, [urlField]: data.url ?? null } : prev));
         setSuccessMsg(t("Admin.Settings.uploadSuccess"));
@@ -239,6 +240,7 @@ export default function AdminSettingsPage() {
         return;
       }
       const updated = await res.json();
+      invalidateSettingsCache();
       setSettings(updated);
       setSavedSnapshot(updated);
       if (updated?.colors) {

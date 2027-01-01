@@ -4,11 +4,10 @@ import { z } from "zod";
 import { config } from "../../lib/config";
 import { reportError } from "../../lib/observability";
 import {
+  storeIdOfEvolutionInstance,
   updateEvolutionConnectionState,
   type EvolutionStatus,
 } from "../../lib/messaging-credentials";
-
-const STORE_INSTANCE_RE = /^store_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const WebhookBodySchema = z.object({
   event: z.string().min(1),
@@ -81,12 +80,14 @@ export async function evolutionWebhookHandler(req: Request, res: Response): Prom
   }
 
   const { instance } = parsed.data;
+  // Parsed once (#904): the store this instance belongs to, or null for the platform instance or an unknown name.
+  const storeId = storeIdOfEvolutionInstance(instance);
   const isPlatform = Boolean(config.evolutionPlatformInstance && instance === config.evolutionPlatformInstance);
   const expectedSecret = isPlatform
     ? config.evolutionWebhookSecret
     : deriveWebhookSecret(instance, config.evolutionWebhookSecret);
   if (!verifyWebhookSecret(provided, expectedSecret) && !verifyWebhookSecret(provided, config.evolutionWebhookSecret)) {
-    req.log?.warn?.({ instance: STORE_INSTANCE_RE.test(instance) || isPlatform ? instance : "unknown" }, "Evolution webhook rejected: invalid secret");
+    req.log?.warn?.({ instance: storeId || isPlatform ? instance : "unknown" }, "Evolution webhook rejected: invalid secret");
     res.status(401).json({ error: "unauthorized" });
     return;
   }
@@ -114,14 +115,14 @@ export async function evolutionWebhookHandler(req: Request, res: Response): Prom
     return;
   }
 
-  if (!STORE_INSTANCE_RE.test(instance)) {
+  if (!storeId) {
     res.json({ ok: true, ignored: true });
     return;
   }
 
   const jid = parsed.data.sender ?? parsed.data.data?.sender ?? parsed.data.data?.wuid;
   const senderPhone = status === "connected" ? extractPhoneFromJid(jid) : null;
-  const updated = await updateEvolutionConnectionState(instance, { status, senderPhone });
+  const updated = await updateEvolutionConnectionState(storeId, instance, { status, senderPhone });
 
   req.log?.info?.({ instance, status, updated }, "Evolution connection.update processed");
   res.json({ ok: true, updated });

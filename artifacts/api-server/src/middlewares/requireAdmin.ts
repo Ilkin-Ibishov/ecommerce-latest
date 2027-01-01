@@ -1,10 +1,9 @@
 import type { Request, Response, NextFunction } from "express";
-import { getAdminSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
-import { createStoreDb } from "../lib/store-db";
+import { lazyStoreDb } from "../lib/store-db";
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
-import { verifyBearerUser } from "./verifyBearerUser";
+import { verifyBearerUserAnd } from "./verifyBearerUser";
 
 /**
  * requireAdmin: verifies the caller's Bearer token and checks `public.users.role === "admin"` for the request's store.
@@ -18,18 +17,14 @@ export async function requireAdmin(
   res: Response,
   next: NextFunction,
 ): Promise<void> {
-  const user = await verifyBearerUser(req, res, { logContext: "admin" });
-  if (!user) return;
-
-  const storeId = storeIdOf(req);
-  const admin = getAdminSupabase(storeId);
-  const db = createStoreDb(admin, storeId);
+  const storeDbOnce = lazyStoreDb(req);
   // A user of another store has no row here, so it is rejected with 403 below.
-  const { data: profile, error: profileError } = await db
-    .from("users")
-    .select("role, store_id")
-    .eq("id", user.id)
-    .single();
+  const verified = await verifyBearerUserAnd(req, res, { logContext: "admin" }, (userId) =>
+    storeDbOnce().from("users").select("role, store_id").eq("id", userId).single(),
+  );
+  if (!verified) return;
+  const { user, loaded: { data: profile, error: profileError } } = verified;
+  const db = storeDbOnce();
 
   if (profileError && profileError.code !== "PGRST116") {
     (req.log ?? logger).error({ err: profileError }, "Failed to verify admin role");

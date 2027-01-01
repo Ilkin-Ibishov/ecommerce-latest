@@ -21,7 +21,7 @@ export function HeroControls({
 }) {
   const { t } = useI18n();
   return (
-    <div className="flex items-center gap-3">
+    <div className="mt-1 flex items-center gap-3 border-t border-border/60 pt-4">
       <button type="button" onClick={onPrev} className={ARROW} aria-label={t("Aria.previous")}>
         <ChevronLeft size={18} aria-hidden="true" />
       </button>
@@ -36,7 +36,7 @@ export function HeroControls({
             onClick={() => onPick(i)}
             aria-label={`Slide ${i + 1}`}
             aria-current={i === current ? "true" : undefined}
-            className="group grid h-8 place-items-center px-1 focus-visible:outline-none"
+            className="group grid h-8 min-w-6 place-items-center px-1 focus-visible:outline-none"
           >
             <span
               className={cn(

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
+import { formatDisplayDate } from "@/lib/az-dates";
 import {
   deriveStepStates,
   stepIndexFor,
@@ -17,21 +18,8 @@ export interface StatusStepperProps {
   isPickup?: boolean;
 }
 
-const LOCALE_MAP: Record<string, string> = {
-  az: "az-AZ",
-  ru: "ru-RU",
-  en: "en-US",
-};
-
 function formatTimestamp(changedAt: string, locale: string): string {
-  const dateLocale = LOCALE_MAP[locale] || "en-US";
-  const date = new Date(changedAt);
-  return date.toLocaleDateString(dateLocale, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return formatDisplayDate(changedAt, locale, { time: true, shortMonth: true });
 }
 
 function StepDot({ state }: { state: StepState }) {

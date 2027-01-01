@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { X, Package } from "lucide-react";
 import type { CartItem } from "@/lib/cart/context";
+import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 import { QuantityStepper } from "@/components/ui/quantity-stepper";
 
@@ -35,14 +37,16 @@ export function CartLine({ item, locale, index, onNavigate, onQty, onRemove }: C
 
   useEffect(() => () => { if (timer.current !== null) window.clearTimeout(timer.current); }, []);
 
+  const lineKey = cartItemKey(item);
   const leave = () => {
     if (leaving) return;
-    if (prefersReducedMotion()) { onRemove(item.product_id); return; }
+    if (prefersReducedMotion()) { onRemove(lineKey); return; }
     setLeaving(true);
-    timer.current = window.setTimeout(() => onRemove(item.product_id), LEAVE_MS);
+    timer.current = window.setTimeout(() => onRemove(lineKey), LEAVE_MS);
   };
 
-  const href = `/${locale}/products/${item.slug}`;
+  const hasDiscount = item.original_price != null && item.original_price > item.price;
+  const href = `/${locale}/products/${item.slug}${item.variant_id ? `?variant=${encodeURIComponent(item.variant_id)}` : ""}`;
   return (
     <li
       className={cn(
@@ -84,18 +88,37 @@ export function CartLine({ item, locale, index, onNavigate, onQty, onRemove }: C
                 {item.title}
               </Link>
             </div>
-            <span className="tabular text-[13px] text-muted-foreground">{item.price.toFixed(2)} AZN</span>
+            {item.variant_label && (
+              <span className="text-xs text-muted-foreground">{item.variant_label}</span>
+            )}
+            <span className="flex flex-wrap items-baseline gap-x-2 tabular text-[13px]">
+              <span className={cn(hasDiscount ? "font-medium text-destructive" : "text-muted-foreground")}>
+                {formatAzn(item.price)}
+              </span>
+              {hasDiscount && (
+                <span className="text-muted-foreground line-through">
+                  {formatAzn(item.original_price)}
+                </span>
+              )}
+            </span>
             <div className="mt-auto flex items-center justify-between gap-2">
               <QuantityStepper
                 size="sm"
                 value={item.quantity}
                 canDecrease
                 canIncrease={item.quantity < 99}
-                onDecrease={() => (item.quantity <= 1 ? leave() : onQty(item.product_id, item.quantity - 1))}
-                onIncrease={() => onQty(item.product_id, item.quantity + 1)}
+                onDecrease={() => (item.quantity <= 1 ? leave() : onQty(lineKey, item.quantity - 1))}
+                onIncrease={() => onQty(lineKey, item.quantity + 1)}
               />
-              <span className="tabular text-[15px] font-semibold text-ink">
-                {(item.price * item.quantity).toFixed(2)} AZN
+              <span className="flex flex-col items-end tabular">
+                {hasDiscount && (
+                  <span className="text-xs text-muted-foreground line-through">
+                    {formatAzn(item.original_price! * item.quantity)}
+                  </span>
+                )}
+                <span className={cn("text-[15px] font-semibold", hasDiscount ? "text-destructive" : "text-ink")}>
+                  {formatAzn(item.price * item.quantity)}
+                </span>
               </span>
             </div>
           </div>

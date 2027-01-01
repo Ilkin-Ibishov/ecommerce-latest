@@ -1,0 +1,37 @@
+name: PR tier
+
+# Checks the PR description against skill dev-cycle: a "Tier: S|M|L" line, a tier not below the minimum the changed
+# paths call for, and the tier's gates ticked (drafts: tier line only). Runs on description edits too, so a
+# fixed description turns it green without a new push. Dependency-free and ~10 s; it does not wait for `unit`.
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review, converted_to_draft]
+
+concurrency:
+  group: pr-tier-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  tier:
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/agent
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      # The body goes through env, never into the shell line: it is text anyone with a PR can write.
+      - name: Check tier and gates
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_DRAFT: ${{ github.event.pull_request.draft }}
+          PR_USER_TYPE: ${{ github.event.pull_request.user.type }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/agent/check-pr-tier.mjs

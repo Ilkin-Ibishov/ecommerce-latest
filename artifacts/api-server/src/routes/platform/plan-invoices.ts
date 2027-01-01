@@ -12,22 +12,21 @@ import { requireServiceCredential } from "../../middlewares/requireServiceCreden
 import { writePlatformAudit } from "../../lib/platform/audit";
 import { captureServerEvent } from "../../lib/posthog";
 import { sendInternalError } from "../../lib/db-error";
-import { param } from "../../lib/param";
+import { param, UUID_RE as UUID } from "../../lib/param";
 import { logger } from "../../lib/logger";
 import { confirmInvoice, listInvoices, rejectInvoice } from "../../lib/platform/plan-invoices";
 
 const router: IRouter = Router();
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const STATUSES = new Set(["open", "claimed", "paid", "void", "rejected"]);
 
 /** Service token when the header is sent, otherwise a super admin session. */
-function superAdminOrService(req: Request, res: Response, next: NextFunction): void {
+async function superAdminOrService(req: Request, res: Response, next: NextFunction): Promise<void> {
   if (req.get("x-platform-service-token")) {
-    void requireServiceCredential(req, res, next);
+    await requireServiceCredential(req, res, next);
     return;
   }
-  void requireSuperAdmin(req, res, next);
+  await requireSuperAdmin(req, res, next);
 }
 
 /** The audit log lives in the control plane; a failure there never undoes a decision already saved. */

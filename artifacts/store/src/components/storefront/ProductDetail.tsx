@@ -1,12 +1,17 @@
 import { INSTALLMENTS_ENABLED, INSTALLMENT_MONTHS } from "@/lib/features";
 import { apiFetch } from "@/lib/api-client";
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Ruler, Flame } from "lucide-react";
+import { Ruler, Flame, MessageCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useCart } from "@/lib/cart/context";
+import { cartItemKey } from "@/lib/cart/validation";
 import { useI18n } from "@/lib/i18n/context";
-import { createClient } from "@/lib/supabase/client";
+import { formatAmount, formatAzn } from "@/lib/format-money";
+import { useSettings } from "@/lib/settings/context";
+import { useStorefrontAuth } from "@/lib/auth/storefront-auth";
 import { cn, getTranslatedField } from "@/lib/utils";
+import { whatsappLink } from "@/lib/whatsapp-link";
+import { dButtonVariants } from "@/components/ui/button";
 import { toastCartAdd } from "@/hooks/use-toast";
 import { WishlistButton } from "./WishlistButton";
 import { LoginModal } from "@/components/auth/LoginModal";
@@ -19,6 +24,10 @@ import { QuantityStepper } from "@/components/ui/quantity-stepper";
 import { InfoRows } from "./product-detail/InfoRows";
 import { Disclosure } from "./product-detail/Disclosure";
 import { ProductReviews } from "./product-detail/ProductReviews";
+import { VariantSelector } from "./product-detail/VariantSelector";
+import { useProductVariant } from "./product-detail/useProductVariant";
+import { filterVariantImages, isBasePriceSelection } from "@/lib/storefront/variants";
+import { needsOptionChoice } from "@/lib/storefront/option-choice";
 import { AnimatedCartButton } from "./AnimatedCartButton";
 import { StickyAddToCartBar } from "./StickyAddToCartBar";
 import { SizeGuideOverlay } from "./SizeGuideOverlay";
@@ -32,18 +41,28 @@ interface Props {
   locale: string;
   specs?: any[];
   related?: any[];
+  availabilityPending?: boolean;
 }
 
 
-export default function ProductDetail({ product, images, translation, comments: initialComments, locale, specs, related }: Props) {
+export default function ProductDetail({
+  product,
+  images,
+  translation,
+  comments = [],
+  locale,
+  specs,
+  related,
+  availabilityPending = false,
+}: Props) {
   const [qty, setQty] = useState(1);
   const primaryCtaRef = useRef<HTMLDivElement>(null);
 
   const [showLogin, setShowLogin] = useState(false);
-  const [comments, setComments] = useState(initialComments);
-  const [user, setUser] = useState<any>(null);
+  const { user } = useStorefrontAuth();
   const { addItem, updateQty, getItemQty } = useCart();
   const { t } = useI18n();
+  const { settings } = useSettings();
 
   // Size Guide state
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
@@ -59,52 +78,72 @@ export default function ProductDetail({ product, images, translation, comments: 
     enabled: !!categoryId,
   });
 
-  const cartQty = getItemQty(product.id);
+  const {
+    optionTypes,
+    variants,
+    hasOptions,
+    selectedOptions,
+    selectedVariant,
+    variantLabel,
+    selectOption,
+  } = useProductVariant(product, availabilityPending);
+  const cartKey = cartItemKey({ product_id: product.id, variant_id: selectedVariant?.id ?? null });
+  const cartQty = getItemQty(cartKey);
   const isInCart = cartQty > 0;
 
-  // Initialize qty from cart if already in cart, reset when product changes
+  // Initialize qty from cart if already in cart, reset when product/variant changes
   useEffect(() => {
     setQty(cartQty > 0 ? cartQty : 1);
-  }, [product.id, cartQty]);
-  const supabase = createClient();
+  }, [cartKey, cartQty]);
 
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }: any) => setUser(data.user ?? null));
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_: any, session: any) => setUser(session?.user ?? null));
-    return () => subscription.unsubscribe();
-  }, []);
+  const activePrice = selectedVariant ? Number(selectedVariant.price) : Number(product.price);
+  const activeSku = selectedVariant?.sku ?? product.sku;
+  const hasValidPrice = Number.isFinite(activePrice) && activePrice > 0;
+  const comboMissing = hasOptions && !selectedVariant;
+  const galleryImages = filterVariantImages(images, selectedVariant?.id);
+  const primaryImageUrl = galleryImages[0]?.url ?? images[0]?.url ?? null;
 
-  const hasValidPrice = typeof product.price === "number"
-    ? Number.isFinite(product.price) && product.price > 0
-    : Number.isFinite(Number(product.price)) && Number(product.price) > 0;
-
+  const originalPrice = product.original_price;
+  // Discounts apply only to the product's own price; a cheaper variant is not a sale.
+  const isBasePrice = isBasePriceSelection(selectedVariant, product.price);
+  const onSale = Boolean(isBasePrice && product.is_on_sale && originalPrice && originalPrice > activePrice);
   const handleAddToCart = useCallback(() => {
-    if (!hasValidPrice) return;
+    if (!hasValidPrice || comboMissing) return;
     if (isInCart) {
-      updateQty(product.id, qty);
-      toastCartAdd(t, translation.title);
+      updateQty(cartKey, qty);
+      toastCartAdd(t, variantLabel ? `${translation.title} (${variantLabel})` : translation.title);
     } else if (addItem({
       product_id: product.id,
+      ...(selectedVariant ? { variant_id: selectedVariant.id } : {}),
+      ...(variantLabel ? { variant_label: variantLabel } : {}),
       slug: product.slug,
       title: translation.title,
-      price: Number(product.price),
-      image: images[0]?.url ?? null,
+      price: activePrice,
+      ...(onSale ? { original_price: Number(originalPrice) } : {}),
+      image: primaryImageUrl,
     }, qty)) {
-      toastCartAdd(t, translation.title);
+      toastCartAdd(t, variantLabel ? `${translation.title} (${variantLabel})` : translation.title);
     }
-  }, [hasValidPrice, isInCart, updateQty, addItem, product, translation, images, qty, t]);
+  }, [hasValidPrice, comboMissing, isInCart, updateQty, cartKey, addItem, product, selectedVariant, variantLabel, translation, activePrice, onSale, originalPrice, primaryImageUrl, qty, t]);
 
-
-  const isUnlimited = product.available_quantity === null || product.availableStock === null;
-  const availableStock = typeof product.available_quantity === "number"
-    ? product.available_quantity
-    : (typeof product.availableStock === "number" ? product.availableStock : (product.stock ?? 0));
-  const inStock = isUnlimited || availableStock > 0;
-  const originalPrice = product.original_price;
-  const discount = originalPrice && originalPrice > product.price
-    ? Math.round(((originalPrice - product.price) / originalPrice) * 100)
+  const isUnlimited = selectedVariant
+    ? (!selectedVariant.track_stock || selectedVariant.available_quantity === null)
+    : (product.available_quantity === null || product.availableStock === null);
+  const availableStock = selectedVariant
+    ? (selectedVariant.available_quantity ?? 0)
+    : (typeof product.available_quantity === "number"
+        ? product.available_quantity
+        : (typeof product.availableStock === "number" ? product.availableStock : (product.stock ?? 0)));
+  const inStock = !comboMissing && (isUnlimited || availableStock > 0);
+  const isSoldOut = !availabilityPending && !comboMissing && !inStock;
+  const productContext = variantLabel ? `${translation.title} (${variantLabel})` : translation.title;
+  const whatsappHref = isSoldOut
+    ? whatsappLink(settings.contact?.phone, fill(t("ProductDetail.whatsappPrefill"), { product: productContext }))
     : null;
-  const monthlyPrice = (product.price / INSTALLMENT_MONTHS).toFixed(2);
+  const discount = isBasePrice && originalPrice && originalPrice > activePrice
+    ? Math.round(((originalPrice - activePrice) / originalPrice) * 100)
+    : null;
+  const monthlyPrice = formatAmount(activePrice / INSTALLMENT_MONTHS);
 
   const ratingsWithVal = comments.filter((c: any) => c.rating != null);
   const avgRating = ratingsWithVal.length > 0
@@ -114,7 +153,6 @@ export default function ProductDetail({ product, images, translation, comments: 
   const getRelatedTitle = (p: any) =>
     getTranslatedField(p.product_translations, locale, "title", t("StoreBrowse.product.fallbackTitle"));
 
-  const onSale = Boolean(originalPrice && originalPrice > product.price);
   const relatedCards = (related ?? []).map((p: any) => ({
     id: p.id,
     slug: p.slug,
@@ -128,15 +166,17 @@ export default function ProductDetail({ product, images, translation, comments: 
     availableStock: p.available_quantity,
     available_quantity: p.available_quantity,
     brand: p.brand,
+    fromPrice: p.fromPrice,
+    variantCount: p.variantCount,
   }));
 
   return (
     <div className="pt-1 pb-16 md:pt-2 md:pb-20">
       <div className="grid gap-5 md:gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-14">
         <ProductGallery
-          images={images}
+          images={galleryImages}
           title={translation.title}
-          badge={product.is_on_sale ? (
+          badge={onSale ? (
             <span className="rounded-md bg-destructive px-2.5 py-1 text-sm font-semibold tabular-nums text-destructive-foreground">
               {discount ? fill(t("StoreBrowse.product.discount"), { percent: discount }) : t("ProductCard.sale")}
             </span>
@@ -146,9 +186,9 @@ export default function ProductDetail({ product, images, translation, comments: 
         {/* Buy box (Product board): sticky beside the gallery on desktop */}
         <div className="d-rise flex min-w-0 flex-col gap-4 md:gap-5 lg:sticky lg:top-24">
           <div className="flex flex-col gap-1.5 md:gap-2">
-            {(product.brand || product.sku) && (
+            {(product.brand || activeSku) && (
               <p className="text-sm text-muted-foreground">
-                {[product.brand, product.sku].filter(Boolean).join(" · ")}
+                {[product.brand, activeSku].filter(Boolean).join(" · ")}
               </p>
             )}
             <h1 className="text-[24px] leading-[1.2] font-semibold tracking-[-0.02em] sm:text-[28px] sm:leading-[1.15] md:text-[32px] lg:text-[36px] lg:leading-[1.1] lg:tracking-[-0.03em]">
@@ -159,12 +199,12 @@ export default function ProductDetail({ product, images, translation, comments: 
 
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <PriceRoll value={Number(product.price)} className={cn("text-[28px] md:text-[32px]", onSale && "text-destructive")} />
+              <PriceRoll value={activePrice} className={cn("text-[28px] md:text-[32px]", onSale && "text-destructive")} />
               {onSale && (
-                <span className="text-lg font-medium text-muted-foreground tabular-nums line-through">{Number(originalPrice).toFixed(2)} AZN</span>
+                <span className="text-lg font-medium text-muted-foreground tabular-nums line-through">{formatAzn(originalPrice)}</span>
               )}
               {product.is_deal_of_day && (
-                <span className="inline-flex items-center gap-1 self-center rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning">
+                <span className="inline-flex items-center gap-1 self-center rounded-full bg-warning/10 px-2.5 py-1 text-xs font-semibold text-warning-text">
                   <Flame size={13} aria-hidden />
                   {t("ProductDetail.dealOfDay")}
                 </span>
@@ -177,16 +217,43 @@ export default function ProductDetail({ product, images, translation, comments: 
             )}
           </div>
 
+          {hasOptions && (
+            <VariantSelector
+              optionTypes={optionTypes}
+              variants={variants}
+              selected={selectedOptions}
+              availabilityPending={availabilityPending}
+              onSelect={selectOption}
+            />
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <p className={cn("text-sm font-medium", !inStock ? "text-destructive" : !isUnlimited && availableStock < 10 ? "text-warning" : "text-success")}>
-              {!inStock
-                ? t("StoreBrowse.product.outOfStock")
-                : !isUnlimited && availableStock < 10
-                ? fill(t("StoreBrowse.product.lastFew"), { count: availableStock })
-                : t("StoreBrowse.product.inStock")}
-            </p>
+            {availabilityPending ? (
+              <p className="text-sm font-medium text-muted-foreground" aria-busy="true">
+                {t("Common.loading")}
+              </p>
+            ) : comboMissing ? (
+              <p className="text-sm font-medium text-destructive">{t("ProductDetail.variantUnavailable")}</p>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                {!inStock && (
+                  <span className="inline-flex items-center rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-semibold text-destructive">
+                    {t("ProductDetail.soldOutBadge")}
+                  </span>
+                )}
+                <p className={cn("text-sm font-medium", !inStock ? "text-destructive" : !isUnlimited && availableStock < 10 ? "text-warning" : "text-success")}>
+                  {!inStock
+                    ? needsOptionChoice(variants.length)
+                      ? t("ProductDetail.variantOutOfStock")
+                      : t("StoreBrowse.product.outOfStock")
+                    : !isUnlimited && availableStock < 10
+                    ? fill(t("StoreBrowse.product.lastFew"), { count: availableStock })
+                    : t("StoreBrowse.product.inStock")}
+                </p>
+              </div>
+            )}
             {/* Size Guide link — only renders if size guide data exists (Req 7.1, 7.7) */}
-            {inStock && sizeGuide && (
+            {!availabilityPending && inStock && sizeGuide && (
               <button
                 ref={sizeGuideTriggerRef}
                 type="button"
@@ -201,7 +268,7 @@ export default function ProductDetail({ product, images, translation, comments: 
 
           {/* Quantity, cart and wishlist */}
           <div className="flex flex-col gap-2.5 sm:flex-row">
-            {inStock && (
+            {!availabilityPending && inStock && (
               <QuantityStepper
                 value={qty}
                 onDecrease={() => setQty(Math.max(1, qty - 1))}
@@ -214,9 +281,15 @@ export default function ProductDetail({ product, images, translation, comments: 
               <div ref={primaryCtaRef} className="min-w-0 flex-1">
                 <AnimatedCartButton
                   onAdd={handleAddToCart}
-                  disabled={!inStock || !hasValidPrice}
+                  disabled={availabilityPending || !inStock || !hasValidPrice}
                   label={
-                    !inStock
+                    availabilityPending
+                      ? isInCart
+                        ? t("ProductDetail.updateCart")
+                        : t("ProductDetail.addToCart")
+                      : comboMissing
+                      ? t("ProductDetail.variantUnavailable")
+                      : !inStock
                       ? t("ProductDetail.outOfStock")
                       : isInCart
                       ? t("ProductDetail.updateCart")
@@ -235,6 +308,18 @@ export default function ProductDetail({ product, images, translation, comments: 
               />
             </div>
           </div>
+
+          {whatsappHref && (
+            <a
+              href={whatsappHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={cn(dButtonVariants({ variant: "outline", size: "lg" }), "w-full")}
+            >
+              <MessageCircle aria-hidden />
+              {t("ProductDetail.whatsappContact")}
+            </a>
+          )}
 
           <InfoRows locale={locale} />
         </div>
@@ -301,13 +386,16 @@ export default function ProductDetail({ product, images, translation, comments: 
       <StickyAddToCartBar
         product={{
           product_id: product.id,
+          ...(selectedVariant ? { variant_id: selectedVariant.id } : {}),
+          ...(variantLabel ? { variant_label: variantLabel } : {}),
           slug: product.slug,
           title: translation.title,
-          price: product.price,
+          price: activePrice,
           original_price: onSale ? Number(originalPrice) : null,
-          image: images[0]?.url ?? null,
-          stock: isUnlimited ? null : availableStock,
+          image: primaryImageUrl,
+          stock: availabilityPending ? null : comboMissing ? 0 : isUnlimited ? null : availableStock,
         }}
+        disabled={availabilityPending || comboMissing}
         primaryCtaRef={primaryCtaRef}
       />
     </div>

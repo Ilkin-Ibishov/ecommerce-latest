@@ -16,7 +16,7 @@ import { useAdminRole } from "@/lib/hooks/useAdminRole";
 import { usePreparingStep } from "@/lib/hooks/usePreparingStep";
 import { Notice } from "@/components/ui/notice";
 import { cn } from "@/lib/utils";
-import { formatDateTime } from "@/lib/format-date";
+import { formatDate, formatDateTime } from "@/lib/format-date";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { Badge } from "@/components/ui/badge";
 import { OrderTimeline } from "@/components/admin/sell-ui/OrderTimeline";
@@ -55,7 +55,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
     apiError, order, loading, loadError, loadOrder, newStatus, setNewStatus, saving, saved, error, setError,
     statusErrorMsg, setStatusErrorMsg, feeErrorMsg, setFeeErrorMsg, feeRequiredError, setFeeRequiredError,
     deliveryFeeInput, setDeliveryFeeInput, feeSaving, feeSaved, adminNotes, setAdminNotes, notesSaving, notesSaved,
-    handleSaveStatus, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
+    handleSaveStatus, handleAcceptOrder, handleSaveFee, handleSaveNotes, refused, setRefused, cancelReason, setCancelReason, cancellation,
     windowInput, setWindowInput,
   } = useOrderDetail(id);
   const getStatusLabel = getStatusLabelFactory(t, order?.is_pickup === true);
@@ -143,6 +143,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       feeRequiredError={feeRequiredError}
       handleSaveFee={handleSaveFee}
       handleSaveStatus={handleSaveStatus}
+      onAcceptOrder={handleAcceptOrder}
     />
   ) : null;
 
@@ -171,7 +172,7 @@ export default function OrderDetailPage({ id }: { id: string }) {
       {/* Print-only store header */}
       <div className="hidden print:block border-b pb-4 mb-4">
         <p className="text-lg font-bold">{t("Admin.OrderDetail.deliveryReceipt")}</p>
-        <p className="text-sm text-gray-500">{new Date(order.created_at).toLocaleDateString(locale, { year: "numeric", month: "long", day: "numeric" })}</p>
+        <p className="text-sm text-gray-500">{formatDate(order.created_at)}</p>
       </div>
 
       <section aria-label={t("Admin.SellUi.orderRoad")} className={cn(D_PANEL_MUTED, "no-print")}>

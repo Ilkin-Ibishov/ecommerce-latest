@@ -1,3 +1,4 @@
+import { UUID_RE as UUID } from "../../lib/param";
 import { Router, type Request, type Response } from "express";
 import {
   CreateCounterCustomerBody, SetCounterCustomerLimitBody, RecordCounterRepaymentBody, RecordCounterWriteOffBody,
@@ -6,6 +7,7 @@ import {
 import { requireTeam, guard } from "../../middlewares/requireTeam";
 import { writeAudit } from "../../lib/audit";
 import { sendDbError } from "../../lib/db-error";
+import { debtsOf, loadOpenDebts } from "../../lib/counter-debts";
 import { normalisePhone, phoneDigits } from "../../lib/till-phone";
 
 // S6 till customers, their debt and the till's limits (docs/archive/design-notes/s6-till-payments.md §4, rules §5–§6).
@@ -14,15 +16,9 @@ import { normalisePhone, phoneDigits } from "../../lib/till-phone";
 // store's debt lock.
 const router = Router();
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-async function debtsOf(req: Request, customerId: string | null) {
-  return req.admin!.rpc("counter_customer_debts", { p_store_id: req.admin!.storeId, p_customer_id: customerId ?? undefined });
-}
-
 router.get("/admin/counter/customers", requireTeam, guard("GET /admin/counter/customers"), async (req: Request, res: Response): Promise<void> => {
   const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
-  const { data, error } = await debtsOf(req, null);
+  const { data, error } = await debtsOf(req.admin!, null);
   if (error) {
     sendDbError(req, res, error);
     return;
@@ -53,7 +49,7 @@ router.post("/admin/counter/customers", requireTeam, guard("POST /admin/counter/
     return;
   }
   writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "create_counter_customer", entityType: "counter_customer", entityId: data.id, details: {} });
-  const debts = await debtsOf(req, data.id);
+  const debts = await debtsOf(req.admin!, data.id);
   res.status(201).json(debts.data?.[0] ?? { customer_id: data.id });
 });
 
@@ -64,7 +60,7 @@ router.get("/admin/counter/customers/:id", requireTeam, guard("GET /admin/counte
     return;
   }
   const [debts, sales, entries] = await Promise.all([
-    debtsOf(req, id),
+    debtsOf(req.admin!, id),
     req.admin!.from("counter_sales")
       .select("id, sale_number, posting_date, resolved_at, status, total_amount, counter_sale_payments ( method, amount )")
       .eq("customer_id", id).order("posting_date", { ascending: false }).limit(200),
@@ -110,7 +106,7 @@ router.patch("/admin/counter/customers/:id/limit", requireTeam, guard("PATCH /ad
   }
   // Rules §5: a limit change is logged with the old and the new value, who and when.
   writeAudit({ admin: req.admin!, req, actorId: req.user!.id, action: "set_counter_customer_limit", entityType: "counter_customer", entityId: id, details: { old: old.data.debt_limit, new: limit } });
-  const debts = await debtsOf(req, id);
+  const debts = await debtsOf(req.admin!, id);
   res.json(debts.data?.[0] ?? {});
 });
 
@@ -176,21 +172,12 @@ router.post("/admin/counter/debt-entries/:id/reverse", requireTeam, guard("POST 
 });
 
 router.get("/admin/counter/debts", requireTeam, guard("GET /admin/counter/debts"), async (req: Request, res: Response): Promise<void> => {
-  const [debts, settings] = await Promise.all([
-    debtsOf(req, null),
-    req.admin!.rpc("counter_settings_effective", { p_store_id: req.admin!.storeId }),
-  ]);
-  const err = debts.error ?? settings.error;
-  if (err) {
-    sendDbError(req, res, err);
+  const { data, error } = await loadOpenDebts(req.admin!);
+  if (error) {
+    sendDbError(req, res, error, { logMessage: "Failed to load the store's open debts and cap" });
     return;
   }
-  // Rules §6: the debts page lists who owes, oldest debt first.
-  const items = (debts.data ?? []).filter((c) => c.balance > 0)
-    .sort((a, b) => String(a.owed_since).localeCompare(String(b.owed_since)));
-  const open = items.reduce((s, c) => s + Math.round(c.balance * 100), 0) / 100;
-  const st = settings.data;
-  res.json({ items, open_debt: open, cap_enabled: st?.debt_cap_enabled ?? true, cap_amount: st?.debt_cap_amount ?? 1000 });
+  res.json(data);
 });
 
 export default router;

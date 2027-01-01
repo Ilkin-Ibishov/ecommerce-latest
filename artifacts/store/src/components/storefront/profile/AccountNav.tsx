@@ -5,6 +5,7 @@ import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { useSlidingIndicator } from "@/components/ui/use-sliding-indicator";
 import { SlidingIndicator } from "@/components/ui/sliding-indicator";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export type AccountTab = "orders" | "profile" | "address";
 
@@ -12,6 +13,7 @@ export const ACCOUNT_TABS: AccountTab[] = ["orders", "profile", "address"];
 
 interface AccountNavProps {
   name: string;
+  nameLoading?: boolean;
   phone: string;
   tab: AccountTab;
   onTab: (tab: AccountTab) => void;
@@ -25,7 +27,7 @@ interface AccountNavProps {
  * "Sign out" under them. Phone and tablet: the greeting on top and the sections as tabs with an ink
  * underline that slides to the chosen tab.
  */
-export function AccountNav({ name, phone, tab, onTab, ordersCount, locale, onSignOut }: AccountNavProps) {
+export function AccountNav({ name, nameLoading = false, phone, tab, onTab, ordersCount, locale, onSignOut }: AccountNavProps) {
   const { t } = useI18n();
   const listRef = useRef<HTMLDivElement>(null);
   const labels: Record<AccountTab, string> = {
@@ -53,9 +55,13 @@ export function AccountNav({ name, phone, tab, onTab, ordersCount, locale, onSig
     <nav aria-label={t("StoreBuy.account.sections")} className="flex flex-col gap-4 lg:sticky lg:top-24 lg:gap-1">
       <div className="flex items-start justify-between gap-3 lg:block lg:pb-5">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <p className="truncate text-2xl font-bold tracking-tight text-ink lg:font-semibold">
-            {t("StoreBuy.account.hello").replace("{name}", name)}
-          </p>
+          {nameLoading ? (
+            <Skeleton className="h-7 w-40 rounded-md" aria-hidden="true" />
+          ) : (
+            <p className="truncate text-2xl font-bold tracking-tight text-ink lg:font-semibold">
+              {t("StoreBuy.account.hello").replace("{name}", name)}
+            </p>
+          )}
           {phone && <p className="tabular text-sm text-muted-foreground">{phone}</p>}
         </div>
         <button

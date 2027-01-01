@@ -118,7 +118,9 @@ export function useCounterSale({ lines, displayedTotal, legs, customerId, discou
         : data.status === "needs_owner"
         ? { kind: "needs_owner", text: t("Admin.Counter.saleNeedsOwner").replace("{saleNumber}", String(data.sale_number)), saleId: data.id }
         : { kind: "posted", text: t("Admin.Counter.salePosted").replace("{saleNumber}", String(data.sale_number)), saleId: data.id });
-      setCompletedReceipt({ id: data.id, tendered: finalTendered, change: finalChange });
+      if (data.status !== "needs_owner") {
+        setCompletedReceipt({ id: data.id, tendered: finalTendered, change: finalChange });
+      }
       captureEvent("admin_counter_sale_completed", {
         status: data.status === "needs_owner" ? "needs_owner" : "posted",
         payment_count: legs.length,

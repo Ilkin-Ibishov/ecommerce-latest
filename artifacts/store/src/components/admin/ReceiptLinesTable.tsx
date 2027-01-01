@@ -60,8 +60,15 @@ export function ReceiptLinesTable({
   const [costDrafts, setCostDrafts] = useState<Record<string, string>>({});
   // Lines whose cost a seller saved in this visit; the server never tells a seller which lines have one.
   const [savedCostIds, setSavedCostIds] = useState<Set<string>>(() => new Set());
-  const [savingLineId, setSavingLineId] = useState<string | null>(null);
+  const [savingCells, setSavingCells] = useState<Set<string>>(() => new Set());
   const [rowError, setRowError] = useState<string | null>(null);
+  const setCellSaving = (key: string, on: boolean) =>
+    setSavingCells((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(key);
+      else next.delete(key);
+      return next;
+    });
 
   // Drafts hold only what the user is typing; untouched rows show server values.
   const qtyValue = (line: ReceiptLineItem) => qtyDrafts[line.id] ?? String(line.quantity);
@@ -91,7 +98,8 @@ export function ReceiptLinesTable({
       return;
     }
 
-    setSavingLineId(line.id);
+    const cellKey = `${line.id}:qty`;
+    setCellSaving(cellKey, true);
     setRowError(null);
     try {
       await onUpdateLine(line.id, { quantity: parsed });
@@ -100,15 +108,12 @@ export function ReceiptLinesTable({
       setRowError(t(receiptErrorKey(err)));
       clearDraft(setQtyDrafts, line.id);
     } finally {
-      setSavingLineId(null);
+      setCellSaving(cellKey, false);
     }
   };
 
-  const commitUnitCost = async (line: ReceiptLineItem) => {
+  const saveUnitCost = async (line: ReceiptLineItem, parsed: number) => {
     if (!onUpdateLine) return;
-    const raw = costValue(line).trim();
-    if (raw === "") return;
-    const parsed = Number(raw);
     if (!Number.isFinite(parsed) || parsed < 0) {
       setRowError(t("Admin.Receipts.costNonNegative"));
       clearDraft(setCostDrafts, line.id);
@@ -119,7 +124,8 @@ export function ReceiptLinesTable({
       return;
     }
 
-    setSavingLineId(line.id);
+    const cellKey = `${line.id}:cost`;
+    setCellSaving(cellKey, true);
     setRowError(null);
     try {
       await onUpdateLine(line.id, { unit_cost: parsed });
@@ -129,8 +135,14 @@ export function ReceiptLinesTable({
       setRowError(t(receiptErrorKey(err)));
       clearDraft(setCostDrafts, line.id);
     } finally {
-      setSavingLineId(null);
+      setCellSaving(cellKey, false);
     }
+  };
+
+  const commitUnitCost = async (line: ReceiptLineItem) => {
+    const raw = costValue(line).trim();
+    if (raw === "") return;
+    await saveUnitCost(line, Number(raw));
   };
 
   const costCell = (line: ReceiptLineItem, title: string, missingCost: boolean, disabled: boolean) => (
@@ -148,6 +160,11 @@ export function ReceiptLinesTable({
         if (rowError) setRowError(null);
       }}
       onCommit={() => void commitUnitCost(line)}
+      onApplyLastCost={
+        missingCost && line.last_unit_cost != null
+          ? (value) => void saveUnitCost(line, value)
+          : undefined
+      }
     />
   );
 
@@ -197,7 +214,9 @@ export function ReceiptLinesTable({
               const sku = line.sku ?? line.variant_id.slice(0, 8);
               const uom = unitLabel(t, line.unit_of_measure);
               const missingCost = isDraft && seesCost && line.unit_cost == null;
-              const isSaving = savingLineId === line.id;
+              const qtySaving = savingCells.has(`${line.id}:qty`);
+              const costSaving = savingCells.has(`${line.id}:cost`);
+              const hasLastCost = line.last_unit_cost != null;
 
               return (
                 <tr
@@ -212,7 +231,7 @@ export function ReceiptLinesTable({
                       {missingCost && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-amber-500/15 text-amber-700 dark:text-amber-300">
                           <AlertTriangle size={11} aria-hidden="true" />
-                          {t("Admin.Receipts.missingCost")}
+                          {t(hasLastCost ? "Admin.Receipts.missingCostThisReceipt" : "Admin.Receipts.missingCost")}
                         </span>
                       )}
                     </div>
@@ -227,7 +246,7 @@ export function ReceiptLinesTable({
                           inputMode="numeric"
                           min="1"
                           step="1"
-                          disabled={isSaving}
+                          disabled={qtySaving}
                           aria-label={`${t("Admin.Receipts.quantity")} ${title}`}
                           value={qtyDrafts[line.id] ?? String(line.quantity)}
                           onChange={(e) => {
@@ -254,13 +273,13 @@ export function ReceiptLinesTable({
                   </td>
                   {!seesCost && isDraft && (
                     <td data-label={t("Admin.Receipts.invoiceCost")} className="px-4 py-3 text-right font-mono text-xs">
-                      {onUpdateLine && costCell(line, title, missingCost, isSaving)}
+                      {onUpdateLine && costCell(line, title, missingCost, costSaving)}
                     </td>
                   )}
                   {seesCost && (
                     <>
                       <td data-label={t("Admin.Receipts.unitCost")} className="px-4 py-3 text-right font-mono text-xs">
-                        {isDraft && onUpdateLine ? costCell(line, title, missingCost, isSaving) : formatAzn(line.unit_cost)}
+                        {isDraft && onUpdateLine ? costCell(line, title, missingCost, costSaving) : formatAzn(line.unit_cost)}
                       </td>
                       <td data-label={t("Admin.Receipts.totalCost")} className="px-4 py-3 text-right tabular font-medium text-xs">
                         {formatAzn(line.total_cost)}
@@ -277,7 +296,7 @@ export function ReceiptLinesTable({
                       <button
                         type="button"
                         onClick={() => void onDeleteLine(line.id)}
-                        disabled={isSaving}
+                        disabled={qtySaving || costSaving}
                         className="inline-flex items-center justify-center p-1 max-md:min-w-10 rounded text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition disabled:opacity-50"
                         title={t("Admin.Common.delete")}
                         aria-label={`${t("Admin.Common.delete")} ${title}`}

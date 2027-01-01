@@ -65,7 +65,7 @@ export function ReceiptHeaderCard({ receipt, isDraft, isPosted, canEdit, seesCos
           <span
             className={`px-2.5 py-1 text-xs font-semibold rounded-full ${
               isDraft
-                ? "bg-warning/10 text-warning"
+                ? "bg-warning/10 text-warning-text"
                 : isPosted
                   ? "bg-success/10 text-success"
                   : "bg-destructive/10 text-destructive"

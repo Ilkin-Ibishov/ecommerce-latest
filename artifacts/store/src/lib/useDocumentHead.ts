@@ -52,7 +52,10 @@ export function useDocumentHead({
     if (title) {
       document.title = title;
     }
-    upsertMeta("description", description);
+    const trimmedDescription = description?.trim();
+    if (trimmedDescription) {
+      upsertMeta("description", trimmedDescription);
+    }
     upsertMeta("robots", noindex ? "noindex, nofollow" : undefined);
     const canonicalUrl =
       canonical ??

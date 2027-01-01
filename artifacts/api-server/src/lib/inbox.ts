@@ -27,8 +27,17 @@ export const NEEDS_YOU_PERMISSIONS: Readonly<Record<NeedsYouKey, readonly Permis
   reviews_pending: ["reviews.moderate"],
 };
 
+export const needsYouSchema = z.array(
+  z.object({
+    key: z.string(),
+    count: z.number().int().nonnegative(),
+  })
+);
+
+/** The bell count and the pill counts, from one request. */
 export const countResponseSchema = z.object({
   count: z.number().int().nonnegative(),
+  needs_you: needsYouSchema,
 });
 
 export const inboxEventSchema = z.object({
@@ -63,12 +72,7 @@ export const inboxEventSchema = z.object({
 });
 
 export const inboxResponseSchema = z.object({
-  needs_you: z.array(
-    z.object({
-      key: z.string(),
-      count: z.number().int().nonnegative(),
-    })
-  ),
+  needs_you: needsYouSchema,
   events: z.array(inboxEventSchema).nullable(),
   seen_at: z.string().nullable(),
   events_total: z.number().int().nonnegative().nullable().optional(),

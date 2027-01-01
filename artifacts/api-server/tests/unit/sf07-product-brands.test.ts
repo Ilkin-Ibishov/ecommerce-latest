@@ -35,6 +35,7 @@ async function invokeBrands(query: Record<string, string> = {}) {
     query,
     params: {},
     headers: {},
+    store: { id: "00000000-0000-4000-8000-000000000001" },
     log: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
   } as unknown as Request;
   const res = {

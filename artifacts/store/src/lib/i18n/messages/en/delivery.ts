@@ -16,6 +16,7 @@ const part = {
     freeRemaining: "free with {amount} AZN more",
     eta: "{min}-{max} days",
     etaOne: "{days} days",
+    etaSingular: "{days} day",
     pickup: "Pick up at the store",
     loadFailed: "The delivery methods failed to load.",
     methodUnavailable: "The delivery method you chose is no longer available. Choose again.",

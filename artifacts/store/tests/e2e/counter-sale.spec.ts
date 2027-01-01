@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createStockedVariant } from "../../../api-server/tests/helpers/stocked-variant";
 import { ADMIN_STATE, loginAsAdmin } from "../helpers/admin-auth";
@@ -119,6 +119,51 @@ async function runFavoriteThenScan(page: Page, db: SupabaseClient, variantId: st
   }
 }
 
+// #872 (TILL-1 AC 12, 13 and the focus claims): a category in the till's left menu holding this test's product. Each
+// test makes its own, so the two widths running at the same time never share one, and takes it out again.
+async function withCategory(db: SupabaseClient, variantId: string, run: (title: string) => Promise<void>) {
+  const { data: variant, error } = await db.from("product_variants").select("product_id").eq("id", variantId).single();
+  if (error || !variant) throw new Error(`product_variants: ${error?.message}`);
+  const title = `e2e-menu-${crypto.randomUUID()}`;
+  const { data: category, error: catErr } = await db.from("categories").insert({ slug: title }).select("id").single();
+  if (catErr || !category) throw new Error(`categories insert: ${catErr?.message}`);
+  try {
+    const { error: linkErr } = await db.from("product_categories").insert({ product_id: variant.product_id, category_id: category.id });
+    if (linkErr) throw new Error(`product_categories insert: ${linkErr.message}`);
+    await run(title);
+  } finally {
+    // Left behind, the category would show on the shared e2e store's other tills.
+    const unlinked = await db.from("product_categories").delete().eq("category_id", category.id);
+    const removed = await db.from("categories").delete().eq("id", category.id);
+    const failed = unlinked.error ?? removed.error;
+    if (failed) throw new Error(`category cleanup: ${failed.message}`);
+  }
+}
+
+/** #921: in view is not uncovered. The point in the middle of the element must land on the element itself (an overlay
+ * with pointer-events: none is not seen, and only the middle is tested). */
+async function expectUncovered(target: Locator, what: string) {
+  await expect.poll(() => target.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return hit !== null && (hit === el || el.contains(hit));
+  }), `${what} is not covered by the open list`).toBe(true);
+}
+
+/** Opens the category's list from the menu, with one line on the receipt, and checks the scan box keeps the focus. */
+async function openCategoryList(page: Page, barcode: string, title: string) {
+  await page.goto("/admin/counter");
+  const scan = page.getByRole("textbox", { name: "Barcode or product name" });
+  await expect(scan).toBeFocused({ timeout: 20000 });
+  await page.keyboard.type(barcode);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("ul.divide-y li").first()).toBeVisible({ timeout: 10000 });
+  await page.getByRole("group", { name: "Product lists" }).getByRole("button", { name: title, exact: true }).click({ timeout: 20000 });
+  await expect(page.getByRole("region", { name: title, exact: true })).toBeVisible();
+  await expect(scan, "a menu press leaves the focus in the scan box").toBeFocused();
+  return scan;
+}
+
 test.describe("Counter Screen E2E", () => {
   let db: SupabaseClient;
   let actor: string;
@@ -150,6 +195,27 @@ test.describe("Counter Screen E2E", () => {
     });
   });
 
+  test.describe("Desktop 1366x768 with a list open (#872)", () => {
+    test.use({ viewport: { width: 1366, height: 768 } });
+
+    test("the total and Complete stay in view and uncovered, and Esc gives the focus back to the scan box", async ({ page }) => {
+      await loginAsAdmin(page);
+      const { variantId, barcode } = await createVariantWithBarcode(db, actor);
+      await withCategory(db, variantId, async (title) => {
+        const scan = await openCategoryList(page, barcode, title);
+        const total = page.getByLabel("Payment", { exact: true }).getByText("4.00 AZN");
+        const complete = page.getByRole("button", { name: "Complete" });
+        await expect(total).toBeInViewport();
+        await expect(complete).toBeInViewport();
+        await expectUncovered(total, "the total");
+        await expectUncovered(complete, "Complete");
+        await page.keyboard.press("Escape");
+        await expect(page.getByRole("region", { name: title, exact: true })).toHaveCount(0);
+        await expect(scan, "Esc closes the list and the scan box keeps the focus").toBeFocused();
+      });
+    });
+  });
+
   test.describe("Phone Viewport", () => {
     test.use({ viewport: { width: 375, height: 812 } });
 
@@ -163,6 +229,19 @@ test.describe("Counter Screen E2E", () => {
       await loginAsAdmin(page);
       const { variantId, barcode } = await createVariantWithBarcode(db, actor);
       await runFavoriteThenScan(page, db, variantId, barcode);
+    });
+  });
+
+  test.describe("Phone 390 px with a list open (#872)", () => {
+    test.use({ viewport: { width: 390, height: 844 } });
+
+    test("the page has no sideways scroll with the menu strip and a list open", async ({ page }) => {
+      await loginAsAdmin(page);
+      const { variantId, barcode } = await createVariantWithBarcode(db, actor);
+      await withCategory(db, variantId, async (title) => {
+        await openCategoryList(page, barcode, title);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+      });
     });
   });
 });

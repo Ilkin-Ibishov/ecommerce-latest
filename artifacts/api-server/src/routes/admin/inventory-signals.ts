@@ -6,23 +6,11 @@ import { logger } from "../../lib/logger";
 import { sendDbError } from "../../lib/db-error";
 import { fetchAllPaged } from "../../lib/pagination";
 import { reportRequestError } from "../../lib/observability";
+import {
+  getSignalSettings, getSignalsClient, loadSignalsSummary, lowStockRowSchema,
+} from "../../lib/inventory/signals-summary";
 
 const router = Router();
-
-const lowStockRowSchema = z.object({
-  variant_id: z.string().uuid(),
-  product_id: z.string().uuid(),
-  product_title: z.string().nullable(),
-  variant_sku: z.string().nullable(),
-  barcode: z.string().nullable(),
-  unit_of_measure: z.string().nullable(),
-  on_hand: z.coerce.number(),
-  reserved_quantity: z.coerce.number(),
-  available_quantity: z.coerce.number(),
-  threshold: z.coerce.number(),
-  status: z.enum(["out", "low"]),
-});
-type LowStockRow = z.infer<typeof lowStockRowSchema>;
 
 const deadStockRowSchema = z.object({
   variant_id: z.string().uuid(),
@@ -59,7 +47,6 @@ const reorderSuggestionRowSchema = z.object({
   suggested_qty: z.coerce.number().nullable(),
   has_enough_data: z.boolean(),
 });
-type ReorderSuggestionRow = z.infer<typeof reorderSuggestionRowSchema>;
 
 const availabilityRowSchema = z.object({
   product_id: z.string().uuid(),
@@ -71,64 +58,19 @@ const availabilityRowSchema = z.object({
 });
 type AvailabilityRow = z.infer<typeof availabilityRowSchema>;
 
-type RpcResult = { data: unknown; error: { message: string } | null };
-interface FilterableRpc extends PromiseLike<RpcResult> {
-  in(column: "variant_id", values: string[]): PromiseLike<RpcResult>;
-}
-
-interface SignalsRpcClient {
-  rpc(fn: "get_low_stock_signals", args: { p_search: string | null; p_status: string | null }): Promise<{ data: unknown; error: { message: string } | null }>;
-  rpc(fn: "get_dead_stock_signals", args: { p_days: number }): FilterableRpc;
-  rpc(fn: "get_reorder_suggestions", args: { p_window_days: number; p_target_days: number; p_min_sales: number }): Promise<{ data: unknown; error: { message: string } | null }>;
-}
-
-function getSignalsClient(admin: unknown): SignalsRpcClient {
-  return admin as unknown as SignalsRpcClient;
+function parseFailed(req: Request, res: Response, error: z.ZodError, label: string): void {
+  (req.log || logger).error({ issues: error.issues }, `Failed to parse ${label}`);
+  reportRequestError(req, error, `Failed to parse ${label}`);
+  res.status(500).json({ error: "Failed to parse inventory signals data" });
 }
 
 function parseSignals<T>(req: Request, res: Response, schema: z.ZodType<T>, data: unknown, label: string): T | null {
   const parsed = schema.safeParse(data ?? []);
   if (!parsed.success) {
-    (req.log || logger).error({ issues: parsed.error.issues }, `Failed to parse ${label}`);
-    reportRequestError(req, parsed.error, `Failed to parse ${label}`);
-    res.status(500).json({ error: "Failed to parse inventory signals data" });
+    parseFailed(req, res, parsed.error, label);
     return null;
   }
   return parsed.data;
-}
-
-export interface SignalSettings {
-  deadStockDays: number;
-  reorderTargetDays: number;
-  reorderWindowDays: number;
-  reorderMinSales: number;
-}
-
-const DEFAULT_SIGNAL_SETTINGS: SignalSettings = {
-  deadStockDays: 90,
-  reorderTargetDays: 60,
-  reorderWindowDays: 28,
-  reorderMinSales: 3,
-};
-
-function parsePositiveIntSetting(value: string | undefined, defaultValue: number): number {
-  if (value === undefined) return defaultValue;
-  const num = Number(value);
-  return Number.isInteger(num) && num >= 1 ? num : defaultValue;
-}
-
-export function parseSignalSettings(rows: { key: string; value: string }[]): SignalSettings {
-  const map = new Map<string, string>();
-  for (const row of rows) {
-    map.set(row.key, row.value);
-  }
-
-  return {
-    deadStockDays: parsePositiveIntSetting(map.get("dead_stock_days"), DEFAULT_SIGNAL_SETTINGS.deadStockDays),
-    reorderTargetDays: parsePositiveIntSetting(map.get("reorder_target_days"), DEFAULT_SIGNAL_SETTINGS.reorderTargetDays),
-    reorderWindowDays: parsePositiveIntSetting(map.get("reorder_velocity_window_days"), DEFAULT_SIGNAL_SETTINGS.reorderWindowDays),
-    reorderMinSales: parsePositiveIntSetting(map.get("reorder_min_sales"), DEFAULT_SIGNAL_SETTINGS.reorderMinSales),
-  };
 }
 
 function parseQueryPositiveInt(param: unknown): number | null {
@@ -143,72 +85,19 @@ const variantIdsQuerySchema = z
   .transform((s) => s.split(","))
   .pipe(z.array(z.string().uuid()).min(1).max(100));
 
-async function getSignalSettings(req: Request): Promise<SignalSettings> {
-  try {
-    const admin = storeDb(req);
-    const { data, error } = await admin
-      .from("store_settings")
-      .select("key, value")
-      .in("key", [
-        "dead_stock_days",
-        "reorder_target_days",
-        "reorder_velocity_window_days",
-        "reorder_min_sales",
-      ]);
-
-    if (error) {
-      (req.log || logger).error({ error: error.message }, "Failed to fetch store_settings for inventory signals");
-      return parseSignalSettings([]);
-    }
-
-    return parseSignalSettings((data ?? []) as { key: string; value: string }[]);
-  } catch (err) {
-    (req.log || logger).error({ err }, "Exception fetching store_settings for inventory signals");
-    return parseSignalSettings([]);
-  }
-}
-
-// GET /admin/inventory/signals/summary — Dashboard counts
+// GET /admin/inventory/signals/summary — Dashboard counts and the low-stock list they are counted from
 router.get("/admin/inventory/signals/summary", requireTeam, guard("GET /admin/inventory/signals/summary"), async (req: Request, res: Response): Promise<void> => {
-  const admin = storeDb(req);
-  const seesReorder = can(req, "stock.adjust"); // #538 §9.2: the reorder count needs stock.adjust
-  const client = getSignalsClient(admin);
-  const settings = await getSignalSettings(req);
-
-  const [lowRes, deadRes, reorderRes] = await Promise.all([
-    client.rpc("get_low_stock_signals", { p_search: null, p_status: null }),
-    client.rpc("get_dead_stock_signals", { p_days: settings.deadStockDays }),
-    seesReorder
-      ? client.rpc("get_reorder_suggestions", {
-          p_window_days: settings.reorderWindowDays,
-          p_target_days: settings.reorderTargetDays,
-          p_min_sales: settings.reorderMinSales,
-        })
-      : Promise.resolve({ data: [] as unknown, error: null }),
-  ]);
-
-  if (lowRes.error) { sendDbError(req, res, lowRes.error); return; }
-  if (deadRes.error) { sendDbError(req, res, deadRes.error); return; }
-  if (reorderRes.error) { sendDbError(req, res, reorderRes.error); return; }
-
-  const lowRows = parseSignals(req, res, z.array(lowStockRowSchema), lowRes.data, "low stock signals");
-  if (!lowRows) return;
-
-  const deadRows = parseSignals(req, res, z.array(deadStockRowSchema), deadRes.data, "dead stock signals");
-  if (!deadRows) return;
-
-  let reorderRows: ReorderSuggestionRow[] | null = null;
-  if (seesReorder) {
-    reorderRows = parseSignals(req, res, z.array(reorderSuggestionRowSchema), reorderRes.data, "reorder suggestions");
-    if (!reorderRows) return;
+  // #538 §9.2: the reorder count needs stock.adjust
+  const result = await loadSignalsSummary(req, can(req, "stock.adjust"));
+  if (result.parseError) {
+    parseFailed(req, res, result.parseError, "low stock signals");
+    return;
   }
-
-  res.json({
-    low_stock_count: lowRows.length,
-    out_of_stock_count: lowRows.filter((r) => r.status === "out").length,
-    dead_stock_count: deadRows.length,
-    reorder_suggestions_count: reorderRows ? reorderRows.filter((r) => r.has_enough_data).length : null,
-  });
+  if (result.error) {
+    sendDbError(req, res, result.error);
+    return;
+  }
+  res.json(result.data);
 });
 
 // GET /admin/inventory/signals/low-stock — Low & out of stock list

@@ -56,7 +56,7 @@ describe("TodayTiles", () => {
     expect(c.textContent).toContain("3 at the till · 2 online");
     expect(c.textContent).toContain("▲ 50%");
     expect(c.textContent).toContain("Yesterday:");
-    expect(c.querySelector("a")?.getAttribute("href")).toBe("/admin/inventory/reorder");
+    expect(c.querySelector("a")?.getAttribute("href")).toBe("/admin/inventory?filter=low_stock");
     expect(c.textContent).toContain("4");
   });
 
@@ -76,6 +76,36 @@ describe("TodayTiles", () => {
     expect(c.textContent?.match(/—/g)).toHaveLength(2);
     expect(c.textContent).not.toContain("%");
     expect(c.textContent).not.toContain("Yesterday:");
+  });
+
+  it("on a phone today's sales spans the row and the two counts share the row under it (gh-932)", () => {
+    const grid = renderTiles().firstElementChild!;
+    const tiles = [...grid.children];
+    expect(tiles).toHaveLength(3);
+    expect(grid.className).toContain("grid-cols-2");
+    expect(tiles[0].className).toContain("max-sm:col-span-2");
+    expect(tiles[1].className).not.toContain("col-span-2");
+    expect(tiles[2].className).not.toContain("col-span-2");
+  });
+
+  it("hides the low-stock tile at 0 and puts the two others side by side at every width (gh-932)", () => {
+    const grid = renderTiles({ lowStockCount: 0 }).firstElementChild!;
+    expect(grid.querySelector('a[href="/admin/inventory?filter=low_stock"]')).toBeNull();
+    expect(grid.children).toHaveLength(2);
+    expect(grid.className).not.toContain("sm:grid-cols-3");
+    for (const tile of grid.children) expect(tile.className).not.toContain("col-span-2");
+  });
+
+  it("keeps the low-stock tile with a dash when its count failed to load", () => {
+    const c = renderTiles({ lowStockCount: null });
+    expect(c.querySelector('a[href="/admin/inventory?filter=low_stock"]')?.textContent).toContain("—");
+  });
+
+  it("the skeleton uses the same grid and tile boxes as the loaded tiles", () => {
+    const loaded = [...renderTiles().firstElementChild!.children].map((el) => el.className.replace(/ ?transition-colors hover:bg-muted/, ""));
+    cleanup();
+    const loading = [...renderTiles({ loading: true, today: null, yesterday: null }).firstElementChild!.children].map((el) => el.className);
+    expect(loading).toEqual(loaded);
   });
 
   it("while loading shows no numbers", () => {

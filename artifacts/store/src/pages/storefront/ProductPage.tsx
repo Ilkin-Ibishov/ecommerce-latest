@@ -1,7 +1,8 @@
 import { apiFetch } from "@/lib/api-client";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { selectProductBySlug, selectApprovedComments, selectProductAvailability } from "@/lib/queries/storefront-reads";
+import { selectProductBySlug, selectApprovedComments, selectProductAvailability, withFromPrice } from "@/lib/queries/storefront-reads";
 import ProductDetail from "@/components/storefront/ProductDetail";
 import { trackView } from "@/components/storefront/RecentlyViewed";
 import { captureEvent } from "@/lib/posthog";
@@ -19,91 +20,126 @@ import { EmptyState } from "@/components/ui/empty-state";
 
 import { D_CONTAINER } from "@/lib/design/d-classes";
 import { dButtonVariants } from "@/components/ui/button";
+// Kept for a minute, so going back to a product shows it at once instead of reading everything again.
+const CACHE = { staleTime: 60_000, retry: false } as const;
+
 export default function ProductPage({ locale, slug }: { locale: string; slug: string }) {
-  const [product, setProduct] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [breadcrumbSegments, setBreadcrumbSegments] = useState<BreadcrumbSegment[]>([]);
   const { t } = useI18n();
-  const showSkeleton = useDelayedFlag(loading);
   const { getStoreName } = useSettings();
   const storeName = getStoreName(locale);
+
+  const productQuery = useQuery({
+    ...CACHE,
+    queryKey: ["storefront", "product", slug],
+    queryFn: async () => {
+      const { data, error } = await selectProductBySlug(createClient(), slug);
+      if (error) throw error;
+      return data ?? null;
+    },
+  });
+  const data = productQuery.data ?? null;
+  const id: string | undefined = data?.id;
+  const categoryId: string | undefined = (data?.product_categories as any[] | undefined)?.[0]?.category_id;
+
+  // Each read lands on its own: stock and add-to-cart never wait for specs or related products.
+  const availability = useQuery({
+    ...CACHE,
+    queryKey: ["storefront", "availability", id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const res = await selectProductAvailability(createClient(), id!);
+      if (res.error) throw res.error;
+      return res.data ?? [];
+    },
+  });
+  const comments = useQuery({
+    ...CACHE,
+    queryKey: ["storefront", "comments", id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const res = await selectApprovedComments(createClient(), id!);
+      if (res?.error) throw res.error;
+      return res?.data ?? [];
+    },
+  });
+  const specs = useQuery({
+    ...CACHE,
+    queryKey: ["storefront", "specs", id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const res = await apiFetch(`/products/${id}/specs`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    },
+  });
+  const related = useQuery({
+    ...CACHE,
+    queryKey: ["storefront", "related", id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const res = await apiFetch(`/products/${id}/related`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const list = await res.json();
+      return withFromPrice(createClient(), Array.isArray(list) ? list : []);
+    },
+  });
+  const categories = useQuery({
+    ...CACHE,
+    queryKey: ["storefront", "categories-tree"],
+    enabled: Boolean(categoryId),
+    queryFn: () => getCategoriesTree(createClient()),
+  });
+
+  const breadcrumbSegments = useMemo<BreadcrumbSegment[]>(
+    () =>
+      categoryId && categories.data
+        ? resolveBreadcrumbPath(categories.data, categoryId, locale).map((seg) => ({ ...seg, href: `/${locale}${seg.href}` }))
+        : [],
+    [categories.data, categoryId, locale],
+  );
+
+  const product = useMemo(() => {
+    if (!data) return null;
+    const translations = data.product_translations as any[];
+    const picked = translations.find((t: any) => t.lang_code === locale) ?? translations[0];
+    const base = {
+      ...data,
+      _sortedImages: [...(data.product_images ?? [])].sort((a: any, b: any) => a.sort_order - b.sort_order),
+      _translation: {
+        title: getTranslatedField(translations, locale, "title", "Product"),
+        description: picked?.description ?? null,
+      },
+      _comments: Array.isArray(comments.data) ? comments.data : [],
+      _specs: Array.isArray(specs.data) ? specs.data : [],
+      _related: Array.isArray(related.data) ? related.data : [],
+    };
+    // A failed availability read keeps the product row's stock, as before.
+    if (availability.isPending) return base;
+    const rows: any[] = availability.data ?? [];
+    const unlimited = rows.some((r) => r.available_quantity === null);
+    const stock = unlimited
+      ? null
+      : rows.length > 0 ? rows.reduce((acc, r) => acc + Number(r.available_quantity), 0) : data.stock;
+    return { ...base, stock, available_quantity: stock, availableStock: stock, _availabilityRows: rows };
+  }, [data, locale, comments.data, specs.data, related.data, availability.data, availability.isPending]);
+
+  const loading = productQuery.isPending;
+  const notFound = !loading && !product;
+  const availabilityPending = Boolean(data) && availability.isPending;
+  const showSkeleton = useDelayedFlag(loading);
+
   useDocumentHead({
     title: product?._translation?.title ? `${product._translation.title} — ${storeName}` : storeName,
     description: product?._translation?.description ?? undefined,
     noindex: notFound,
   });
 
+  const price = data?.price;
   useEffect(() => {
-    const supabase = createClient();
-    // Reset state when slug changes to show loading and prevent stale data
-    setLoading(true);
-    setProduct(null);
-    setNotFound(false);
-    setBreadcrumbSegments([]);
-
-    async function load() {
-      const { data } = await selectProductBySlug(supabase, slug);
-      if (!data) { setNotFound(true); setLoading(false); return; }
-
-      const sortedImages = [...(data.product_images ?? [])].sort((a: any, b: any) => a.sort_order - b.sort_order);
-      const picked = (data.product_translations as any[]).find((t: any) => t.lang_code === locale)
-        ?? (data.product_translations as any[])[0];
-      const translation = {
-        title: getTranslatedField(data.product_translations as any[], locale, "title", "Product"),
-        description: picked?.description ?? null,
-      };
-
-      const [commentsRes, specsRes, relatedRes, availRes] = await Promise.all([
-        selectApprovedComments(supabase, data.id),
-        apiFetch(`/products/${data.id}/specs`).then((r) => r.ok ? r.json() : []).catch(() => []),
-        apiFetch(`/products/${data.id}/related`).then((r) => r.ok ? r.json() : []).catch(() => []),
-        selectProductAvailability(supabase, data.id),
-      ]);
-
-      const hasUnlimited = (availRes.data ?? []).some((r: any) => r.available_quantity === null);
-      const totalAvail = hasUnlimited
-        ? null
-        : (availRes.data ?? []).reduce((acc: number, r: any) => acc + Number(r.available_quantity), 0);
-      const effectiveStock = hasUnlimited
-        ? null
-        : (availRes.data && availRes.data.length > 0 ? totalAvail : data.stock);
-
-      setProduct({
-        ...data,
-        stock: effectiveStock,
-        available_quantity: effectiveStock,
-        availableStock: effectiveStock,
-        _sortedImages: sortedImages,
-        _translation: translation,
-        _comments: commentsRes.data ?? [],
-        _specs: Array.isArray(specsRes) ? specsRes : [],
-        _related: Array.isArray(relatedRes) ? relatedRes : [],
-      });
-      setLoading(false);
-
-      trackView(data.id);
-      captureEvent("product_viewed", { product_id: data.id, slug, price: data.price });
-
-      // Resolve breadcrumb from category tree
-      const categoryId = (data.product_categories as any[])?.[0]?.category_id;
-      if (categoryId) {
-        try {
-          const tree = await getCategoriesTree(supabase);
-          const path = resolveBreadcrumbPath(tree, categoryId, locale);
-          // Prefix segment hrefs with locale
-          const localizedPath = path.map((seg) => ({
-            ...seg,
-            href: `/${locale}${seg.href}`,
-          }));
-          setBreadcrumbSegments(localizedPath);
-        } catch {
-          // Graceful degradation: breadcrumb will show Home > Product Title only
-        }
-      }
-    }
-    load();
-  }, [slug, locale]);
+    if (!id) return;
+    trackView(id);
+    captureEvent("product_viewed", { product_id: id, slug, price });
+  }, [id, slug, price]);
 
   if (loading) return (
     <div className={cn(D_CONTAINER, "pt-4 pb-16")} aria-busy="true">
@@ -134,7 +170,7 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
       )}
     </div>
   );
-  if (notFound) return (
+  if (!product) return (
     <div className={cn(D_CONTAINER, "py-12 md:py-20")}>
       <EmptyState variant="muted" title={t("ProductPage.notFound")} as="h1">
         <Link href={`/${locale}/products`} className={dButtonVariants({ variant: "outline", size: "touch" })}>{t("ProductPage.notFoundBack")}</Link>
@@ -150,12 +186,14 @@ export default function ProductPage({ locale, slug }: { locale: string; slug: st
         compact
       />
       <ProductDetail
+        key={product.id}
         product={product}
         images={product._sortedImages}
         translation={product._translation}
         comments={product._comments}
         specs={product._specs}
         related={product._related}
+        availabilityPending={availabilityPending}
         locale={locale}
       />
     </div>

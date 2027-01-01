@@ -1,3 +1,4 @@
+import { formatAzPhoneInput, validateAzPhone } from "@workspace/common";
 import { apiFetch } from "@/lib/api-client";
 import { createClient } from "@/lib/supabase/client";
 import type { MessageKey } from "@/lib/i18n/messages/schema";
@@ -20,16 +21,9 @@ const WEAK_KEYS: Record<string, MessageKey> = {
 };
 
 /** Canonical +994 form of what the user typed. */
-export function formatPhone(value: string): string {
-  const digits = value.replace(/\D/g, "");
-  if (digits.startsWith("994")) return `+${digits}`;
-  if (digits.startsWith("0")) return `+994${digits.slice(1)}`;
-  if (digits.length === 9) return `+994${digits}`;
-  if (digits.length > 0 && !digits.startsWith("9")) return `+994${digits}`;
-  return digits ? `+${digits}` : "";
-}
+export const formatPhone = formatAzPhoneInput;
 
-export const isValidPhone = (phone: string): boolean => /^\+994\d{9}$/.test(phone);
+export const isValidPhone = validateAzPhone;
 
 async function post(path: string, body: unknown): Promise<{ status: number; data: Record<string, unknown> }> {
   const res = await apiFetch(path, {

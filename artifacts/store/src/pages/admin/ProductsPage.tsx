@@ -450,7 +450,7 @@ export default function AdminProductsPage() {
           <thead className={D_THEAD}>
             <tr>
               <th className={cn(D_TH, "w-10")}>
-                <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={t("Admin.Common.selected").replace("{count}", String(products.length))} className="size-5 cursor-pointer rounded-md accent-foreground" />
+                <input type="checkbox" checked={allSelected} onChange={toggleAll} aria-label={t("Admin.Common.selectAll")} className="size-5 cursor-pointer rounded-md accent-foreground" />
               </th>
               <SortableHeader label={t("Admin.Products.colProduct")} sortKey="name" currentSort={sortField} currentDir={sortDir} onSort={handleSort} className="text-left text-xs" />
               <SortableHeader label={t("Admin.Products.colPrice")} sortKey="price" currentSort={sortField} currentDir={sortDir} onSort={handleSort} className="w-28 text-right text-xs" />

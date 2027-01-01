@@ -161,7 +161,8 @@ export const CreateOrderBody = zod.object({
   "card_from": zod.string().max(createOrderBodyGiftOneCardFromMax).nullish().describe('Who the card is from; empty sends it anonymously.'),
   "payer": zod.enum(['sender', 'recipient']).optional().describe('sender (default) pays in advance; recipient pays at the door only where the store allows it (400 recipient_invalid).'),
   "hide_prices": zod.boolean().optional().describe('No prices on the packing slip (default true); ignored when the recipient pays.'),
-  "call_first": zod.enum(['sender', 'recipient']).optional().describe('Who the courier calls first (default sender).')
+  "call_first": zod.enum(['sender', 'recipient']).optional().describe('Who the courier calls first (default sender).'),
+  "wrap_variant_id": zod.string().uuid().nullish().describe('#913. One of the store\'s packaging choices (GET \/site-settings gift.wrap); the API adds it as one order line. 409 wrap_unavailable when it is no longer a choice.')
 }).describe('#287. Sends the order as a gift; only on a store with the gift module on (400 recipient_order_unavailable). delivery_address is the recipient\'s; a pickup method is refused (400 recipient_needs_delivery).').nullish()
 })
 
@@ -835,7 +836,7 @@ export const GetLossReportResponse = zod.object({
   "rows": zod.array(zod.object({
   "actor_id": zod.string().nullable().describe('The staff member; null on the courier row'),
   "actor_name": zod.string().nullish(),
-  "kind": zod.enum(['till_correction', 'stocktake_down', 'stocktake_up', 'write_off', 'void', 'courier_not_returned', 'courier_waived']),
+  "kind": zod.enum(['till_correction', 'stocktake_down', 'stocktake_up', 'write_off', 'void', 'courier_not_returned', 'courier_waived', 'debt_write_off']),
   "reason": zod.string().nullish().describe('Write-off reason code (other for notes written before S4)'),
   "units": zod.number(),
   "value": zod.number()
@@ -1565,6 +1566,27 @@ export const CounterLookupByBodyResponse = zod.object({
 
 
 /**
+ * Main categories that hold something to sell, in the shop's order, and every product that is not archived and has a variant that is not archived. The page filters the products by category itself. No cost fields.
+ * @summary The till's left menu and its lists (TILL-1)
+ */
+export const GetCounterCatalogResponse = zod.object({
+  "categories": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "title": zod.string()
+})),
+  "products": zod.array(zod.object({
+  "product_id": zod.string().uuid(),
+  "title": zod.string(),
+  "price_min": zod.number().describe('The lowest price of the product\'s variants that are not archived.'),
+  "price_max": zod.number(),
+  "available": zod.number().nullable().describe('Free stock over those variants (on hand less active reservations); null when a variant does not track stock.'),
+  "variant_count": zod.number(),
+  "category_ids": zod.array(zod.string().uuid()).describe('The main categories the product falls under, a subcategory counted as its main category. Empty means no category.')
+}))
+})
+
+
+/**
  * @summary The till's favourites, in the order they were added (#578)
  */
 export const ListCounterFavoritesResponse = zod.object({
@@ -1851,13 +1873,13 @@ export const ReverseCounterDebtEntryBody = zod.object({
 /**
  * @summary Customers who owe, oldest debt first, with the store's open debt and cap (S6)
  */
-export const ListCounterDebtsResponse = zod.record(zod.string(), zod.unknown())
+export const ListCounterDebtsResponse = zod.record(zod.string(), zod.unknown()).describe('Open customer debts and the store\'s debt cap')
 
 
 /**
  * @summary The cash box now, blind for a seller (S7)
  */
-export const GetCashBoxResponse = zod.record(zod.string(), zod.unknown())
+export const GetCashBoxResponse = zod.record(zod.string(), zod.unknown()).describe('The cash box now, as the cash_box_state function answers it')
 
 
 /**
@@ -2008,7 +2030,7 @@ export const GetMoneySummaryQueryParams = zod.object({
   "to": zod.date()
 })
 
-export const GetMoneySummaryResponse = zod.record(zod.string(), zod.unknown())
+export const GetMoneySummaryResponse = zod.record(zod.string(), zod.unknown()).describe('A period\'s money summary, as the money_summary function answers it')
 
 
 /**
@@ -2066,7 +2088,7 @@ export const ReverseExpenseResponse = zod.record(zod.string(), zod.unknown())
 /**
  * @summary Expected bank balance, card days and money on its way (owner; S8)
  */
-export const GetBankStateResponse = zod.record(zod.string(), zod.unknown())
+export const GetBankStateResponse = zod.record(zod.string(), zod.unknown()).describe('The bank state, as the bank_state function answers it')
 
 
 /**
@@ -2191,7 +2213,11 @@ export const RecordBankCheckResponse = zod.record(zod.string(), zod.unknown())
 /**
  * @summary Couriers with their cash debt (S7)
  */
-export const ListCourierCashResponse = zod.record(zod.string(), zod.unknown())
+export const ListCourierCashQueryParams = zod.object({
+  "held": zod.enum(['1']).optional().describe('\"1\" answers only {held}: what each courier still holds for delivered orders (total, orders, oldest)')
+})
+
+export const ListCourierCashResponse = zod.record(zod.string(), zod.unknown()).describe('Courier cash; {items} or, with held=1, {held}')
 
 
 /**
@@ -3028,6 +3054,7 @@ export const updateStoreSettingsBodyDeliveryMaxAttemptsRegExp = new RegExp('^[1-
 export const updateStoreSettingsBodyDeliveryCutoffTimeRegExp = new RegExp('^([01][0-9]|2[0-3]):[0-5][0-9]$');
 export const updateStoreSettingsBodyDeliveryWorkingDaysRegExp = new RegExp('^[1-7](,[1-7])\*$');
 export const updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp = new RegExp('^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$');
+export const updateStoreSettingsBodyRecipientWrapProductIdRegExp = new RegExp('^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$');
 
 
 export const UpdateStoreSettingsBody = zod.object({
@@ -3044,7 +3071,10 @@ export const UpdateStoreSettingsBody = zod.object({
   "delivery_working_days": zod.string().regex(updateStoreSettingsBodyDeliveryWorkingDaysRegExp).optional().describe('#506. The weekdays the store delivers and hands over orders, Monday is 1, such as 1,2,3,4,5. All seven when unset.'),
   "delivery_failed_owner_whatsapp": zod.enum(['true', 'false']).optional().describe('#496. The owner gets a WhatsApp message on each failed delivery attempt. On when unset.'),
   "delivery_slots_enabled": zod.enum(['true', 'false']).optional().describe('#617. The customer picks one of the store\'s delivery or pickup hours after the day. Off when unset.'),
-  "delivery_slot_lead_minutes": zod.string().regex(updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp).optional().describe('#617. Minutes from now before a window may start, 0 to 720. 120 when unset.')
+  "delivery_slot_lead_minutes": zod.string().regex(updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp).optional().describe('#617. Minutes from now before a window may start, 0 to 720. 120 when unset.'),
+  "recipient_orders_enabled": zod.enum(['true', 'false']).optional().describe('#287. Shoppers can send an order as a gift. Off when unset.'),
+  "recipient_pays_enabled": zod.enum(['true', 'false']).optional().describe('#287. The recipient of a gift may pay at the door. Off when unset.'),
+  "recipient_wrap_product_id": zod.string().regex(updateStoreSettingsBodyRecipientWrapProductIdRegExp).optional().describe('#913. The product whose active variants are a gift order\'s packaging choices; empty for none.')
 })
 
 export const UpdateStoreSettingsResponse = zod.object({
@@ -3180,6 +3210,74 @@ export const RetryNotificationResponse = zod.object({
 
 
 /**
+ * Needs money.view. Dates are worked out on the server in Asia/Baku. A section the caller may not read is null and is not listed in errors: signals needs stock.view, agedHolds orders.view, moneyPlaces.cashBox, couriers and debts counter.view, onboarding the store owner. A section that failed to load is null and listed in errors. summary answers like /admin/dashboard/summary?view=today for the current month, sales like /admin/money/summary for today and yesterday, agedHolds like /admin/orders/aged-holds?count_only=true and moneyPlaces.couriers like /admin/couriers/cash?held=1.
+ * @summary Everything the Today screen shows, in one request
+ */
+export const GetAdminTodayResponse = zod.object({
+  "summary": zod.record(zod.string(), zod.unknown()).describe('Dashboard KPIs and chart series, documented loosely').nullable(),
+  "signals": zod.object({
+  "low_stock_count": zod.number(),
+  "out_of_stock_count": zod.number(),
+  "dead_stock_count": zod.number(),
+  "reorder_suggestions_count": zod.number().nullish(),
+  "low_stock": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullish(),
+  "variant_sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "unit_of_measure": zod.string().nullish(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number(),
+  "available_quantity": zod.number(),
+  "threshold": zod.number(),
+  "status": zod.enum(['out', 'low'])
+})).optional().describe('The variants low_stock_count and out_of_stock_count are counted from')
+}).nullable(),
+  "agedHolds": zod.object({
+  "items": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "status": zod.enum(['pending', 'phone_verified', 'preparing', 'ready_for_dispatch', 'shipped', 'delivery_failed', 'delivered', 'refused_at_delivery', 'cancelled']),
+  "source": zod.string(),
+  "customer_name": zod.string(),
+  "customer_phone": zod.string(),
+  "total_azn": zod.number(),
+  "created_at": zod.coerce.date(),
+  "oldest_hold_at": zod.coerce.date(),
+  "held_units": zod.number(),
+  "held_lines": zod.number(),
+  "age_hours": zod.number(),
+  "unanswered_calls": zod.number(),
+  "no_answer": zod.boolean()
+})),
+  "total": zod.number(),
+  "hours": zod.number()
+}).nullable(),
+  "sales": zod.object({
+  "today": zod.record(zod.string(), zod.unknown()).describe('A period\'s money summary, as the money_summary function answers it'),
+  "yesterday": zod.record(zod.string(), zod.unknown()).describe('A period\'s money summary, as the money_summary function answers it')
+}).nullable(),
+  "moneyPlaces": zod.object({
+  "cashBox": zod.record(zod.string(), zod.unknown()).describe('The cash box now, as the cash_box_state function answers it').nullable(),
+  "bank": zod.record(zod.string(), zod.unknown()).describe('The bank state, as the bank_state function answers it').nullable(),
+  "couriers": zod.record(zod.string(), zod.unknown()).describe('Courier cash; {items} or, with held=1, {held}').nullable(),
+  "debts": zod.record(zod.string(), zod.unknown()).describe('Open customer debts and the store\'s debt cap').nullable()
+}),
+  "onboarding": zod.object({
+  "data": zod.object({
+  "steps": zod.array(zod.object({
+  "id": zod.enum(['first_product', 'whatsapp_sender', 'delivery_methods', 'store_live']),
+  "status": zod.enum(['done', 'todo', 'not_available']),
+  "reason": zod.enum(['paused', 'platform']).optional().describe('Why a store_live step is still to do. paused means the owner can renew the plan; platform means only the platform can open the store.')
+})),
+  "done": zod.boolean()
+}).optional()
+}).nullable(),
+  "errors": zod.array(zod.enum(['summary', 'signals', 'agedHolds', 'sales', 'moneyPlaces.cashBox', 'moneyPlaces.bank', 'moneyPlaces.couriers', 'moneyPlaces.debts', 'onboarding'])).describe('The sections that failed to load (not the ones the caller may not read)')
+})
+
+
+/**
  * Computed in SQL (get_dashboard_summary) and shaped by buildDashboardSummaryResponse. The payload is documented loosely here.
  * @summary Dashboard KPIs and chart series for a period
  */
@@ -3190,10 +3288,11 @@ export const GetDashboardSummaryQueryParams = zod.object({
   "to": zod.coerce.string(),
   "compareFrom": zod.coerce.string(),
   "compareTo": zod.coerce.string(),
-  "tz": zod.coerce.string().default(getDashboardSummaryQueryTzDefault)
+  "tz": zod.coerce.string().default(getDashboardSummaryQueryTzDefault),
+  "view": zod.enum(['today']).optional().describe('\"today\" answers only kpis.pendingCurrent and recentOrders (the Today screen)')
 })
 
-export const GetDashboardSummaryResponse = zod.record(zod.string(), zod.unknown())
+export const GetDashboardSummaryResponse = zod.record(zod.string(), zod.unknown()).describe('Dashboard KPIs and chart series, documented loosely')
 
 
 /**
@@ -3394,7 +3493,7 @@ export const GetOnboardingChecklistResponse = zod.object({
 
 
 /**
- * #538 (rbac-v1.md §13.1). The owner gets every key; an employee the keys of their store role. Read on every request, so a changed role shows on the next call. features.role_editor reflects RBAC_ROLE_EDITOR (§14.3).
+ * #538 (rbac-v1.md §13.1). The owner gets every key; an employee the keys of their store role. Read on every request, so a changed role shows on the next call.
  * @summary The signed-in team member's role, store role and permission keys
  */
 export const GetAdminSessionResponse = zod.object({
@@ -3404,10 +3503,7 @@ export const GetAdminSessionResponse = zod.object({
   "id": zod.string().uuid(),
   "name": zod.string()
 }).nullable().describe('The seller\'s store role (rbac-v1.md §6.3); null for the owner, a courier or a customer.'),
-  "permissions": zod.array(zod.string()).describe('Permission keys (lib\/common\/src\/permissions.ts); the owner gets all of them.'),
-  "features": zod.object({
-  "role_editor": zod.boolean()
-})
+  "permissions": zod.array(zod.string()).describe('Permission keys (lib\/common\/src\/permissions.ts); the owner gets all of them.')
 }).describe('#538 (rbac-v1.md §13.1): GET \/admin\/me.')
 
 
@@ -3440,7 +3536,7 @@ export const ListRoleTemplatesResponse = zod.array(ListRoleTemplatesResponseItem
 
 
 /**
- * #542 (rbac-v1.md §13.2, §14.3). Needs employees.view. The default role comes first. When the role editor is off for the store (RBAC_ROLE_EDITOR) only the default role is listed, so the role picker offers only it.
+ * #542 (rbac-v1.md §13.2). Needs employees.view. The default role comes first.
  * @summary The store's roles with their keys and members
  */
 export const ListStoreRolesResponseItem = zod.object({
@@ -3460,7 +3556,7 @@ export const ListStoreRolesResponse = zod.array(ListStoreRolesResponseItem)
 
 
 /**
- * #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only, and only when the role editor is on for the store. Give exactly one of template_key and source_role_id. A store has at most 20 roles. Audited in the database (create_store_role).
+ * #542 (rbac-v1.md §13.2, §8.1; S3, S16, S27). Owner only. Give exactly one of template_key and source_role_id. A store has at most 20 roles. Audited in the database (create_store_role).
  * @summary Create a store role from a template or from another role
  */
 export const createStoreRoleBodyNameMax = 60;
@@ -3478,7 +3574,7 @@ export const CreateStoreRoleBody = zod.object({
 
 
 /**
- * #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only, role editor on. The key set must be closed: every key's required key is in the set; the server never adds one. The answer lists the keys added and removed and how many members the role has, for the confirmation of S20. Audited in the database (update_store_role).
+ * #542 (rbac-v1.md §13.2, §8.1; S20, S45). Owner only. The key set must be closed: every key's required key is in the set; the server never adds one. The answer lists the keys added and removed and how many members the role has, for the confirmation of S20. Audited in the database (update_store_role).
  * @summary Save a store role's name, description and permission keys
  */
 export const SaveStoreRoleParams = zod.object({
@@ -3507,7 +3603,7 @@ export const SaveStoreRoleResponse = zod.object({
 
 
 /**
- * #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only, role editor on. The default role and a role with members stay (the refusal names the members). The database keeps the deleted role's name and keys in audit_log (delete_store_role).
+ * #542 (rbac-v1.md §13.2, §8.1; S15, S33). Owner only. The default role and a role with members stay (the refusal names the members). The database keeps the deleted role's name and keys in audit_log (delete_store_role).
  * @summary Delete a store role that has no members
  */
 export const DeleteStoreRoleParams = zod.object({
@@ -3566,10 +3662,14 @@ export const ListInboxResponse = zod.object({
 
 
 /**
- * @summary Unseen inbox item count for the signed-in staff member
+ * @summary Unseen inbox item count and needs_you counts for the signed-in staff member
  */
 export const GetInboxCountResponse = zod.object({
+  "count": zod.number(),
+  "needs_you": zod.array(zod.object({
+  "key": zod.string(),
   "count": zod.number()
+}))
 })
 
 
@@ -3588,7 +3688,20 @@ export const GetInventorySignalsSummaryResponse = zod.object({
   "low_stock_count": zod.number(),
   "out_of_stock_count": zod.number(),
   "dead_stock_count": zod.number(),
-  "reorder_suggestions_count": zod.number().nullish()
+  "reorder_suggestions_count": zod.number().nullish(),
+  "low_stock": zod.array(zod.object({
+  "variant_id": zod.string().uuid(),
+  "product_id": zod.string().uuid(),
+  "product_title": zod.string().nullish(),
+  "variant_sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "unit_of_measure": zod.string().nullish(),
+  "on_hand": zod.number(),
+  "reserved_quantity": zod.number(),
+  "available_quantity": zod.number(),
+  "threshold": zod.number(),
+  "status": zod.enum(['out', 'low'])
+})).optional().describe('The variants low_stock_count and out_of_stock_count are counted from')
 })
 
 
@@ -4504,6 +4617,35 @@ export const createAdminProductBodySortOrderMax = 99999;
 export const createAdminProductBodyOriginalPriceExclusiveMin = 0;
 export const createAdminProductBodyOriginalPriceMax = 9999999;
 
+export const createAdminProductBodyOptionTypesItemNameMax = 50;
+
+export const createAdminProductBodyOptionTypesItemValuesItemMax = 100;
+
+export const createAdminProductBodyOptionTypesItemValuesMax = 50;
+
+export const createAdminProductBodyOptionTypesMax = 3;
+
+export const createAdminProductBodyVariantsItemOptionValuesItemMax = 100;
+
+export const createAdminProductBodyVariantsItemOptionValuesMax = 3;
+
+export const createAdminProductBodyVariantsItemSkuMax = 64;
+
+export const createAdminProductBodyVariantsItemBarcodeMax = 64;
+
+export const createAdminProductBodyVariantsItemPriceMin = 0;
+export const createAdminProductBodyVariantsItemPriceMax = 9999999;
+
+export const createAdminProductBodyVariantsItemCostPriceMin = 0;
+export const createAdminProductBodyVariantsItemCostPriceMax = 9999999;
+
+export const createAdminProductBodyVariantsItemStockMin = 0;
+export const createAdminProductBodyVariantsItemStockMax = 999999;
+
+export const createAdminProductBodyVariantsItemUnitOfMeasureMax = 20;
+
+export const createAdminProductBodyVariantsMax = 50;
+
 
 
 export const CreateAdminProductBody = zod.object({
@@ -4540,7 +4682,22 @@ export const CreateAdminProductBody = zod.object({
   "spec_key": zod.string(),
   "spec_value": zod.string(),
   "sort_order": zod.number().optional()
-})).optional()
+})).optional(),
+  "option_types": zod.array(zod.object({
+  "name": zod.string().min(1).max(createAdminProductBodyOptionTypesItemNameMax),
+  "values": zod.array(zod.string().min(1).max(createAdminProductBodyOptionTypesItemValuesItemMax)).max(createAdminProductBodyOptionTypesItemValuesMax).optional()
+})).max(createAdminProductBodyOptionTypesMax).optional().describe('Option definitions created with a new product (#754). Ignored on update.'),
+  "variants": zod.array(zod.object({
+  "option_values": zod.array(zod.string().min(1).max(createAdminProductBodyVariantsItemOptionValuesItemMax)).max(createAdminProductBodyVariantsItemOptionValuesMax).optional(),
+  "sku": zod.string().max(createAdminProductBodyVariantsItemSkuMax).nullish(),
+  "barcode": zod.string().max(createAdminProductBodyVariantsItemBarcodeMax).nullish(),
+  "price": zod.number().min(createAdminProductBodyVariantsItemPriceMin).max(createAdminProductBodyVariantsItemPriceMax),
+  "cost_price": zod.number().min(createAdminProductBodyVariantsItemCostPriceMin).max(createAdminProductBodyVariantsItemCostPriceMax),
+  "cost_is_free": zod.boolean().optional(),
+  "stock": zod.number().min(createAdminProductBodyVariantsItemStockMin).max(createAdminProductBodyVariantsItemStockMax).optional(),
+  "unit_of_measure": zod.string().max(createAdminProductBodyVariantsItemUnitOfMeasureMax).optional(),
+  "track_stock": zod.boolean().optional()
+})).max(createAdminProductBodyVariantsMax).optional().describe('Initial variants created with a new product (#754). Row 0 becomes the default variant.')
 })
 
 
@@ -4683,6 +4840,35 @@ export const updateAdminProductBodySortOrderMax = 99999;
 export const updateAdminProductBodyOriginalPriceExclusiveMin = 0;
 export const updateAdminProductBodyOriginalPriceMax = 9999999;
 
+export const updateAdminProductBodyOptionTypesItemNameMax = 50;
+
+export const updateAdminProductBodyOptionTypesItemValuesItemMax = 100;
+
+export const updateAdminProductBodyOptionTypesItemValuesMax = 50;
+
+export const updateAdminProductBodyOptionTypesMax = 3;
+
+export const updateAdminProductBodyVariantsItemOptionValuesItemMax = 100;
+
+export const updateAdminProductBodyVariantsItemOptionValuesMax = 3;
+
+export const updateAdminProductBodyVariantsItemSkuMax = 64;
+
+export const updateAdminProductBodyVariantsItemBarcodeMax = 64;
+
+export const updateAdminProductBodyVariantsItemPriceMin = 0;
+export const updateAdminProductBodyVariantsItemPriceMax = 9999999;
+
+export const updateAdminProductBodyVariantsItemCostPriceMin = 0;
+export const updateAdminProductBodyVariantsItemCostPriceMax = 9999999;
+
+export const updateAdminProductBodyVariantsItemStockMin = 0;
+export const updateAdminProductBodyVariantsItemStockMax = 999999;
+
+export const updateAdminProductBodyVariantsItemUnitOfMeasureMax = 20;
+
+export const updateAdminProductBodyVariantsMax = 50;
+
 
 
 export const UpdateAdminProductBody = zod.object({
@@ -4719,7 +4905,22 @@ export const UpdateAdminProductBody = zod.object({
   "spec_key": zod.string(),
   "spec_value": zod.string(),
   "sort_order": zod.number().optional()
-})).optional()
+})).optional(),
+  "option_types": zod.array(zod.object({
+  "name": zod.string().min(1).max(updateAdminProductBodyOptionTypesItemNameMax),
+  "values": zod.array(zod.string().min(1).max(updateAdminProductBodyOptionTypesItemValuesItemMax)).max(updateAdminProductBodyOptionTypesItemValuesMax).optional()
+})).max(updateAdminProductBodyOptionTypesMax).optional().describe('Option definitions created with a new product (#754). Ignored on update.'),
+  "variants": zod.array(zod.object({
+  "option_values": zod.array(zod.string().min(1).max(updateAdminProductBodyVariantsItemOptionValuesItemMax)).max(updateAdminProductBodyVariantsItemOptionValuesMax).optional(),
+  "sku": zod.string().max(updateAdminProductBodyVariantsItemSkuMax).nullish(),
+  "barcode": zod.string().max(updateAdminProductBodyVariantsItemBarcodeMax).nullish(),
+  "price": zod.number().min(updateAdminProductBodyVariantsItemPriceMin).max(updateAdminProductBodyVariantsItemPriceMax),
+  "cost_price": zod.number().min(updateAdminProductBodyVariantsItemCostPriceMin).max(updateAdminProductBodyVariantsItemCostPriceMax),
+  "cost_is_free": zod.boolean().optional(),
+  "stock": zod.number().min(updateAdminProductBodyVariantsItemStockMin).max(updateAdminProductBodyVariantsItemStockMax).optional(),
+  "unit_of_measure": zod.string().max(updateAdminProductBodyVariantsItemUnitOfMeasureMax).optional(),
+  "track_stock": zod.boolean().optional()
+})).max(updateAdminProductBodyVariantsMax).optional().describe('Initial variants created with a new product (#754). Row 0 becomes the default variant.')
 })
 
 export const UpdateAdminProductResponse = zod.object({
@@ -4917,6 +5118,130 @@ export const GetProductPricesResponse = zod.record(zod.string(), zod.unknown())
 
 
 /**
+ * @summary Create an option type (and optional values) for a product
+ */
+export const CreateProductOptionTypeParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const createProductOptionTypeBodyNameMax = 50;
+
+export const createProductOptionTypeBodyValuesItemMax = 100;
+
+export const createProductOptionTypeBodyValuesMax = 50;
+
+
+
+export const CreateProductOptionTypeBody = zod.object({
+  "name": zod.string().min(1).max(createProductOptionTypeBodyNameMax),
+  "values": zod.array(zod.string().min(1).max(createProductOptionTypeBodyValuesItemMax)).max(createProductOptionTypeBodyValuesMax).optional()
+})
+
+
+/**
+ * @summary Add a value to a product option type
+ */
+export const CreateProductOptionValueParams = zod.object({
+  "optionTypeId": zod.coerce.string()
+})
+
+export const createProductOptionValueBodyValueMax = 100;
+
+
+
+export const CreateProductOptionValueBody = zod.object({
+  "value": zod.string().min(1).max(createProductOptionValueBodyValueMax)
+})
+
+
+/**
+ * @summary Rename a product option type
+ */
+export const RenameProductOptionTypeParams = zod.object({
+  "optionTypeId": zod.coerce.string()
+})
+
+export const renameProductOptionTypeBodyNameMax = 50;
+
+
+
+export const RenameProductOptionTypeBody = zod.object({
+  "name": zod.string().min(1).max(renameProductOptionTypeBodyNameMax)
+})
+
+export const RenameProductOptionTypeResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete an unused product option type
+ */
+export const DeleteProductOptionTypeParams = zod.object({
+  "optionTypeId": zod.coerce.string()
+})
+
+export const DeleteProductOptionTypeResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Rename a product option value
+ */
+export const RenameProductOptionValueParams = zod.object({
+  "valueId": zod.coerce.string()
+})
+
+export const renameProductOptionValueBodyValueMax = 100;
+
+
+
+export const RenameProductOptionValueBody = zod.object({
+  "value": zod.string().min(1).max(renameProductOptionValueBodyValueMax)
+})
+
+export const RenameProductOptionValueResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete an unused product option value
+ */
+export const DeleteProductOptionValueParams = zod.object({
+  "valueId": zod.coerce.string()
+})
+
+export const DeleteProductOptionValueResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * Optional query param `include_archived=false` excludes archived variants; defaults to including archived variants so admin can restore them.
+ * @summary List variants and option types for a product
+ */
+export const ListProductVariantsParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListProductVariantsResponse = zod.object({
+  "variants": zod.array(zod.record(zod.string(), zod.unknown())),
+  "option_types": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "name": zod.string(),
+  "sort_order": zod.number(),
+  "values": zod.array(zod.object({
+  "id": zod.string().uuid(),
+  "value": zod.string(),
+  "sort_order": zod.number()
+}))
+}))
+})
+
+
+/**
  * @summary Create a product variant (admin only)
  */
 export const CreateVariantParams = zod.object({
@@ -4972,6 +5297,87 @@ export const CreateVariantBody = zod.object({
 
 
 /**
+ * #939. Up to 5 posted goods receipts that hold any variant of the product, newest first, with only that product's lines, and the total count. Drafts and reversed receipts are left out. Cost fields (unit_cost, landed_unit_cost, cost_corrected_at, opening_cost_min, opening_cost_max) are present only for money.view.
+ * @summary The product's newest posted goods receipts (product page "Alış" panel)
+ */
+export const ListProductPurchasesParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ListProductPurchasesResponse = zod.object({
+  "items": zod.array(zod.object({
+  "receipt_id": zod.string(),
+  "receipt_number": zod.string(),
+  "reference_note": zod.string().nullable(),
+  "received_at": zod.string(),
+  "supplier_id": zod.string().nullable(),
+  "supplier_name": zod.string().nullable(),
+  "lines": zod.array(zod.object({
+  "variant_id": zod.string(),
+  "sku": zod.string().nullable(),
+  "unit_of_measure": zod.string(),
+  "options": zod.array(zod.string()),
+  "quantity": zod.number(),
+  "unit_cost": zod.number().nullish(),
+  "landed_unit_cost": zod.number().nullish()
+})),
+  "cost_corrected_at": zod.string().nullish()
+})),
+  "total": zod.number(),
+  "opening_cost_min": zod.number().nullish(),
+  "opening_cost_max": zod.number().nullish()
+})
+
+
+/**
+ * @summary Atomically mark an active variant as the product's default and sync products.price
+ */
+export const SetDefaultVariantParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const SetDefaultVariantResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Archive a non-default variant with no active reservations
+ */
+export const ArchiveVariantParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const ArchiveVariantResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Restore an archived variant back to active
+ */
+export const RestoreVariantParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const RestoreVariantResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
+ * @summary Delete a non-default variant that has no history
+ */
+export const DeleteVariantParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const DeleteVariantResponse = zod.object({
+  "success": zod.boolean()
+})
+
+
+/**
  * @summary Update a variant (staff may not change price or the default flag)
  */
 export const UpdateVariantParams = zod.object({
@@ -5004,6 +5410,8 @@ export const updateVariantBodyPackQuantityMax = 999999;
 
 export const updateVariantBodyPackUnitMax = 20;
 
+export const updateVariantBodyOptionValueIdsMax = 20;
+
 
 
 export const UpdateVariantBody = zod.object({
@@ -5019,7 +5427,8 @@ export const UpdateVariantBody = zod.object({
   "track_stock": zod.boolean().optional(),
   "low_stock_threshold": zod.number().min(updateVariantBodyLowStockThresholdMin).max(updateVariantBodyLowStockThresholdMax).nullish(),
   "pack_quantity": zod.number().min(updateVariantBodyPackQuantityMin).max(updateVariantBodyPackQuantityMax).optional(),
-  "pack_unit": zod.string().min(1).max(updateVariantBodyPackUnitMax).optional()
+  "pack_unit": zod.string().min(1).max(updateVariantBodyPackUnitMax).optional(),
+  "option_value_ids": zod.array(zod.string().uuid()).max(updateVariantBodyOptionValueIdsMax).optional()
 })
 
 export const UpdateVariantResponse = zod.object({
@@ -5156,7 +5565,7 @@ export const UpsertPageTranslationResponse = zod.record(zod.string(), zod.unknow
 
 
 /**
- * @summary Attach an HTTPS image URL to a product (max 5 images)
+ * @summary Attach an HTTPS image URL to a product (max 20 images)
  */
 export const AddProductImageParams = zod.object({
   "id": zod.coerce.string()
@@ -5174,7 +5583,31 @@ export const addProductImageBodyAltTextMax = 300;
 export const AddProductImageBody = zod.object({
   "url": zod.string().min(addProductImageBodyUrlMin).max(addProductImageBodyUrlMax).regex(addProductImageBodyUrlRegExp),
   "alt_text": zod.string().max(addProductImageBodyAltTextMax).nullish(),
-  "source": zod.enum(['search', 'barcode', 'paste', 'upload']).optional()
+  "source": zod.enum(['search', 'barcode', 'paste', 'upload']).optional(),
+  "variant_id": zod.string().uuid().nullish()
+})
+
+
+/**
+ * @summary Assign or clear the variant link of a product image
+ */
+export const UpdateProductImageParams = zod.object({
+  "id": zod.coerce.string().uuid(),
+  "imageId": zod.coerce.string().uuid()
+})
+
+export const UpdateProductImageBody = zod.object({
+  "variant_id": zod.string().uuid().nullable()
+})
+
+export const UpdateProductImageResponse = zod.object({
+  "id": zod.string(),
+  "product_id": zod.string(),
+  "variant_id": zod.string().nullable(),
+  "url": zod.string(),
+  "alt_text": zod.string().nullish(),
+  "sort_order": zod.number(),
+  "source": zod.string()
 })
 
 
@@ -5185,7 +5618,7 @@ export const ReorderProductImagesParams = zod.object({
   "id": zod.coerce.string()
 })
 
-export const reorderProductImagesBodyImageIdsMax = 5;
+export const reorderProductImagesBodyImageIdsMax = 20;
 
 
 
@@ -6285,20 +6718,33 @@ export const FixCourierOrderPinResponse = zod.object({
 
 
 /**
- * S11. The owner sees every return; a seller sees the returns they recorded. status filters (waiting returns are needs_owner).
+ * S11. The owner sees every return; a seller sees the returns they recorded. `status` filters (waiting returns are `needs_owner`); `q` matches a receipt number (`sale_number`), an order number (`order_number`), a full order or sale id, or an order's 8-character short code.
  * @summary Customer returns, newest first
  */
+export const listCustomerReturnsQueryLimitDefault = 50;
+export const listCustomerReturnsQueryLimitMax = 200;
+
+export const listCustomerReturnsQueryOffsetDefault = 0;
+export const listCustomerReturnsQueryOffsetMin = 0;
+
+
+
 export const ListCustomerReturnsQueryParams = zod.object({
+  "limit": zod.coerce.number().min(1).max(listCustomerReturnsQueryLimitMax).default(listCustomerReturnsQueryLimitDefault).describe('Page size, 1 to 200'),
+  "offset": zod.coerce.number().min(listCustomerReturnsQueryOffsetMin).default(listCustomerReturnsQueryOffsetDefault),
+  "q": zod.coerce.string().optional().describe('Case-insensitive search text (trimmed)'),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']).optional()
 })
 
-export const ListCustomerReturnsResponseItem = zod.object({
+export const ListCustomerReturnsResponse = zod.object({
+  "items": zod.array(zod.object({
   "id": zod.string().uuid(),
   "return_number": zod.number(),
   "source": zod.enum(['counter_sale', 'order']),
   "sale_id": zod.string().nullish(),
   "sale_number": zod.number().nullish(),
   "order_id": zod.string().nullish(),
+  "order_number": zod.number().nullish(),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']),
   "refund_total": zod.number(),
   "fee_refund": zod.number().optional(),
@@ -6312,7 +6758,7 @@ export const ListCustomerReturnsResponseItem = zod.object({
   "reject_reason": zod.string().nullish(),
   "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
   "exchange_needs": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
@@ -6326,12 +6772,13 @@ export const ListCustomerReturnsResponseItem = zod.object({
   "refund_amount": zod.number()
 })).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional(),
   "replayed": zod.boolean().optional()
+})),
+  "total": zod.number()
 })
-export const ListCustomerReturnsResponse = zod.array(ListCustomerReturnsResponseItem)
 
 
 /**
@@ -6419,7 +6866,7 @@ export const PreviewCustomerReturnResponse = zod.object({
   "waits_for_owner": zod.boolean(),
   "lines": zod.array(zod.record(zod.string(), zod.unknown())).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 }))
 })
@@ -6439,6 +6886,7 @@ export const GetCustomerReturnResponse = zod.object({
   "sale_id": zod.string().nullish(),
   "sale_number": zod.number().nullish(),
   "order_id": zod.string().nullish(),
+  "order_number": zod.number().nullish(),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']),
   "refund_total": zod.number(),
   "fee_refund": zod.number().optional(),
@@ -6452,7 +6900,7 @@ export const GetCustomerReturnResponse = zod.object({
   "reject_reason": zod.string().nullish(),
   "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
   "exchange_needs": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
@@ -6466,7 +6914,7 @@ export const GetCustomerReturnResponse = zod.object({
   "refund_amount": zod.number()
 })).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional(),
   "replayed": zod.boolean().optional()
@@ -6488,6 +6936,7 @@ export const ApproveCustomerReturnResponse = zod.object({
   "sale_id": zod.string().nullish(),
   "sale_number": zod.number().nullish(),
   "order_id": zod.string().nullish(),
+  "order_number": zod.number().nullish(),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']),
   "refund_total": zod.number(),
   "fee_refund": zod.number().optional(),
@@ -6501,7 +6950,7 @@ export const ApproveCustomerReturnResponse = zod.object({
   "reject_reason": zod.string().nullish(),
   "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
   "exchange_needs": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
@@ -6515,7 +6964,7 @@ export const ApproveCustomerReturnResponse = zod.object({
   "refund_amount": zod.number()
 })).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional(),
   "replayed": zod.boolean().optional()
@@ -6544,6 +6993,7 @@ export const ExchangeCustomerReturnResponse = zod.object({
   "sale_id": zod.string().nullish(),
   "sale_number": zod.number().nullish(),
   "order_id": zod.string().nullish(),
+  "order_number": zod.number().nullish(),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']),
   "refund_total": zod.number(),
   "fee_refund": zod.number().optional(),
@@ -6557,7 +7007,7 @@ export const ExchangeCustomerReturnResponse = zod.object({
   "reject_reason": zod.string().nullish(),
   "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
   "exchange_needs": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
@@ -6571,7 +7021,7 @@ export const ExchangeCustomerReturnResponse = zod.object({
   "refund_amount": zod.number()
 })).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional(),
   "replayed": zod.boolean().optional()
@@ -6601,6 +7051,7 @@ export const RejectCustomerReturnResponse = zod.object({
   "sale_id": zod.string().nullish(),
   "sale_number": zod.number().nullish(),
   "order_id": zod.string().nullish(),
+  "order_number": zod.number().nullish(),
   "status": zod.enum(['posted', 'needs_owner', 'rejected']),
   "refund_total": zod.number(),
   "fee_refund": zod.number().optional(),
@@ -6614,7 +7065,7 @@ export const RejectCustomerReturnResponse = zod.object({
   "reject_reason": zod.string().nullish(),
   "exchange_sale_id": zod.string().nullish().describe('#349. The new till sale that settled this return as an exchange, with no money out'),
   "exchange_needs": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional().describe('#349. For a waiting till return, what a new sale must take, per way of paying, for the return to post as an exchange with no owner'),
   "lines": zod.array(zod.object({
@@ -6628,7 +7079,7 @@ export const RejectCustomerReturnResponse = zod.object({
   "refund_amount": zod.number()
 })).optional(),
   "refunds": zod.array(zod.object({
-  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt']),
+  "method": zod.enum(['cash', 'card', 'card_to_card', 'debt', 'write_off']).describe('write_off is no money, the part that came off a debt the owner wrote off (#807)'),
   "amount": zod.number()
 })).optional(),
   "replayed": zod.boolean().optional()

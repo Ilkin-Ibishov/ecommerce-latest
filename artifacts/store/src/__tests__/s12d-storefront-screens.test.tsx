@@ -11,6 +11,7 @@ vi.mock("@/lib/settings/context", () => ({ useSettings: () => ({ getStoreName: (
 vi.mock("@/lib/useDocumentHead", () => ({ useDocumentHead: () => undefined }));
 vi.mock("@/lib/queries/categories", () => ({ getCategoriesTree: async () => [] }));
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({}) }));
+vi.mock("@/lib/queries/storefront-reads", () => ({ withFromPrice: async <T,>(_s: unknown, products: T[]) => products }));
 vi.mock("@/components/storefront/ProductGrid", () => ({
   ProductGrid: ({ products }: { products: Array<{ id: string; title: string }> }) =>
     React.createElement("ul", null, products.map((p) => React.createElement("li", { key: p.id }, p.title))),

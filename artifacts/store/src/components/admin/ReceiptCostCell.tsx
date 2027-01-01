@@ -21,11 +21,13 @@ interface ReceiptCostCellProps {
   disabled: boolean;
   onChange: (value: string) => void;
   onCommit: () => void;
+  /** #712: one-click fill from the last confirmed receipt's unit cost when this draft line has none yet. */
+  onApplyLastCost?: (value: number) => void;
 }
 
 /** The cost field of a draft line, with what helps to see a wrong number: the last purchase and the sale price. */
 export function ReceiptCostCell({
-  line, title, seesCost, draft, saved, typedCost, missingCost, disabled, onChange, onCommit,
+  line, title, seesCost, draft, saved, typedCost, missingCost, disabled, onChange, onCommit, onApplyLastCost,
 }: ReceiptCostCellProps) {
   const { t } = useI18n();
   const hintsId = useId();
@@ -64,8 +66,20 @@ export function ReceiptCostCell({
       {(above || last != null) && (
         <div id={hintsId} className="space-y-0.5 text-right font-sans text-xs">
           {last != null && (
-            <p className="text-muted-foreground">
-              {t("Admin.Receipts.lastPurchase").replace("{price}", formatAzn(last)).replace("{date}", formatDate(line.last_cost_at))}
+            <p className="text-muted-foreground flex flex-wrap items-center justify-end gap-x-1.5 gap-y-0.5">
+              <span>
+                {t("Admin.Receipts.lastPurchase").replace("{price}", formatAzn(last)).replace("{date}", formatDate(line.last_cost_at))}
+              </span>
+              {missingCost && onApplyLastCost && (
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onApplyLastCost(last)}
+                  className="font-medium text-primary underline underline-offset-2 hover:text-primary/80 disabled:opacity-50"
+                >
+                  {t("Admin.Receipts.useLastPurchase")}
+                </button>
+              )}
             </p>
           )}
           {above && (

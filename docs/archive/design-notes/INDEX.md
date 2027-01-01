@@ -4,14 +4,16 @@
 
 Design notes of merged phases. Finished phases only, kept as a record. `.rgignore` hides docs/archive/ from project-wide search; search it by path.
 
-74 files. The subject column is the file's own first sentence, so a
+84 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`admin-mobile-and-page-splits.md`](admin-mobile-and-page-splits.md) | Admin mobile tables (MB-02, MB-03) and page splits | Spec: QA report `storefront-qa-2026-12-06` (MB-02, MB-03, SF-12) plus the deferred 500+ line admin pages. | 1 KB |
+| [`admin-today-one-request.md`](admin-today-one-request.md) | Admin Today screen: one request instead of ten | Owner's request in chat: make the admin faster. | 6 KB |
 | [`agent-context-modularization.md`](agent-context-modularization.md) | Design note — agent context modularization | Written 2026-11-17. Research task, no implementation. | 15 KB |
 | [`api-free-host-migration.md`](api-free-host-migration.md) | Move the API off Railway to a free host (issue #172) | Kept as a record only; nothing below was cut over. | 5 KB |
+| [`api-on-workers.md`](api-on-workers.md) | Design note: API on Cloudflare Workers (spike #877) | Can `artifacts/api-server` run as a Cloudflare Worker instead of on Railway, and is it worth it? | 6 KB |
 | [`audit-log-reliability.md`](audit-log-reliability.md) | Audit log: lines that cannot be lost (#656) | `runCashRpc`, receipts, stocktakes and till void/withdraw/approve. | 2 KB |
 | [`barcode-camera-scanning.md`](barcode-camera-scanning.md) | Barcode Camera Scanning, Lookup, and In-Store Labels (#411) | (no prose) | 2 KB |
 | [`bundles.md`](bundles.md) | Bundles (gift boxes): model, rules and worked numbers | stock; preparing is its own process). | 9 KB |
@@ -25,12 +27,16 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`custom-domains.md`](custom-domains.md) | Custom shop domains in v1 | A shop owner connects a domain they own, such as `gulnar.az`, to their store. | 5 KB |
 | [`delivery-cost-at-confirmation.md`](delivery-cost-at-confirmation.md) | Design note: delivery cost agreed at confirmation | (`docs/knowledgebase/supabase-projects.md`). | 14 KB |
 | [`delivery-fee.md`](delivery-fee.md) | Design note: delivery fee as a shop setting | `discount_azn`, `total_azn` and **no `subtotal_azn`**. | 16 KB |
+| [`delivery-v2-phase-1.md`](delivery-v2-phase-1.md) | Design note: delivery v2, phase 1 (epic #515, first issue #492) | Epic #515 reworks delivery so that every store, with or without its own courier, can finish a delivery order. | 15 KB |
+| [`delivery-v2-phase-2.md`](delivery-v2-phase-2.md) | Design note: delivery v2, phase 2 (epic #515, issues #500 to #505) | Phase 2 of epic #515 gives an order a precise address: details (entrance, floor), a saved address book, a Google Maps pin, map links by coordinates, address cha | 7 KB |
 | [`delivery-v2-phase-3.md`](delivery-v2-phase-3.md) | Design note: delivery v2, phase 3 (epic #515, issues #506 and #508) | Phase 3 lets a customer say how and when they get an order, and keeps the promised dates on it. | 4 KB |
 | [`design-d-full-rollout.md`](design-d-full-rollout.md) | Design D full rollout (latest canvas, all surfaces) | Goal: bring the whole product to the owner's latest "E-commerce UI Redesign" canvas (local copy `Documents\Claude\ecommerce-design\01-E-commerce-UI-Redesign`, v | 6 KB |
 | [`design-system-m1.md`](design-system-m1.md) | Design note: M1, design tokens and primitives (#282, epic #288) | Give the storefront and admin one token layer that matches the approved base theme "D", without rewriting pages. | 3 KB |
 | [`evolution-whatsapp.md`](evolution-whatsapp.md) | Design note: self-hosted Evolution API for WhatsApp | Replaces paid UltraMsg (\$39/store/month) with a self-hosted Evolution API v2 service on Railway so the platform and each store can send WhatsApp messages via i | 10 KB |
 | [`free-checkout-map.md`](free-checkout-map.md) | Design note: free cardless checkout map pin (#595) | Replaces the Google Maps JavaScript API + Places API (New) checkout map picker from #502 (PR #526) with a cardless, commercially permitted stack: **MapLibre GL | 10 KB |
+| [`gift-flow-287.md`](gift-flow-287.md) | Design note: gift flow (#287) | A buyer sends an order as a gift: someone else receives it, with a card, packaging and no prices on the slip. | 4 KB |
 | [`goods-receipt-errors.md`](goods-receipt-errors.md) | Design note: error prevention on a goods receipt | A wrong cost, a product scanned twice and text forgotten in the search box should be seen before a goods receipt is confirmed, because a confirmed one is never edited. | 2 KB |
+| [`goods-receipt-large-invoices.md`](goods-receipt-large-invoices.md) | Design note: large invoices and control on goods receipts | A new product or supplier on an invoice, an unreadable receipt number and a receipt that has to be typed again after a mistake stop the work at the door. | 2 KB |
 | [`login-screens.md`](login-screens.md) | Login screens on the design canvas (admin and platform) | The canvas "E-commerce UI Redesign" (live version 1797353774-7b72) gets four sign-in boards, desktop and phone. | 3 KB |
 | [`m1-variants-ledger.md`](m1-variants-ledger.md) | M1 Design Note: Variant Layer, Stock Movement Ledger, and Staff Roles | Phase M1 replaces mutable product-level stock with an immutable, append-only stock movement ledger and introduces product variants as the sellable unit of inventory. | 23 KB |
 | [`m2a-receiving-cost.md`](m2a-receiving-cost.md) | M2a Design Note: Goods Receipt, Suppliers, Weighted-Average Cost, and Margin Read | Phase M2a introduces commercial valuation to physical inventory. | 60 KB |
@@ -53,6 +59,8 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`posthog.md`](posthog.md) | Design note: PostHog product analytics, session replay, and feature flags | Adds PostHog across all Satio surfaces — static platform landing (`satio.website`), buyer storefronts (`*.satio.website` and custom domains), store admin (`/adm | 12 KB |
 | [`product-import.md`](product-import.md) | Design note: product import from CSV/Excel (#257) | A new seller types 200-500 SKUs by hand. | 4 KB |
 | [`product-specs.md`](product-specs.md) | Design note: product specifications get a real table | (2026-12-04, answer "Saxla"). | 4 KB |
+| [`product-variants-phase4.md`](product-variants-phase4.md) | Design note: product variants — Phase 4 (lifecycle & media) | Epic #754. Prior phases on `feat/product-variants-754`: [product-variants.md](product-variants.md). | 5 KB |
+| [`product-variants.md`](product-variants.md) | Product Variants (Issue #754) | Full PO/BA specification and acceptance criteria: GitHub Issue #754. | 4 KB |
 | [`rbac-v1-full.md`](rbac-v1-full.md) | Roles and permissions v1: full specification (epic #544) | The full technical specification behind `docs/design-notes/rbac-v1.md`, which carries its summary and links here. | 134 KB |
 | [`rbac-v1.md`](rbac-v1.md) | Design note: roles and permissions v1 (epic #544, issues #536 to #543) | Store roles for employees: the owner gives each employee a store role with exact permissions instead of today's single fixed `staff` role. | 30 KB |
 | [`refactor-i18n-split.md`](refactor-i18n-split.md) | Design note: split i18n message files | `lib/i18n/messages/{az,en,ru}.ts` (~1900 lines each) become folders `az/`, `en/`, `ru/`. | 1 KB |
@@ -75,6 +83,7 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`s9-manual-orders.md`](s9-manual-orders.md) | Design note S9: manual orders | Spec: `docs/archive/tasks/s9-manual-orders.md`. | 6 KB |
 | [`self-serve-signup-pricing.md`](self-serve-signup-pricing.md) | Design note: self-serve activation after sign-up, and pricing on the landing | Sign-up (PR 88) only reserves a store: it stays `provisioning`, the owner gets no login and the landing says "we will contact you". | 2 KB |
 | [`seller-trial-tracking.md`](seller-trial-tracking.md) | Design note: seller free-trial tracking (#217) | Trial is promised (14 days) but nothing records when it ends. | 2 KB |
+| [`service-role-fail-closed.md`](service-role-fail-closed.md) | Design note: service role fails closed without a store (#367) | A service-role call that names no store should be refused by the database, not trusted with every store. | 5 KB |
 | [`session-and-order-atomicity.md`](session-and-order-atomicity.md) | Session secret and atomic order placement | Source: architecture audit 2026-12-07, findings S2 and L2. | 3 KB |
 | [`shared-multi-tenancy-t0.md`](shared-multi-tenancy-t0.md) | Design note — Shared Multi-Tenancy T0 (Spike & Architecture) | Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§4, §5, §6, §7, §12). | 10 KB |
 | [`shared-multi-tenancy-t1.md`](shared-multi-tenancy-t1.md) | Design note — Shared Multi-Tenancy T1 (Schema, `store_id`, FKs, Uniqueness, Numbering, Backfill) | Spec: `docs/archive/tasks/shared-multi-tenancy.md` (§5, §7 T1) · Prior note: `docs/design-notes/shared-multi-tenancy-t0.md`. | 7 KB |
@@ -83,3 +92,4 @@ file that opens with a banner reads as one — fix the file, not the index.
 | [`store-deletion-retention.md`](store-deletion-retention.md) | Design note: per-store deletion with 30-day retention | Closes "per-store hard delete" left open in `docs/archive/design-notes/multi-tenancy-t4-t5.md` §4 (4.4). | 4 KB |
 | [`storefront-redesign.md`](storefront-redesign.md) | Storefront redesign | Goal: a polished, dynamic storefront that keeps per-store theming (site_settings colors), i18n az/ru/en and x-store-id. | 1 KB |
 | [`t3-api-store-scoping.md`](t3-api-store-scoping.md) | Design note: T3 API store scoping | Checklist: `/mnt/project-files/multi-tenancy/gap-checklist.md` §3. | 8 KB |
+| [`variants-followups-785.md`](variants-followups-785.md) | Design note: product-variant follow-ups (#785) | The seven unchecked items of #785, done in one feature branch `feat/variants-followups-785`. | 6 KB |

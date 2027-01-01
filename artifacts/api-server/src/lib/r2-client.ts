@@ -16,7 +16,7 @@ export const R2_ENV_KEYS = [
   "R2_PUBLIC_URL",
 ] as const;
 
-export function resolveR2Config(env: NodeJS.ProcessEnv = process.env): R2Config | null {
+export function resolveR2Config(env: Record<string, string | undefined>): R2Config | null {
   const values = {
     accountId: (env.R2_ACCOUNT_ID ?? "").trim(),
     accessKeyId: (env.R2_ACCESS_KEY_ID ?? "").trim(),
@@ -89,7 +89,7 @@ export function createR2Client(
 
   async function signedFetch(url: string, init: RequestInit): Promise<Response> {
     const req = await aws.sign(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
-    return fetchImpl(req);
+    return fetchImpl(req, { signal: req.signal });
   }
 
   return {

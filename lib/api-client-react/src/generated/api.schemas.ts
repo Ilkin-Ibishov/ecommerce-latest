@@ -587,6 +587,44 @@ export const ProductWriteInputBarcodeSource = {
   internal: 'internal',
 } as const;
 
+export type ProductWriteInputVariantsItem = {
+  /** @maxItems 3 */
+  option_values?: string[];
+  /** @maxLength 64 */
+  sku?: string | null;
+  /** @maxLength 64 */
+  barcode?: string | null;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  price: number;
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     */
+  cost_price: number;
+  cost_is_free?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 999999
+     */
+  stock?: number;
+  /** @maxLength 20 */
+  unit_of_measure?: string;
+  track_stock?: boolean;
+};
+
+export interface CreateProductOptionTypeRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  name: string;
+  /** @maxItems 50 */
+  values?: string[];
+}
+
 export interface ProductWriteInput {
   sku?: string | null;
   /** @maxLength 64 */
@@ -649,6 +687,16 @@ export interface ProductWriteInput {
   /** At most one category (S12b, one category per product); an empty list leaves the product without one */
   category_ids?: string[];
   specs?: ProductSpecInput[];
+  /**
+     * Option definitions created with a new product (#754). Ignored on update.
+     * @maxItems 3
+     */
+  option_types?: CreateProductOptionTypeRequest[];
+  /**
+     * Initial variants created with a new product (#754). Row 0 becomes the default variant.
+     * @maxItems 50
+     */
+  variants?: ProductWriteInputVariantsItem[];
 }
 
 export interface UpdateProductPriceRequest {
@@ -854,10 +902,6 @@ export type AdminSessionStoreRole = {
   name: string;
 } | null;
 
-export type AdminSessionFeatures = {
-  role_editor: boolean;
-};
-
 /**
  * #538 (rbac-v1.md §13.1): GET /admin/me.
  */
@@ -868,7 +912,6 @@ export interface AdminSession {
   store_role: AdminSessionStoreRole;
   /** Permission keys (lib/common/src/permissions.ts); the owner gets all of them. */
   permissions: string[];
-  features: AdminSessionFeatures;
 }
 
 export type UserRole = typeof UserRole[keyof typeof UserRole];
@@ -1522,13 +1565,6 @@ export interface UpdateOrderNotesRequest {
   notes: string;
 }
 
-export interface InventorySignalsSummary {
-  low_stock_count: number;
-  out_of_stock_count: number;
-  dead_stock_count: number;
-  reorder_suggestions_count?: number | null;
-}
-
 export type LowStockVariantStatus = typeof LowStockVariantStatus[keyof typeof LowStockVariantStatus];
 
 
@@ -1549,6 +1585,15 @@ export interface LowStockVariant {
   available_quantity: number;
   threshold: number;
   status: LowStockVariantStatus;
+}
+
+export interface InventorySignalsSummary {
+  low_stock_count: number;
+  out_of_stock_count: number;
+  dead_stock_count: number;
+  reorder_suggestions_count?: number | null;
+  /** The variants low_stock_count and out_of_stock_count are counted from */
+  low_stock?: LowStockVariant[];
 }
 
 export interface DeadStockVariant {
@@ -1648,6 +1693,28 @@ export const UpdateStoreSettingsRequestDeliverySlotsEnabled = {
   false: 'false',
 } as const;
 
+/**
+ * #287. Shoppers can send an order as a gift. Off when unset.
+ */
+export type UpdateStoreSettingsRequestRecipientOrdersEnabled = typeof UpdateStoreSettingsRequestRecipientOrdersEnabled[keyof typeof UpdateStoreSettingsRequestRecipientOrdersEnabled];
+
+
+export const UpdateStoreSettingsRequestRecipientOrdersEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
+/**
+ * #287. The recipient of a gift may pay at the door. Off when unset.
+ */
+export type UpdateStoreSettingsRequestRecipientPaysEnabled = typeof UpdateStoreSettingsRequestRecipientPaysEnabled[keyof typeof UpdateStoreSettingsRequestRecipientPaysEnabled];
+
+
+export const UpdateStoreSettingsRequestRecipientPaysEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
   /** @pattern ^[1-9][0-9]*$ */
@@ -1688,6 +1755,15 @@ export interface UpdateStoreSettingsRequest {
      * @pattern ^(0|[1-9][0-9]?|[1-6][0-9]{2}|7[01][0-9]|720)$
      */
   delivery_slot_lead_minutes?: string;
+  /** #287. Shoppers can send an order as a gift. Off when unset. */
+  recipient_orders_enabled?: UpdateStoreSettingsRequestRecipientOrdersEnabled;
+  /** #287. The recipient of a gift may pay at the door. Off when unset. */
+  recipient_pays_enabled?: UpdateStoreSettingsRequestRecipientPaysEnabled;
+  /**
+     * #913. The product whose active variants are a gift order's packaging choices; empty for none.
+     * @pattern ^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$
+     */
+  recipient_wrap_product_id?: string;
 }
 
 export interface WhatsappCredentialsInput {
@@ -2533,6 +2609,29 @@ export interface CounterLookupResult {
   items: CounterLookupItem[];
 }
 
+export interface CounterCatalogCategory {
+  id: string;
+  title: string;
+}
+
+export interface CounterCatalogProduct {
+  product_id: string;
+  title: string;
+  /** The lowest price of the product's variants that are not archived. */
+  price_min: number;
+  price_max: number;
+  /** Free stock over those variants (on hand less active reservations); null when a variant does not track stock. */
+  available: number | null;
+  variant_count: number;
+  /** The main categories the product falls under, a subcategory counted as its main category. Empty means no category. */
+  category_ids: string[];
+}
+
+export interface CounterCatalog {
+  categories: CounterCatalogCategory[];
+  products: CounterCatalogProduct[];
+}
+
 export interface CounterFavoriteRequest {
   product_id: string;
 }
@@ -3174,6 +3273,8 @@ export interface OrderRecipientInput {
   hide_prices?: boolean;
   /** Who the courier calls first (default sender). */
   call_first?: OrderRecipientInputCallFirst;
+  /** #913. One of the store's packaging choices (GET /site-settings gift.wrap); the API adds it as one order line. 409 wrap_unavailable when it is no longer a choice. */
+  wrap_variant_id?: string | null;
 }
 
 export interface CreateOrderRequest {
@@ -3251,6 +3352,100 @@ export interface OrderDeskConflict {
   error: string;
   code?: string;
   items?: ShortStockLine[];
+}
+
+/**
+ * Dashboard KPIs and chart series, documented loosely
+ */
+export interface DashboardSummaryResponse { [key: string]: unknown }
+
+/**
+ * A period's money summary, as the money_summary function answers it
+ */
+export interface MoneySummaryResponse { [key: string]: unknown }
+
+/**
+ * The cash box now, as the cash_box_state function answers it
+ */
+export interface CashBoxStateResponse { [key: string]: unknown }
+
+/**
+ * The bank state, as the bank_state function answers it
+ */
+export interface BankStateResponse { [key: string]: unknown }
+
+/**
+ * Courier cash; {items} or, with held=1, {held}
+ */
+export interface CourierCashResponse { [key: string]: unknown }
+
+/**
+ * Open customer debts and the store's debt cap
+ */
+export interface CounterDebtsResponse { [key: string]: unknown }
+
+export interface OnboardingResponse {
+  data?: OnboardingChecklist;
+}
+
+export type AdminTodayResponseSales = {
+  today: MoneySummaryResponse;
+  yesterday: MoneySummaryResponse;
+} | null;
+
+export type AdminTodayResponseMoneyPlaces = {
+  cashBox: CashBoxStateResponse | null;
+  bank: BankStateResponse | null;
+  couriers: CourierCashResponse | null;
+  debts: CounterDebtsResponse | null;
+};
+
+export type AdminTodayResponseErrorsItem = typeof AdminTodayResponseErrorsItem[keyof typeof AdminTodayResponseErrorsItem];
+
+
+export const AdminTodayResponseErrorsItem = {
+  summary: 'summary',
+  signals: 'signals',
+  agedHolds: 'agedHolds',
+  sales: 'sales',
+  moneyPlacescashBox: 'moneyPlaces.cashBox',
+  moneyPlacesbank: 'moneyPlaces.bank',
+  moneyPlacescouriers: 'moneyPlaces.couriers',
+  moneyPlacesdebts: 'moneyPlaces.debts',
+  onboarding: 'onboarding',
+} as const;
+
+export interface AgedOrderHoldItem {
+  id: string;
+  status: OrderStatus;
+  source: string;
+  customer_name: string;
+  customer_phone: string;
+  total_azn: number;
+  created_at: string;
+  oldest_hold_at: string;
+  held_units: number;
+  held_lines: number;
+  age_hours: number;
+  unanswered_calls: number;
+  no_answer: boolean;
+}
+
+export interface AgedOrderHoldsResponse {
+  items: AgedOrderHoldItem[];
+  total: number;
+  hours: number;
+}
+
+export interface AdminTodayResponse {
+  summary: DashboardSummaryResponse | null;
+  signals: InventorySignalsSummary | null;
+  agedHolds: AgedOrderHoldsResponse | null;
+  sales: AdminTodayResponseSales;
+  moneyPlaces: AdminTodayResponseMoneyPlaces;
+  onboarding: OnboardingResponse | null;
+  /** The sections that failed to load (not the ones the caller may not read) */
+  errors: AdminTodayResponseErrorsItem[];
 }
 
 export interface ErrorResponse {
@@ -3612,6 +3807,7 @@ export const LossReportRowKind = {
   void: 'void',
   courier_not_returned: 'courier_not_returned',
   courier_waived: 'courier_waived',
+  debt_write_off: 'debt_write_off',
 } as const;
 
 export interface LossReportRow {
@@ -4013,6 +4209,87 @@ export interface UpdateVariantRequest {
      * @maxLength 20
      */
   pack_unit?: string;
+  /** @maxItems 20 */
+  option_value_ids?: string[];
+}
+
+export interface ProductOptionValue {
+  id: string;
+  value: string;
+  sort_order: number;
+}
+
+export interface ProductOptionType {
+  id: string;
+  name: string;
+  sort_order: number;
+  values: ProductOptionValue[];
+}
+
+export interface VariantOptionBadge {
+  option_type_id: string;
+  option_type_name: string;
+  option_value_id: string;
+  value: string;
+}
+
+export interface ProductPurchaseLine {
+  variant_id: string;
+  sku: string | null;
+  unit_of_measure: string;
+  options: string[];
+  quantity: number;
+  unit_cost?: number | null;
+  landed_unit_cost?: number | null;
+}
+
+export interface ProductPurchaseReceipt {
+  receipt_id: string;
+  receipt_number: string;
+  reference_note: string | null;
+  received_at: string;
+  supplier_id: string | null;
+  supplier_name: string | null;
+  lines: ProductPurchaseLine[];
+  cost_corrected_at?: string | null;
+}
+
+export interface ProductPurchasesResponse {
+  items: ProductPurchaseReceipt[];
+  total: number;
+  opening_cost_min?: number | null;
+  opening_cost_max?: number | null;
+}
+
+export type ProductVariantsResponseVariantsItem = { [key: string]: unknown };
+
+export interface ProductVariantsResponse {
+  variants: ProductVariantsResponseVariantsItem[];
+  option_types: ProductOptionType[];
+}
+
+export interface RenameProductOptionTypeRequest {
+  /**
+     * @minLength 1
+     * @maxLength 50
+     */
+  name: string;
+}
+
+export interface RenameProductOptionValueRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  value: string;
+}
+
+export interface CreateProductOptionValueRequest {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  value: string;
 }
 
 export type AdjustStockRequestReason = typeof AdjustStockRequestReason[keyof typeof AdjustStockRequestReason];
@@ -4157,12 +4434,17 @@ export interface AddProductImageRequest {
   /** @maxLength 300 */
   alt_text?: string | null;
   source?: AddProductImageRequestSource;
+  variant_id?: string | null;
+}
+
+export interface UpdateProductImageRequest {
+  variant_id: string | null;
 }
 
 export interface ReorderProductImagesRequest {
   /**
      * @minItems 1
-     * @maxItems 5
+     * @maxItems 20
      */
   image_ids: string[];
 }
@@ -4393,6 +4675,9 @@ export interface RejectCustomerReturnRequest {
   reason: string;
 }
 
+/**
+ * write_off is no money, the part that came off a debt the owner wrote off (#807)
+ */
 export type CustomerReturnRefundMethod = typeof CustomerReturnRefundMethod[keyof typeof CustomerReturnRefundMethod];
 
 
@@ -4401,9 +4686,11 @@ export const CustomerReturnRefundMethod = {
   card: 'card',
   card_to_card: 'card_to_card',
   debt: 'debt',
+  write_off: 'write_off',
 } as const;
 
 export interface CustomerReturnRefund {
+  /** write_off is no money, the part that came off a debt the owner wrote off (#807) */
   method: CustomerReturnRefundMethod;
   amount: number;
 }
@@ -4443,6 +4730,7 @@ export interface CustomerReturn {
   sale_id?: string | null;
   sale_number?: number | null;
   order_id?: string | null;
+  order_number?: number | null;
   status: CustomerReturnStatus;
   refund_total: number;
   fee_refund?: number;
@@ -4572,28 +4860,6 @@ export interface AdminBarcodeLabelItem {
 
 export interface AdminBarcodeLabelsResponse {
   items: AdminBarcodeLabelItem[];
-}
-
-export interface AgedOrderHoldItem {
-  id: string;
-  status: OrderStatus;
-  source: string;
-  customer_name: string;
-  customer_phone: string;
-  total_azn: number;
-  created_at: string;
-  oldest_hold_at: string;
-  held_units: number;
-  held_lines: number;
-  age_hours: number;
-  unanswered_calls: number;
-  no_answer: boolean;
-}
-
-export interface AgedOrderHoldsResponse {
-  items: AgedOrderHoldItem[];
-  total: number;
-  hours: number;
 }
 
 /**
@@ -4828,10 +5094,6 @@ export type RecordCounterWriteOff200 = { [key: string]: unknown };
 
 export type ReverseCounterDebtEntry201 = { [key: string]: unknown };
 
-export type ListCounterDebts200 = { [key: string]: unknown };
-
-export type GetCashBox200 = { [key: string]: unknown };
-
 export type ListCashPeople200 = { [key: string]: unknown };
 
 export type StartCashBox200 = { [key: string]: unknown };
@@ -4871,8 +5133,6 @@ from: string;
 to: string;
 };
 
-export type GetMoneySummary200 = { [key: string]: unknown };
-
 export type GetMoneyActivityParams = {
 from: string;
 to: string;
@@ -4883,8 +5143,6 @@ export type GetMoneyActivity200 = { [key: string]: unknown };
 export type RecordExpense200 = { [key: string]: unknown };
 
 export type ReverseExpense200 = { [key: string]: unknown };
-
-export type GetBankState200 = { [key: string]: unknown };
 
 export type StartBank200 = { [key: string]: unknown };
 
@@ -4900,7 +5158,19 @@ export type ReverseBankMovement200 = { [key: string]: unknown };
 
 export type RecordBankCheck200 = { [key: string]: unknown };
 
-export type ListCourierCash200 = { [key: string]: unknown };
+export type ListCourierCashParams = {
+/**
+ * "1" answers only {held}: what each courier still holds for delivered orders (total, orders, oldest)
+ */
+held?: ListCourierCashHeld;
+};
+
+export type ListCourierCashHeld = typeof ListCourierCashHeld[keyof typeof ListCourierCashHeld];
+
+
+export const ListCourierCashHeld = {
+  NUMBER_1: '1',
+} as const;
 
 export type ListCourierOrdersToSettle200 = { [key: string]: unknown };
 
@@ -5073,9 +5343,18 @@ to: string;
 compareFrom: string;
 compareTo: string;
 tz?: string;
+/**
+ * "today" answers only kpis.pendingCurrent and recentOrders (the Today screen)
+ */
+view?: GetDashboardSummaryView;
 };
 
-export type GetDashboardSummary200 = { [key: string]: unknown };
+export type GetDashboardSummaryView = typeof GetDashboardSummaryView[keyof typeof GetDashboardSummaryView];
+
+
+export const GetDashboardSummaryView = {
+  today: 'today',
+} as const;
 
 export type GetTrialStatus200 = {
   data?: TrialInfo;
@@ -5128,10 +5407,6 @@ export type CheckOwnDomain200 = {
   data?: OwnDomainCheck;
 };
 
-export type GetOnboardingChecklist200 = {
-  data?: OnboardingChecklist;
-};
-
 export type ListInboxParams = {
 /**
  * @minimum 1
@@ -5144,8 +5419,14 @@ page?: number;
 limit?: number;
 };
 
+export type GetInboxCount200NeedsYouItem = {
+  key: string;
+  count: number;
+};
+
 export type GetInboxCount200 = {
   count: number;
+  needs_you: GetInboxCount200NeedsYouItem[];
 };
 
 export type ListLowStockSignalsParams = {
@@ -5364,6 +5645,16 @@ export type UpsertPageTranslation200 = { [key: string]: unknown };
 
 export type AddProductImage201 = { [key: string]: unknown };
 
+export type UpdateProductImage200 = {
+  id: string;
+  product_id: string;
+  variant_id: string | null;
+  url: string;
+  alt_text?: string | null;
+  sort_order: number;
+  source: string;
+};
+
 export type ReorderProductImages200 = { [key: string]: unknown };
 
 export type LookupProductImagesByBarcode200 = { [key: string]: unknown };
@@ -5403,6 +5694,20 @@ city?: string;
 };
 
 export type ListCustomerReturnsParams = {
+/**
+ * Page size, 1 to 200
+ * @minimum 1
+ * @maximum 200
+ */
+limit?: PageLimitParameter;
+/**
+ * @minimum 0
+ */
+offset?: PageOffsetParameter;
+/**
+ * Case-insensitive search text (trimmed)
+ */
+q?: SearchQueryParameter;
 status?: ListCustomerReturnsStatus;
 };
 
@@ -5414,6 +5719,11 @@ export const ListCustomerReturnsStatus = {
   needs_owner: 'needs_owner',
   rejected: 'rejected',
 } as const;
+
+export type ListCustomerReturns200 = {
+  items: CustomerReturn[];
+  total: number;
+};
 
 export type GetCustomerReturnSourceParams = {
 /**

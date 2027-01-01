@@ -48,15 +48,28 @@ describe("resolveRequestStore", () => {
     expect(requestHostname({ headers: { host: "shop.example.com:5000" } })).toBe("shop.example.com");
   });
 
-  it("outside production uses the first store, or a valid X-Store-Id", async () => {
+  it("without ALLOW_DEFAULT_STORE, does not fall back to a default store even outside production", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("ALLOW_DEFAULT_STORE", "");
+    expect(await resolveRequestStore({ headers: {} })).toBeNull();
+    expect(await resolveRequestStore({ headers: { "x-store-id": STORE_B } })).toBeNull();
+  });
+
+  it("when ALLOW_DEFAULT_STORE is enabled outside production, uses the first store or a valid X-Store-Id", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("ALLOW_DEFAULT_STORE", "1");
     expect(await resolveRequestStore({ headers: {} })).toEqual({ storeId: DEFAULT_STORE_ID });
     expect(await resolveRequestStore({ headers: { "x-store-id": STORE_B } })).toEqual({ storeId: STORE_B });
     expect(await resolveRequestStore({ headers: { "x-store-id": "nope" } })).toEqual({ storeId: DEFAULT_STORE_ID });
+    vi.stubEnv("ALLOW_DEFAULT_STORE", "true");
+    expect(await resolveRequestStore({ headers: {} })).toEqual({ storeId: DEFAULT_STORE_ID });
     expect(lookup.calls).toEqual([]);
   });
 
-  it("in production only a verified domain of an active store resolves", async () => {
+  it("in production only a verified domain of an active store resolves even if ALLOW_DEFAULT_STORE=1", async () => {
     vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("ALLOW_DEFAULT_STORE", "1");
+    expect(await resolveRequestStore({ headers: {} })).toBeNull();
     const headers = { origin: "https://b.example.com" };
     lookup.row = { store_id: STORE_B, verified_at: "2026-12-01", stores: { status: "active" } };
     expect(await resolveRequestStore({ headers })).toEqual({ storeId: STORE_B });

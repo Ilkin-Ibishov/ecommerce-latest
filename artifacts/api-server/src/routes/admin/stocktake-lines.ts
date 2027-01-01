@@ -1,3 +1,4 @@
+import { normalizeParam as paramId } from "../../lib/param";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { AddStocktakeLineBody, UpdateStocktakeLineBody } from "@workspace/api-zod";
@@ -25,9 +26,6 @@ export const updateStocktakeLineSchema = UpdateStocktakeLineBody.extend({
   counted_quantity: z.number().int().finite().min(0),
 });
 
-function paramId(raw: string | string[] | undefined): string {
-  return Array.isArray(raw) ? (raw[0] ?? "") : (raw ?? "");
-}
 
 function pickProductTitle(variant: RawVariantLookupRow): string | null {
   const translations = variant.products?.product_translations ?? [];

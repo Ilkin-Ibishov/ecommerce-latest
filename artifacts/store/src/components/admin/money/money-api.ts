@@ -32,14 +32,6 @@ export const MONEY_IN_KEYS = {
   bank_transfer: "Admin.Money.inBankTransfer",
 } as const satisfies Record<string, TranslationKey>;
 
-/** Money given back on returns, by method; a debt refund is taken off the customer's debt, not paid out. */
-export const REFUND_KEYS = {
-  cash: "Admin.Money.inCash",
-  card: "Admin.Money.inCard",
-  card_to_card: "Admin.Money.inCardToCard",
-  debt: "Admin.Money.refundDebt",
-} as const satisfies Record<string, TranslationKey>;
-
 export const CHECK_REASONS = {
   in_transit: "Admin.Money.reasonInTransit",
   commission_difference: "Admin.Money.reasonCommission",
@@ -60,6 +52,8 @@ export interface MoneySummary {
   expenses_total: number;
   commission_actual: number;
   commission_estimated: number;
+  /** #782 (§5): customer debt the owner wrote off in the period; already taken off net_profit. */
+  debt_written_off?: number;
   net_profit: number;
   lines_without_cost: number;
   money_in: Record<string, number>;

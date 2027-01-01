@@ -1,7 +1,7 @@
 import { Link } from "wouter";
 import { Plus } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
-import { AZ_MONTHS } from "@/lib/az-dates";
+import { formatDisplayDate } from "@/lib/az-dates";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { dButtonVariants } from "@/components/ui/button";
 
@@ -12,14 +12,7 @@ function greetingKey(hour: number): string {
 }
 
 export function todayLabel(locale: string, now: Date): string {
-  if (locale === "az") {
-    return `${now.getDate()} ${AZ_MONTHS[now.getMonth()]}`;
-  }
-  try {
-    return new Intl.DateTimeFormat(locale, { day: "numeric", month: "long" }).format(now);
-  } catch {
-    return new Intl.DateTimeFormat("en", { day: "numeric", month: "long" }).format(now);
-  }
+  return formatDisplayDate(now, locale);
 }
 
 /**
@@ -53,8 +46,10 @@ export function TodayHeader({ waiting, loading }: { waiting: number; loading: bo
           )}
         </>
       }
+      /* On a phone both buttons live in the bottom bar (Sifarişlər, +), so the header shows none there. */
+      actionsClassName="max-md:hidden"
       actions={
-        <div className="flex gap-2.5 max-md:hidden">
+        <div className="flex gap-2.5">
           <Link
             href="/admin/orders"
             className={dButtonVariants({ variant: "outline", className: "min-h-11 text-[15px]" })}

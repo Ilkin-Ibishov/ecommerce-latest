@@ -132,19 +132,34 @@ export function applyOnSurfaceColors(colors: ColorPalette): void {
 
 // ─── Apply Theme Fonts ───────────────────────────────────────────────────────
 
+const LEGACY_DEFAULT_FONT = "Inter";
+const DESIGN_D_FONT = "Geologica";
+
+function resolveFontFamily(font: unknown, isDesignD: boolean): string {
+  if (typeof font !== "string") return "";
+  const trimmed = font.trim();
+  if (!trimmed) return "";
+  if (isDesignD && trimmed === LEGACY_DEFAULT_FONT) return DESIGN_D_FONT;
+  return trimmed;
+}
+
 /**
  * Applies font family selections as CSS custom properties on :root.
  * Sets --app-font-sans (body font) and --app-font-serif (heading font).
+ * On Design D surfaces (`body.theme-d`), legacy "Inter" defaults resolve to "Geologica" (§9).
  */
 export function applyFonts(fonts: FontConfig): void {
   const root = document.documentElement;
+  const isD = typeof document !== "undefined" && Boolean(document.body?.classList.contains("theme-d"));
 
-  if (fonts.body && typeof fonts.body === "string" && fonts.body.trim()) {
-    root.style.setProperty("--app-font-sans", `"${fonts.body}", sans-serif`);
+  const body = resolveFontFamily(fonts.body, isD);
+  if (body) {
+    root.style.setProperty("--app-font-sans", `"${body}", sans-serif`);
   }
 
-  if (fonts.heading && typeof fonts.heading === "string" && fonts.heading.trim()) {
-    root.style.setProperty("--app-font-serif", `"${fonts.heading}", serif`);
+  const heading = resolveFontFamily(fonts.heading, isD);
+  if (heading) {
+    root.style.setProperty("--app-font-serif", `"${heading}", serif`);
   }
 }
 

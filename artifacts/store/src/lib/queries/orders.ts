@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@workspace/supabase-types";
-import { escapeIlike, parseOrderNumberSearch, quotePostgrestValue } from "@workspace/common";
+import { buildOrderSearchOrFilter } from "@workspace/common";
 import { orderDueFilter, type OrderDueFilter } from "@/lib/order-due";
 
 // The orders list select string, reproduced exactly from the inline admin query
@@ -45,31 +45,6 @@ export interface GetOrdersArgs {
   due?: OrderDueFilter | "";
   /** The moment `due` is read at; defaults to now. */
   now?: Date;
-}
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const SHORT_HEX_RE = /^#?([0-9a-f]{8})$/i;
-
-export function buildOrderSearchOrFilter(rawSearch: string): string {
-  const trimmed = rawSearch.trim();
-  const term = quotePostgrestValue(`%${escapeIlike(trimmed)}%`);
-  const clauses = [`customer_name.ilike.${term}`, `customer_phone.ilike.${term}`];
-  const bare = trimmed.startsWith("#") ? trimmed.slice(1) : trimmed;
-  // #715: "1001" or "#1001" finds the order by its number; the old 8-character code still works.
-  const number = parseOrderNumberSearch(trimmed);
-  if (number !== null) clauses.push(`order_number.eq.${number}`);
-  if (UUID_RE.test(bare)) {
-    clauses.push(`id.eq.${bare.toLowerCase()}`);
-  } else {
-    const m = SHORT_HEX_RE.exec(trimmed);
-    if (m) {
-      const hex = m[1].toLowerCase();
-      clauses.push(
-        `and(id.gte.${hex}-0000-0000-0000-000000000000,id.lte.${hex}-ffff-ffff-ffff-ffffffffffff)`,
-      );
-    }
-  }
-  return clauses.join(",");
 }
 
 /**

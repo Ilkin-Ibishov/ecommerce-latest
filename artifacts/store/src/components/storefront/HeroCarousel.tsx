@@ -1,9 +1,11 @@
 import { apiFetch } from "@/lib/api-client";
 import { useEffect, useState, useRef, useCallback } from "react";
 import { Link } from "wouter";
+import { ArrowRight } from "lucide-react";
 import { useReducedMotion } from "@/lib/hooks/useReducedMotion";
 import { getHeroImageAttrs } from "@/lib/image-proxy";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAzn } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 import { HeroControls } from "@/components/storefront/home/HeroControls";
 import type { HomeBanner } from "@/components/storefront/home/useHomeData";
@@ -21,10 +23,10 @@ export interface HeroSpotlight {
 
 const AUTOPLAY_MS = 5000;
 
-const HEADLINE = "text-balance text-[40px] font-semibold leading-[1.02] tracking-[-0.04em] text-foreground sm:text-5xl lg:text-[56px] xl:text-[64px]";
-const CTA =
-  dButtonVariants({ size: "xl" });
-const LINK = "d-link pb-0.5 text-base font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm";
+const HEADLINE = "text-balance text-[clamp(2.125rem,1.4rem+2.2vw,3.5rem)] font-semibold leading-[1.12] tracking-[-0.03em] text-foreground";
+const CTA = cn(dButtonVariants({ size: "xl" }), "min-w-[8.5rem] px-7");
+const LINK =
+  "group inline-flex items-center gap-1.5 text-base font-medium text-foreground underline decoration-foreground/35 underline-offset-4 transition-colors duration-200 ease-d hover:decoration-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm";
 const SETTLE = "motion-safe:animate-[d-settle_1400ms_var(--d-ease)_both]";
 
 interface HeroCarouselProps {
@@ -78,7 +80,7 @@ export default function HeroCarousel({ locale, spotlight, banners: bannersProp }
   return (
     <section
       data-hero=""
-      className="grid gap-6 pt-2 md:gap-8 md:pt-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:gap-10 lg:pt-10"
+      className="grid gap-6 pt-2 md:gap-8 md:pt-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:gap-10 lg:pt-6"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -86,19 +88,19 @@ export default function HeroCarousel({ locale, spotlight, banners: bannersProp }
     >
       <div data-hero-text="" className="relative order-2 flex flex-col gap-5 lg:order-1 lg:gap-6 lg:pb-6">
         {banner ? (
-          <div key={banner.id} className="d-fade flex flex-col gap-5 lg:gap-6" aria-live={paused ? "polite" : "off"}>
-            {banners.length > 1 && (
-              <span className="text-sm tabular-nums text-text-2">{current + 1} / {banners.length}</span>
-            )}
+          <div key={banner.id} className="d-fade flex flex-col gap-4 lg:gap-5" aria-live={paused ? "polite" : "off"}>
             <h1 className={cn(HEADLINE, "line-clamp-4")}>{banner.title}</h1>
             {banner.subtitle && (
-              <p className="max-w-[25rem] text-base leading-relaxed text-text-2 md:text-[17px] line-clamp-3">{banner.subtitle}</p>
+              <p className="max-w-[26rem] text-base leading-relaxed text-text-2 md:text-[17px] line-clamp-3">{banner.subtitle}</p>
             )}
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
               {banner.cta_text && ctaHref ? (
                 <>
                   <Link href={ctaHref} className={CTA}>{banner.cta_text}</Link>
-                  <Link href={products} className={LINK}>{t("StoreBrowse.search.browseAll")}</Link>
+                  <Link href={products} className={LINK}>
+                    {t("StoreBrowse.search.browseAll")}
+                    <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" className="transition-transform duration-200 ease-d group-hover:translate-x-0.5" />
+                  </Link>
                 </>
               ) : (
                 <Link href={products} className={CTA}>{t("HomePage.hero.cta")}</Link>
@@ -106,12 +108,15 @@ export default function HeroCarousel({ locale, spotlight, banners: bannersProp }
             </div>
           </div>
         ) : (
-          <div className="hero-rise flex flex-col gap-5 lg:gap-6">
+          <div className="hero-rise flex flex-col gap-4 lg:gap-5">
             <h1 className={HEADLINE}>{t("HomePage.hero.title")}</h1>
-            <p className="max-w-[25rem] text-base leading-relaxed text-text-2 md:text-[17px]">{t("HomePage.hero.subtitle")}</p>
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <p className="max-w-[26rem] text-base leading-relaxed text-text-2 md:text-[17px]">{t("HomePage.hero.subtitle")}</p>
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pt-1">
               <Link href={products} className={CTA}>{t("HomePage.hero.cta")}</Link>
-              <Link href={`/${locale}/categories`} className={LINK}>{t("StoreBrowse.search.browseCategories")}</Link>
+              <Link href={`/${locale}/categories`} className={LINK}>
+                {t("StoreBrowse.search.browseCategories")}
+                <ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" className="transition-transform duration-200 ease-d group-hover:translate-x-0.5" />
+              </Link>
             </div>
           </div>
         )}
@@ -120,7 +125,7 @@ export default function HeroCarousel({ locale, spotlight, banners: bannersProp }
         )}
       </div>
 
-      <div data-hero-media="" className="relative order-1 aspect-[4/3] overflow-hidden rounded-xl bg-muted sm:aspect-[16/9] lg:order-2 lg:aspect-auto lg:h-[560px]">
+      <div data-hero-media="" className="relative order-1 aspect-[4/3] overflow-hidden rounded-xl bg-muted sm:aspect-[16/9] lg:order-2 lg:aspect-auto lg:h-[480px]">
         {banners.length > 0 ? (
           banners.map((b, i) => (
             <div
@@ -170,7 +175,7 @@ export default function HeroCarousel({ locale, spotlight, banners: bannersProp }
               className="d-press absolute bottom-4 left-4 flex max-w-[calc(100%-2rem)] flex-col gap-0.5 rounded-[10px] bg-background/90 px-3.5 py-2.5 text-sm backdrop-blur-sm hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:bottom-5 md:left-5"
             >
               <strong className="truncate font-semibold text-foreground">{spotlight.title}</strong>
-              <span className="tabular-nums text-text-2">{Number(spotlight.price).toFixed(2)} AZN</span>
+              <span className="tabular-nums text-text-2">{formatAzn(spotlight.price)}</span>
             </Link>
           </>
         ) : (

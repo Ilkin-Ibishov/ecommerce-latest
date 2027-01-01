@@ -23,7 +23,8 @@ import {
   verifyWebhookSecret,
 } from "../../src/routes/webhooks/evolution";
 
-const STORE_ID_A = "store_00000000-0000-4000-8000-00000000000a";
+const STORE_UUID_A = "00000000-0000-4000-8000-00000000000a";
+const STORE_ID_A = `store_${STORE_UUID_A}`;
 
 async function postWebhook(headers: Record<string, string>, body: unknown): Promise<{ status: number; json: unknown }> {
   const app = express();
@@ -95,7 +96,7 @@ describe("evolution webhook", () => {
       },
     );
     expect(res).toEqual({ status: 200, json: { ok: true, updated: true } });
-    expect(mocks.updateState).toHaveBeenCalledWith(STORE_ID_A, {
+    expect(mocks.updateState).toHaveBeenCalledWith(STORE_UUID_A, STORE_ID_A, {
       status: "connected",
       senderPhone: "+994501234567",
     });
@@ -106,13 +107,13 @@ describe("evolution webhook", () => {
       { "x-webhook-secret": deriveWebhookSecret(STORE_ID_A, "super-secret-value") },
       { event: "CONNECTION_UPDATE", instance: STORE_ID_A, data: { state: "close" } },
     );
-    expect(mocks.updateState).toHaveBeenLastCalledWith(STORE_ID_A, { status: "disconnected", senderPhone: null });
+    expect(mocks.updateState).toHaveBeenLastCalledWith(STORE_UUID_A, STORE_ID_A, { status: "disconnected", senderPhone: null });
 
     await postWebhook(
       { "x-webhook-secret": deriveWebhookSecret(STORE_ID_A, "super-secret-value") },
       { event: "connection.update", instance: STORE_ID_A, data: { state: "connecting" } },
     );
-    expect(mocks.updateState).toHaveBeenLastCalledWith(STORE_ID_A, { status: "connecting", senderPhone: null });
+    expect(mocks.updateState).toHaveBeenLastCalledWith(STORE_UUID_A, STORE_ID_A, { status: "connecting", senderPhone: null });
   });
 
   it("accepts null optional fields, ignores non-UUID store names, and tracks platform_main disconnects", async () => {
@@ -121,7 +122,7 @@ describe("evolution webhook", () => {
       { event: "connection.update", instance: STORE_ID_A, sender: null, data: { state: "open", sender: null, wuid: null } },
     );
     expect(nullFields).toEqual({ status: 200, json: { ok: true, updated: true } });
-    expect(mocks.updateState).toHaveBeenLastCalledWith(STORE_ID_A, { status: "connected", senderPhone: null });
+    expect(mocks.updateState).toHaveBeenLastCalledWith(STORE_UUID_A, STORE_ID_A, { status: "connected", senderPhone: null });
 
     mocks.updateState.mockClear();
     const badUuid = await postWebhook(

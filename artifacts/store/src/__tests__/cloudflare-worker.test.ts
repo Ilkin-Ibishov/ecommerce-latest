@@ -227,6 +227,185 @@ describe("Cloudflare storefront worker", () => {
     expect(body).toContain("00000000-0000-4000-8000-000000000001");
   });
 
+  it("injects window.__SATIO_STORE__ on non-home storefront and admin HTML routes without hero preload, and skips static assets", async () => {
+    const html = "<!DOCTYPE html><html><head><title>Satio</title></head><body><div id=\"root\"></div></body></html>";
+    const assetFetch = vi.fn(async (input: RequestInfo | URL) => {
+      const u = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+      if (u.includes("/assets/") || u.endsWith(".png")) {
+        return new Response("binary-asset", { status: 200 });
+      }
+      return new Response(html, { status: 200, headers: { "Content-Type": "text/html" } });
+    });
+    const env: WorkerEnv = {
+      ASSETS: { fetch: assetFetch },
+      PLATFORM_DOMAIN: "satio.website",
+      API_ORIGIN: "https://api.example.test",
+    };
+    const upstreamFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          id: "00000000-0000-4000-8000-000000000002",
+          slug: "gul",
+          status: "active",
+          paused: false,
+          primary_origin: "https://gul.satio.website",
+          hero_image_url: "https://images.unsplash.com/photo-1549465220-1a8b9238cd48?w=800",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    for (const path of ["/az/products", "/az/products/usb-c-3.1", "/ru/categories/gifts", "/en/products/watch", "/admin", "/admin/orders"]) {
+      const res = await handleRequest(new Request(`https://gul.satio.website${path}`), env, upstreamFetch);
+      expect(res.status).toBe(200);
+      const body = await res.text();
+      expect(body).toContain("window.__SATIO_STORE__=");
+      expect(body).toContain("00000000-0000-4000-8000-000000000002");
+      expect(body).not.toContain('<link rel="preload" as="image"');
+    }
+
+    const callsBeforeStatic = upstreamFetch.mock.calls.length;
+    const assetRes = await handleRequest(new Request("https://gul.satio.website/assets/index-123.js"), env, upstreamFetch);
+    expect(await assetRes.text()).toBe("binary-asset");
+    const extRes = await handleRequest(new Request("https://gul.satio.website/az/logo.png"), env, upstreamFetch);
+    expect(await extRes.text()).toBe("binary-asset");
+    expect(upstreamFetch.mock.calls.length).toBe(callsBeforeStatic);
+  });
+
+  it("caches store-by-host bootstrap responses in caches.default for 600s and serves fresh hits without upstream fetch", async () => {
+    const html = "<!DOCTYPE html><html><head><title>Satio</title></head><body><div id=\"root\"></div></body></html>";
+    const assetFetch = vi.fn(async () => new Response(html, { status: 200, headers: { "Content-Type": "text/html" } }));
+    const env: WorkerEnv = {
+      ASSETS: { fetch: assetFetch },
+      PLATFORM_DOMAIN: "satio.website",
+      API_ORIGIN: "https://api.example.test",
+    };
+    const storeCache = new Map<string, Response>();
+    const matchMock = vi.fn(async (req: RequestInfo | URL) => {
+      const key = typeof req === "string" ? req : req instanceof URL ? req.toString() : req.url;
+      return storeCache.get(key)?.clone();
+    });
+    const putMock = vi.fn(async (req: RequestInfo | URL, res: Response) => {
+      const key = typeof req === "string" ? req : req instanceof URL ? req.toString() : req.url;
+      expect(res.headers.get("cache-control")).toBe("public, max-age=600");
+      storeCache.set(key, res);
+    });
+    vi.stubGlobal("caches", { default: { match: matchMock, put: putMock } });
+
+    try {
+      const upstreamFetch = vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            id: "00000000-0000-4000-8000-000000000003",
+            status: "active",
+            paused: false,
+            primary_origin: "https://cached.satio.website",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+      const waitUntil = vi.fn();
+
+      const first = await handleRequest(new Request("https://cached.satio.website/az"), env, upstreamFetch, { waitUntil });
+      expect(await first.text()).toContain("00000000-0000-4000-8000-000000000003");
+      expect(upstreamFetch).toHaveBeenCalledTimes(1);
+      expect(putMock).toHaveBeenCalledTimes(1);
+      expect(waitUntil).not.toHaveBeenCalled();
+
+      const second = await handleRequest(new Request("https://cached.satio.website/az/products"), env, upstreamFetch, { waitUntil });
+      expect(await second.text()).toContain("00000000-0000-4000-8000-000000000003");
+      expect(upstreamFetch).toHaveBeenCalledTimes(1);
+      expect(matchMock).toHaveBeenCalledTimes(2);
+      expect(waitUntil).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("returns stale (>15s) cached bootstrap immediately and refreshes in background via ctx.waitUntil", async () => {
+    const html = "<!DOCTYPE html><html><head><title>Satio</title></head><body><div id=\"root\"></div></body></html>";
+    const assetFetch = vi.fn(async () => new Response(html, { status: 200, headers: { "Content-Type": "text/html" } }));
+    const env: WorkerEnv = {
+      ASSETS: { fetch: assetFetch },
+      PLATFORM_DOMAIN: "satio.website",
+      API_ORIGIN: "https://api.example.test",
+    };
+    const cacheUrl = "https://api.example.test/api/public/store-by-host?host=stale.satio.website";
+    const storeCache = new Map<string, Response>([
+      [
+        cacheUrl,
+        new Response(
+          JSON.stringify({
+            payload: {
+              id: "00000000-0000-4000-8000-000000000004",
+              status: "active",
+              paused: false,
+              primary_origin: "https://stale.satio.website",
+            },
+            fetchedAt: Date.now() - 20_000,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json", "Cache-Control": "public, max-age=600" } },
+        ),
+      ],
+    ]);
+    const matchMock = vi.fn(async (req: RequestInfo | URL) => {
+      const key = typeof req === "string" ? req : req instanceof URL ? req.toString() : req.url;
+      return storeCache.get(key)?.clone();
+    });
+    const putMock = vi.fn(async (req: RequestInfo | URL, res: Response) => {
+      const key = typeof req === "string" ? req : req instanceof URL ? req.toString() : req.url;
+      storeCache.set(key, res);
+    });
+    vi.stubGlobal("caches", { default: { match: matchMock, put: putMock } });
+
+    try {
+      let resolveRefresh!: (r: Response) => void;
+      const upstreamFetch = vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveRefresh = resolve;
+          }),
+      );
+      const pendingTasks: Promise<unknown>[] = [];
+      const waitUntil = vi.fn((p: Promise<unknown>) => {
+        pendingTasks.push(p);
+      });
+
+      const res = await handleRequest(
+        new Request("https://stale.satio.website/admin"),
+        env,
+        upstreamFetch as unknown as typeof fetch,
+        { waitUntil },
+      );
+
+      // Response resolves immediately with stale payload before upstream refresh completes
+      expect(res.status).toBe(200);
+      expect(await res.text()).toContain("00000000-0000-4000-8000-000000000004");
+      expect(waitUntil).toHaveBeenCalledTimes(1);
+      expect(upstreamFetch).toHaveBeenCalledTimes(1);
+      expect(putMock).not.toHaveBeenCalled();
+
+      // Complete background refresh and verify cache is updated
+      resolveRefresh(
+        new Response(
+          JSON.stringify({
+            id: "00000000-0000-4000-8000-000000000004",
+            status: "active",
+            paused: true,
+            primary_origin: "https://stale.satio.website",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+      await Promise.all(pendingTasks);
+      expect(putMock).toHaveBeenCalledTimes(1);
+      const updated = (await storeCache.get(cacheUrl)?.clone().json()) as { payload: { paused: boolean } };
+      expect(updated.payload.paused).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("proxies /ingest/static/* and /ingest/array/* to eu-assets and other /ingest/* paths to eu.i.posthog.com while stripping cookies", async () => {
     const { env, assetFetch } = makeEnv();
     const seen: Array<{ url: string; method: string; headers: Headers; body: string }> = [];
@@ -310,5 +489,19 @@ describe("Cloudflare storefront worker", () => {
     const csp = pageRes.headers.get("content-security-policy") ?? "";
     expect(csp).toContain("default-src 'self'");
     expect(csp).not.toContain("posthog.com");
+  });
+
+  it("answers a missing /assets file with an uncached 404 and any other unknown path with the app", async () => {
+    const assets = vi.fn(async (input: RequestInfo | URL) => {
+      const path = new URL(input instanceof Request ? input.url : input).pathname;
+      return path === "/" ? new Response("app", { status: 200 }) : new Response(null, { status: 404 });
+    });
+    const { env } = makeEnv({ ASSETS: { fetch: assets } });
+    const chunk = await handleRequest(new Request("https://satio.website/assets/old-abc123.js"), env);
+    expect(chunk.status).toBe(404);
+    expect(chunk.headers.get("cache-control")).toBe("no-store");
+    const page = await handleRequest(new Request("https://satio.website/platform/stores"), env);
+    expect(page.status).toBe(200);
+    expect(await page.text()).toBe("app");
   });
 });

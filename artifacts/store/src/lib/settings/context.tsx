@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { useLocation } from "wouter";
+import { isRecord, readStored, removeStored, writeStored } from "@/lib/safe-storage";
 import type { StorefrontThemeId } from "./storefront-theme";
 
 // ─── Interfaces ──────────────────────────────────────────────────────────────
@@ -98,36 +99,65 @@ const SettingsContext = createContext<SettingsContextValue | null>(null);
 
 const STORAGE_KEY = "site_settings";
 const CACHE_TIMESTAMP_KEY = "site_settings_cached_at";
+const CACHE_BUILD_KEY = "site_settings_build";
+/** Set per build by vite.config.ts; a cache written by another build is shown, but read again at once. */
+export const SETTINGS_BUILD_ID = (import.meta.env.VITE_BUILD_ID as string | undefined) ?? "dev";
 const FETCH_TIMEOUT_MS = 10_000;
 
 /** Cache is considered stale after 5 minutes (300 seconds) */
 export const STALE_THRESHOLD_MS = 5 * 60 * 1000;
+/**
+ * #913: a fresh cache is still checked against the server on a navigation once it is this old, so a change that
+ * does not move site_settings.updated_at (the gift switches in store_settings) shows within a minute.
+ */
+export const RECHECK_THRESHOLD_MS = 60 * 1000;
 /** Cache expires completely after 24 hours */
 export const EXPIRY_THRESHOLD_MS = 24 * 60 * 60 * 1000;
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
+/** The fields read without a fallback of their own. */
+const isCachedSettings = (v: unknown): v is SiteSettings =>
+  isRecord(v) && typeof v.updated_at === "string" &&
+  [v.store_name, v.colors, v.fonts, v.contact, v.working_hours, v.footer_text].every(isRecord);
+
+/** The cached settings, or null. A cache that does not fit is removed with its timestamp, so it is read again now. */
 export function readCachedSettings(): SiteSettings | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    // Basic shape validation
-    if (parsed && typeof parsed === "object" && typeof parsed.updated_at === "string") {
-      return parsed as SiteSettings;
-    }
-    return null;
+    if (localStorage.getItem(STORAGE_KEY) === null) return null;
+    const cached = readStored(STORAGE_KEY, isCachedSettings);
+    if (!cached) removeStored(CACHE_TIMESTAMP_KEY);
+    return cached;
   } catch {
     return null;
   }
 }
 
 function writeCachedSettings(settings: SiteSettings): void {
+  writeStored(STORAGE_KEY, settings);
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+    localStorage.setItem(CACHE_BUILD_KEY, SETTINGS_BUILD_ID);
     localStorage.setItem(CACHE_TIMESTAMP_KEY, Date.now().toString());
   } catch {
     // localStorage may be full or unavailable — silently ignore
+  }
+}
+
+/** The server confirmed the cached settings: the next recheck waits RECHECK_THRESHOLD_MS again. */
+function markCacheChecked(): void {
+  try {
+    localStorage.setItem(CACHE_TIMESTAMP_KEY, Date.now().toString());
+  } catch {
+    // localStorage may be unavailable — silently ignore
+  }
+}
+
+/** Clears the settings cache timestamp so the next storefront navigation revalidates immediately. */
+export function invalidateSettingsCache(): void {
+  try {
+    localStorage.removeItem(CACHE_TIMESTAMP_KEY);
+  } catch {
+    // localStorage may be unavailable — silently ignore
   }
 }
 
@@ -150,11 +180,27 @@ export function getCacheAgeMs(): number | null {
   return Date.now() - ts;
 }
 
-/** Returns true if cached settings are older than the stale threshold (5 min) */
+function isFromAnotherBuild(): boolean {
+  try {
+    return localStorage.getItem(CACHE_BUILD_KEY) !== SETTINGS_BUILD_ID;
+  } catch {
+    return true;
+  }
+}
+
+/** Returns true if cached settings are older than the stale threshold (5 min) or written by another build */
 export function isCacheStale(): boolean {
+  if (isFromAnotherBuild()) return true;
   const age = getCacheAgeMs();
   if (age === null) return true; // No cache = treat as stale
   return age > STALE_THRESHOLD_MS;
+}
+
+/** Whether a navigation reads the settings again: the cache is stale, or a minute old (RECHECK_THRESHOLD_MS). */
+export function shouldRecheckSettings(): boolean {
+  if (isCacheStale()) return true;
+  const age = getCacheAgeMs();
+  return age === null || age > RECHECK_THRESHOLD_MS;
 }
 
 /** Returns true if cached settings are older than the expiry threshold (24h) */
@@ -162,6 +208,16 @@ export function isCacheExpired(): boolean {
   const age = getCacheAgeMs();
   if (age === null) return true; // No cache = treat as expired
   return age > EXPIRY_THRESHOLD_MS;
+}
+
+/**
+ * Whether a fresh cache should still take the server's answer: its site_settings row is newer, or (#913) the gift
+ * module differs. The gift switches live in store_settings and do not move site_settings.updated_at, so without the
+ * second check a shop that turns the module on or off waited up to STALE_THRESHOLD_MS for its storefront to follow.
+ */
+export function serverSettingsAreNewer(current: SiteSettings, server: SiteSettings): boolean {
+  if (!current.updated_at || (server.updated_at && server.updated_at > current.updated_at)) return true;
+  return JSON.stringify(current.gift ?? null) !== JSON.stringify(server.gift ?? null);
 }
 
 // ─── Provider ────────────────────────────────────────────────────────────────
@@ -185,7 +241,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
 
-    apiFetch("/site-settings", { signal: controller.signal })
+    apiFetch("/site-settings", { signal: controller.signal, cache: "no-store" })
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         return res.json();
@@ -201,16 +257,11 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         } else {
           // Fresh cache: only update if server is newer (timestamp comparison)
           setSettings((current) => {
-            const cachedUpdatedAt = current.updated_at;
-            const serverUpdatedAt = serverSettings.updated_at;
-
-            if (
-              !cachedUpdatedAt ||
-              (serverUpdatedAt && serverUpdatedAt > cachedUpdatedAt)
-            ) {
+            if (serverSettingsAreNewer(current, serverSettings)) {
               writeCachedSettings(serverSettings);
               return serverSettings;
             }
+            markCacheChecked();
             return current;
           });
         }
@@ -237,8 +288,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Trigger revalidation on mount and on every route navigation
+  // Trigger revalidation on mount and route navigation when the local cache is stale or a minute old (#913).
   useEffect(() => {
+    if (!shouldRecheckSettings()) return;
     const cleanup = revalidate();
     return cleanup;
   }, [location, revalidate]);
@@ -257,10 +309,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const getStoreName = useCallback(
     (locale: string): string => {
-      const name = settings.store_name[locale];
-      if (name && name.trim()) return name;
-      const azName = settings.store_name["az"];
-      if (azName && azName.trim()) return azName;
+      const name = settings.store_name[locale]?.trim();
+      if (name) return name;
+      const azName = settings.store_name["az"]?.trim();
+      if (azName) return azName;
       return "Store";
     },
     [settings.store_name],
@@ -268,10 +320,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const getWorkingHours = useCallback(
     (locale: string): string => {
-      const value = settings.working_hours[locale];
-      if (value && value.trim()) return value;
-      const azValue = settings.working_hours["az"];
-      if (azValue && azValue.trim()) return azValue;
+      const value = settings.working_hours[locale]?.trim();
+      if (value) return value;
+      const azValue = settings.working_hours["az"]?.trim();
+      if (azValue) return azValue;
       return "";
     },
     [settings.working_hours],
@@ -279,10 +331,10 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
 
   const getFooterText = useCallback(
     (locale: string): string => {
-      const value = settings.footer_text[locale];
-      if (value && value.trim()) return value;
-      const azValue = settings.footer_text["az"];
-      if (azValue && azValue.trim()) return azValue;
+      const value = settings.footer_text[locale]?.trim();
+      if (value) return value;
+      const azValue = settings.footer_text["az"]?.trim();
+      if (azValue) return azValue;
       return "";
     },
     [settings.footer_text],

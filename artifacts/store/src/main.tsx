@@ -9,15 +9,17 @@ import {
   tryHandleChunkError,
 } from "@/lib/sentry";
 import { initPostHog } from "@/lib/posthog";
+import { scheduleDeferredTelemetry } from "@/lib/deferred-telemetry";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { guardStoredSession } from "@/lib/supabase/session-guard";
 
 if (typeof window !== "undefined") {
   window.addEventListener("vite:preloadError", handleVitePreloadError);
+  scheduleDeferredTelemetry(() => {
+    void initSentry();
+    void initPostHog();
+  });
 }
-
-void initSentry();
-void initPostHog();
 
 // A Supabase client that never finishes starting would leave every page waiting (storefront and admin alike);
 // after a few seconds the tab opens as a guest instead (lib/supabase/session-guard.ts).

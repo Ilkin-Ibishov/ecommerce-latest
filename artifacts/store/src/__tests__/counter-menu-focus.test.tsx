@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, fireEvent, cleanup } from "@testing-library/react";
 import { forwardRef, useImperativeHandle, useRef } from "react";
 import { Router } from "wouter";
@@ -66,7 +66,7 @@ vi.mock("@/components/admin/counter/LookupBox", () => ({
 vi.mock("@/components/admin/counter/FavoritesRow", () => ({ FavoritesRow: () => null }));
 vi.mock("@/components/admin/counter/FavoritesDialog", () => ({ FavoritesDialog: () => null }));
 vi.mock("@/components/admin/counter/useCounterFavorites", () => ({
-  useCounterFavorites: () => ({ items: null, add: vi.fn(), remove: vi.fn() }),
+  useCounterFavorites: () => ({ items: null, settled: true, add: vi.fn(), remove: vi.fn() }),
 }));
 vi.mock("@/components/admin/counter/VariantPicker", () => ({ VariantPicker: () => null }));
 vi.mock("@/components/admin/counter/CartLines", () => ({ CartLines: () => null }));
@@ -97,7 +97,7 @@ vi.mock("@/components/admin/counter/useTillPayment", () => ({
     legs: [],
     needsCustomer: false,
     customer: null,
-    allowZeroPriceSale: false,
+    allowZeroPriceSale: false, discountLimitPct: null,
     reset: vi.fn(),
   }),
 }));
@@ -122,6 +122,10 @@ function setDesktopMatchMedia() {
   });
 }
 
+beforeAll(async () => {
+  await import("@/pages/admin/admin-layout/AdminAuthedShell");
+}, 30_000);
+
 beforeEach(() => {
   localStorage.clear();
   setDesktopMatchMedia();
@@ -134,16 +138,16 @@ afterEach(() => {
 });
 
 describe("CounterPage focus on menu toggle (#616)", () => {
-  it("9: refocuses the product search after opening or hiding from the top-bar toggle", () => {
+  it("9: refocuses the product search after opening or hiding from the top-bar toggle", async () => {
     const loc = memoryLocation({ path: "/admin/counter", record: true });
-    const { getByTestId } = render(
+    const { findByTestId } = render(
       <Router hook={loc.hook} searchHook={loc.searchHook}>
         <AdminLayout>
           <CounterPage />
         </AdminLayout>
       </Router>,
     );
-    const input = getByTestId("counter-lookup");
+    const input = await findByTestId("counter-lookup", {}, { timeout: 5000 });
     const topBarToggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
 
     expect(mocks.lookupFocus).not.toHaveBeenCalled();
@@ -159,27 +163,29 @@ describe("CounterPage focus on menu toggle (#616)", () => {
     expect(document.activeElement).toBe(input);
   });
 
-  it("refocuses the product search after hiding from the sidebar button on the till", () => {
+  it("refocuses the product search when hiding via the single top-bar toggle (no duplicate sidebar button)", async () => {
     const loc = memoryLocation({ path: "/admin/counter", record: true });
-    const { getByTestId } = render(
+    const { findByTestId } = render(
       <Router hook={loc.hook} searchHook={loc.searchHook}>
         <AdminLayout>
           <CounterPage />
         </AdminLayout>
       </Router>,
     );
-    const input = getByTestId("counter-lookup");
+    const input = await findByTestId("counter-lookup", {}, { timeout: 5000 });
     const topBarToggle = document.querySelector("header button[aria-controls='admin-sidebar']") as HTMLButtonElement;
-    const sidebarHide = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']") as HTMLButtonElement;
+    const sidebarHide = document.querySelector("#admin-sidebar button[aria-controls='admin-sidebar']");
+
+    expect(sidebarHide).toBeNull();
 
     // Open the menu on the till first
     fireEvent.click(topBarToggle);
     expect(document.querySelector("#admin-sidebar")!.className).not.toContain("md:hidden");
     mocks.lookupFocus.mockClear();
 
-    // Hide via the sidebar's own button: focus must end on the product search, not the top-bar toggle
-    sidebarHide.focus();
-    fireEvent.click(sidebarHide);
+    // Hide via the single top-bar toggle: focus must end on the product search
+    topBarToggle.focus();
+    fireEvent.click(topBarToggle);
 
     expect(document.querySelector("#admin-sidebar")!.className).toContain("md:hidden");
     expect(mocks.lookupFocus).toHaveBeenCalledTimes(1);

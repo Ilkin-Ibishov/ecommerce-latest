@@ -8,6 +8,7 @@ import { platformStatus } from "../middlewares/platformStatus";
 import { placeOrder, resolveVerifiedUserPhone } from "../lib/place-order";
 import { orderRateLimit } from "../middlewares/rateLimits";
 import { quoteOrder, type OrderItemInput } from "../services/order-quote";
+import { wrapOrderItem } from "../services/recipient-wrap";
 import { OrderBodySchema } from "./admin/schemas";
 import { param } from "../lib/param";
 import { idForAttempt, readIdempotencyKey } from "../lib/idempotency";
@@ -16,6 +17,7 @@ import { sendDbError } from "../lib/db-error";
 import { addressDetailsOf } from "../lib/address-details";
 import { recipientArg } from "../lib/order-recipient";
 import { loadOrderNumber } from "../lib/order-number";
+import { uuidPrefixRange } from "@workspace/common";
 import { DELIVERY_TIME_REQUIRED, isDeliveryTimeOk, lacksDeliveryTime, loadOrderSchedule, scheduleOf } from "../lib/delivery-time";
 
 const router = Router();
@@ -76,8 +78,16 @@ router.post("/orders", platformStatus("order_submit"), requireUser, orderRateLim
   }
   const verifiedPhone = phone.phone;
 
+  // #913: the gift's packaging, one of the shop's choices as they stand now.
+  const wrapItem = gift && giftBody?.wrap_variant_id ? await wrapOrderItem(admin, giftBody.wrap_variant_id) : null;
+  if (gift && giftBody?.wrap_variant_id && !wrapItem) {
+    res.status(409).json({ error: "wrap_unavailable" });
+    return;
+  }
+
   const quoted = await quoteOrder(admin, {
     items: items as OrderItemInput[],
+    wrapItem,
     couponCode: coupon_code,
     displayedTotal: displayed_total,
     displayedDeliveryFee: displayed_delivery_fee,
@@ -201,16 +211,14 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
   // Fetch order — support full UUID or the short ID (first 8 hex digits) that the shop's links carry
   let orderQuery = admin
     .from("orders")
-    .select("id, order_number, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup, delivery_method_name, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end")
+    .select("id, order_number, status, customer_name, customer_phone, delivery_address, building, entrance, floor, apartment, landmark, notes, total_azn, discount_azn, subtotal_azn, delivery_fee_azn, created_at, user_id, is_pickup, delivery_method_name, promised_from, promised_to, delivery_time_choice, delivery_slot_start, delivery_slot_end")
     .eq("user_id", user.id);
 
   if (ORDER_UUID_RE.test(id)) {
     orderQuery = orderQuery.eq("id", id);
   } else if (ORDER_SHORT_ID_RE.test(id)) {
-    // Postgres has no LIKE for uuid, so a prefix is a range.
-    orderQuery = orderQuery
-      .gte("id", `${id}-0000-0000-0000-000000000000`)
-      .lte("id", `${id}-ffff-ffff-ffff-ffffffffffff`);
+    const { from, to } = uuidPrefixRange(id);
+    orderQuery = orderQuery.gte("id", from).lte("id", to);
   } else {
     res.status(404).json({ error: "Not found" });
     return;
@@ -242,7 +250,14 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     .eq("order_id", order.id)
     .order("changed_at", { ascending: true });
 
-  const detailError = itemsError ?? historyError;
+  // #833: gift payer so the tracking page knows whether the sender prepaid or the recipient pays on delivery.
+  const { data: recipient, error: recipientError } = await admin
+    .from("order_recipients")
+    .select("payer")
+    .eq("order_id", order.id)
+    .maybeSingle();
+
+  const detailError = itemsError ?? historyError ?? recipientError;
   if (detailError) {
     sendDbError(req, res, detailError, { logMessage: "Failed to load the order details for tracking" });
     return;
@@ -270,6 +285,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     customer_phone: order.customer_phone,
     delivery_address: order.delivery_address,
     address_details: addressDetailsOf(order),
+    notes: order.notes ?? null,
     total_azn: order.total_azn,
     discount_azn: order.discount_azn,
     subtotal_azn: order.subtotal_azn,
@@ -279,6 +295,7 @@ router.get("/profile/orders/:id", requireUser, async (req, res) => {
     is_pickup: order.is_pickup === true,
     // #506, #508: how and when the customer gets the order.
     delivery_method_name: order.delivery_method_name ?? null,
+    gift_payer: (recipient as { payer?: "sender" | "recipient" } | null)?.payer ?? null,
     ...scheduleOf(order),
     order_items,
     status_history: history ?? [],

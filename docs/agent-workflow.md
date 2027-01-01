@@ -10,6 +10,7 @@ House rules and scoped files: `AGENTS.md`. Business rules: `docs/business-rules.
 
 1. `docs/tasks/`: specs, owned by the architect. `docs/design-notes/`: proposals written before code.
    `docs/audits/`: reviews and agent notes for open work. `docs/tests/admin-panel/`: open admin findings.
+   `docs/tests/test-bank.md`: the test bank index.
 2. `docs/decisions.md`: the owner's decisions. `docs/knowledgebase/`: operational facts (index in its `README.md`).
    Tool and environment gotchas for agents: `docs/knowledgebase/agent-ops-gotchas.md`.
 3. `docs/archive/`: merged phases and fixed findings. `.rgignore` hides it from search, so search it by path. When a
@@ -22,25 +23,19 @@ The design note is written and reviewed **before** any code. Rules per step (the
 the auditor, accepting a round): skills `session-start` and `builder-round-accept`.
 
 v1 is built in slices (`docs/planning/v1-slices.md`); the `slice-cycle` skill maps this pipeline to its gates and
-the `ba` and `qa` agents.
+the `ba` and `qa` agents. After v1, an L-tier change runs the same gates and an S or M change a lighter set
+(skill `dev-cycle`).
 
 `scripts/audit/check-invariants.mjs` runs the invariant checks, one file each in `scripts/audit/rules/`, in CI.
 Every audit finding that can be expressed mechanically should become one.
 
 ## Roles on a PR
 
-v1 slices run the full cycle (skill `slice-cycle`). Any other PR (an issue, a bug from the owner's testing) gets
-only the roles its diff needs, each in a fresh session that did not write the code.
-
-| Role | Runs when | Hands on | Before merge |
-|---|---|---|---|
-| `ba` (BA/PO) | an issue adds or changes behaviour | acceptance criteria in the issue | each has a test or is under Not verified |
-| `auditor` (QA) | code changes beyond UX, copy, i18n, a11y | verdict as a PR comment | PASS, or FIX items fixed and rechecked |
-| `money-reviewer` | stock, cost, prices, payments, till, migrations | verdict as a PR comment | PASS, a database test per change |
-
-A UX, copy, i18n or a11y-only PR gets the main session's diff check, a docs-only PR none. The owner's test
-steps in the issue go to the auditor as cases to try. Antigravity does not load `.claude/agents/`: open the role
-by telling the session to act as `.claude/agents/<role>.md`, in a new conversation.
+Which roles and personas review a PR is set by its tier, S, M or L: skill `dev-cycle` (gates, persona table,
+cases to cover). Each reviewer runs in a fresh session that did not write the code and gets the issue, its criteria
+and the diff, never the builder's notes. The owner's test steps in the issue go to the reviewers as cases to try.
+Antigravity does not load `.claude/agents/`: open the role by telling the session to act as
+`.claude/agents/<role>.md`, in a new conversation.
 
 **Does a role earn its place?** A finding that needs a fix becomes an issue labelled `found-by:<role>`; a bug
 the owner finds after merge gets `found-by:owner-test`. Every 5 merged PRs, count them by label. Drop a role
@@ -48,13 +43,14 @@ with no real finding in its last 5 runs. If `found-by:owner-test` does not fall,
 
 ## Sub-agent model tiering & token discipline
 
-`flash` and `pro` are AGY's Gemini tiers (the builder). Claude sub-agents use Haiku for lookups and
+Claude sub-agents are the builders; `flash` and `pro` are AGY's Gemini tiers, for when the owner asks for AGY. Claude
+sub-agents use Haiku for lookups and
 mechanical work (`doc-finder`, `schema-verifier`, `ci-triage` pin it) and Sonnet or the main model
 for judgement and adversarial audits (`auditor`, `architect` inherit the main model).
 
 Rules from 2026-12-06, when five parallel `High` builders plus five full-diff auditors exhausted quota mid-wave:
 
-- **Default builder model is `flash`, never `inherit` (`High`).** Use `flash` for routine UI,
+- **AGY's default model is `flash`, never `inherit` (`High`).** Use `flash` for routine UI,
   CRUD, validation, test, docs, and finisher rounds. Reserve `pro` (or heavier models) strictly
   for SQL migrations, stock-ledger/money logic, auth/security changes, and adversarial audits.
 - **Keep rounds small and concurrency bounded.** At most **2–3 focused sub-agents** in parallel
@@ -65,14 +61,14 @@ Rules from 2026-12-06, when five parallel `High` builders plus five full-diff au
   table/function and read only the matching line range.
 - **Run targeted tests during iteration; run the full suite once.** While coding, run only the
   touched test files (`pnpm exec vitest run --project store-unit <file>`). Run `pnpm run verify` once at
-  final verification (or once on the integrated branch).
+  final verification (or once on the integrated branch); the database and integration suites run only in CI.
 - **Audit selectively.** Which reviewer runs on which diff: § Roles on a PR.
-- **Claude sub-agents as builders** (owner, 2026-11-28): Sonnet for normal rounds (~150k tokens each), Haiku for
+- **Claude sub-agents as builders** (owner, 2026-12-18): Sonnet for normal rounds (~150k tokens each), Haiku for
   mechanical work. Put "no new `as any`" and "never show server text" in the prompt.
 
-## The builder (AGY CLI)
+## AGY CLI (only when the owner asks for it)
 
-How to launch it, its quirks and its open security items: `docs/knowledgebase/agy-builder.md`.
+How to launch it, its quirks and its open security items: `docs/archive/agy-builder.md` (AGY is retired; coding runs on Claude sub-agents).
 
 ## Safety hooks
 

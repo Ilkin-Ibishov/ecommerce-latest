@@ -11,7 +11,10 @@ import { DEFAULT_STORE_ID, serviceClient } from "./helpers/store.js";
  * an admin of A is refused on B, and an unknown or unverified host resolves to no store.
  */
 const BASE = `http://localhost:${process.env.PORT || "5000"}/api`;
-const db = serviceClient(null);
+// #367: the database refuses a service-role write with no store, so each store's rows go through a client that names
+// it. No header only for stores, store_domains and Auth admin calls, which have no store guard.
+const platformDb = serviceClient(null);
+const dbA = serviceClient(DEFAULT_STORE_ID);
 
 const run = randomUUID().slice(0, 8);
 const HOST_B = `store-b-${run}.matrix.test`;
@@ -20,6 +23,7 @@ const SLUG_A = `matrix-a-${run}`;
 const SLUG_B = `matrix-b-${run}`;
 const storeB = randomUUID();
 const storePending = randomUUID();
+const dbB = serviceClient(storeB);
 const FIRST_STORE_HEADERS = { "X-Store-Host": "localhost" };
 let catA = "";
 let catB = "";
@@ -30,26 +34,27 @@ const get = (path: string, headers: Record<string, string>, token?: string) =>
 const asB = { "X-Store-Host": HOST_B };
 
 beforeAll(async () => {
-  await db.from("stores").insert([
+  await platformDb.from("stores").insert([
     { id: storeB, slug: `matrix-${run}`, status: "active" },
     { id: storePending, slug: `matrix-pending-${run}`, status: "active" },
   ]);
-  await db.from("store_domains").insert([
+  await platformDb.from("store_domains").insert([
     { store_id: storeB, hostname: HOST_B, verified_at: new Date().toISOString() },
     { store_id: storePending, hostname: HOST_PENDING, verified_at: null },
   ]);
-  const a = await db.from("categories").insert({ slug: SLUG_A, store_id: DEFAULT_STORE_ID }).select("id").single();
-  const b = await db.from("categories").insert({ slug: SLUG_B, store_id: storeB }).select("id").single();
+  const a = await dbA.from("categories").insert({ slug: SLUG_A, store_id: DEFAULT_STORE_ID }).select("id").single();
+  const b = await dbB.from("categories").insert({ slug: SLUG_B, store_id: storeB }).select("id").single();
   catA = a.data!.id;
   catB = b.data!.id;
   session = await loginTestUser(BASE.replace("/api", ""), generatePhone());
-  await db.from("users").update({ role: "admin" }).eq("id", session.userId);
+  await dbA.from("users").update({ role: "admin" }).eq("id", session.userId);
 });
 
 afterAll(async () => {
-  await db.from("categories").delete().in("id", [catA, catB].filter(Boolean));
-  await db.from("store_domains").delete().in("store_id", [storeB, storePending]);
-  await db.from("stores").delete().in("id", [storeB, storePending]);
+  if (catA) await dbA.from("categories").delete().eq("id", catA);
+  if (catB) await dbB.from("categories").delete().eq("id", catB);
+  await platformDb.from("store_domains").delete().in("store_id", [storeB, storePending]);
+  await platformDb.from("stores").delete().in("id", [storeB, storePending]);
   if (session) await cleanupTestUser(session.userId);
 });
 

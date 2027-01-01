@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { getAdminSupabase } from "../lib/supabase";
+import { PLATFORM_SCOPE } from "../lib/service-scope";
 import { buildRobots, buildSitemap } from "../lib/seo";
 import { storePrimaryOrigin } from "../lib/store-origins";
 import { buildFallbackIconSvg, buildStoreManifest, hslToHex, pickStoreIconUrl, pickStoreName } from "../lib/pwa-manifest";
@@ -22,7 +23,7 @@ async function resolve(req: { query: Record<string, unknown>; headers: Record<st
   const raw = String(req.query.host ?? req.headers["x-forwarded-host"] ?? req.hostname ?? "");
   const host = raw.split(",")[0].trim().toLowerCase();
   if (!HOSTNAME.test(host)) return null;
-  const admin = getAdminSupabase() as any;
+  const admin = getAdminSupabase(PLATFORM_SCOPE) as any;
   const { data } = await admin
     .from("store_domains")
     .select("store_id, verified_at, stores!inner(slug, status)")
@@ -46,7 +47,7 @@ router.get("/public/seo/sitemap", async (req, res): Promise<void> => {
     res.status(404).type("text/plain").send("Not found");
     return;
   }
-  const admin = getAdminSupabase() as any;
+  const admin = getAdminSupabase(store.storeId) as any;
   const slugs = async (table: string, filter?: (q: any) => any): Promise<string[]> => {
     let q = admin.from(table).select("slug").eq("store_id", store.storeId);
     if (filter) q = filter(q);
@@ -87,7 +88,7 @@ router.get("/public/seo/sitemap", async (req, res): Promise<void> => {
 async function resolveBranding(req: { query: Record<string, unknown>; headers: Record<string, unknown>; hostname: string }) {
   const store = await resolve(req);
   if (!store) return null;
-  const admin = getAdminSupabase() as any;
+  const admin = getAdminSupabase(store.storeId) as any;
   const { data: settings } = await admin
     .from("site_settings")
     .select("store_name, logo_url, favicon_url, colors")
@@ -97,6 +98,7 @@ async function resolveBranding(req: { query: Record<string, unknown>; headers: R
   const logoUrl = typeof settings?.logo_url === "string" ? settings.logo_url : null;
   const faviconUrl = typeof settings?.favicon_url === "string" ? settings.favicon_url : null;
   return {
+    storeId: store.storeId,
     name: pickStoreName(settings?.store_name as Record<string, string> | null | undefined, store.slug),
     logoUrl,
     faviconUrl,
@@ -133,6 +135,7 @@ router.get("/public/pwa/icon.png", async (req, res): Promise<void> => {
   const maskable = req.query.maskable === "1";
   const opaque = maskable || req.query.opaque === "1";
   const png = await resolveStoreIconPng({
+    storeId: branding.storeId,
     name: branding.name,
     iconUrl: branding.iconUrl,
     themeColor: branding.themeColor,

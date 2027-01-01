@@ -53,7 +53,6 @@ export default {
     noCost: "Qazanc və maya dəyəri görünmür",
     rolesIntroOwner: "Hər işçiyə bir rol verilir. Rol hazır şablonun kopyasıdır: şablonu seçirsiniz, icazələri istədiyiniz kimi dəyişirsiniz.",
     rolesIntroReadOnly: "Rollara baxa bilərsiniz. Rolları yalnız sahibkar yaradır və dəyişir.",
-    editorOff: "Rol redaktoru bu mağaza üçün hələ açılmayıb. İndilik hər satıcı əsas rolu alır; rolların icazələri dəyişdirilmir.",
     newRole: "Yeni rol",
     columnRoleName: "Mağaza rolu",
     columnTemplate: "Şablon",

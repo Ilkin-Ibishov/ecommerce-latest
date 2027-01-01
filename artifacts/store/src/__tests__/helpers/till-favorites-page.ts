@@ -18,6 +18,12 @@ export const tap = (el: HTMLElement) => {
   fireEvent.click(el);
 };
 export const tapFavorite = async (name: RegExp) => tap(within(await section()).getByRole("button", { name }));
+/** TILL-1: once the receipt has a line, the favourites are a list of the left menu (rail and strip draw the same entries). */
+export const tapFavoriteInMenu = async (name: RegExp) => {
+  const [menu] = await screen.findAllByRole("group", { name: "Məhsul siyahıları" });
+  tap(within(menu).getByRole("button", { name: "Favoritlər" }));
+  tap(within(await screen.findByRole("region", { name: "Favoritlər" })).getByRole("button", { name }));
+};
 export const open = (favorites: ProductId[], keys = EDITOR, before = () => {}) => {
   resetApi(favorites);
   before();

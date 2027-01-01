@@ -1,5 +1,6 @@
 import { Check, Truck } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount } from "@/lib/format-money";
 import { cn } from "@/lib/utils";
 
 import { Progress } from "@/components/ui/progress";
@@ -33,7 +34,7 @@ export function FreeDeliveryBar({ amount, threshold, className }: FreeDeliveryBa
           <>
             <Truck size={16} className="shrink-0 text-muted-foreground" aria-hidden="true" />
             <span>
-              {t("StoreBuy.cart.freeLeft").replace("{amount}", remaining.toFixed(2))}
+              {t("StoreBuy.cart.freeLeft").replace("{amount}", formatAmount(remaining))}
             </span>
           </>
         )}

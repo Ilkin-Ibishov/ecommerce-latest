@@ -3,7 +3,7 @@ import { apiUrl } from "@/lib/api";
 import { userFetch } from "@/lib/user-fetch";
 import type { AddressDetailKey } from "@/lib/address-details";
 
-// #501 (docs/design-notes/delivery-v2-phase-2.md §2): the signed-in customer's saved addresses (GET /profile/addresses).
+// #501 (docs/archive/design-notes/delivery-v2-phase-2.md §2): the signed-in customer's saved addresses (GET /profile/addresses).
 export type SavedAddress = {
   id: string;
   label: string | null;
@@ -28,10 +28,11 @@ export type AddressBookError = "limit" | "failed" | null;
 export function useAddressBook(enabled: boolean) {
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [loading, setLoading] = useState(enabled);
+  const [loadedOnce, setLoadedOnce] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
 
   const refresh = useCallback(async () => {
-    if (!enabled) { setAddresses([]); setLoading(false); return; }
+    if (!enabled) { setAddresses([]); setLoading(false); setLoadedOnce(false); return; }
     setLoading(true);
     try {
       const res = await userFetch(apiUrl("/profile/addresses"));
@@ -42,6 +43,7 @@ export function useAddressBook(enabled: boolean) {
       setLoadFailed(true);
     } finally {
       setLoading(false);
+      setLoadedOnce(true);
     }
   }, [enabled]);
 
@@ -65,5 +67,5 @@ export function useAddressBook(enabled: boolean) {
   const remove = (id: string) => write(`/profile/addresses/${id}`, { method: "DELETE" });
   const makeDefault = (id: string) => write(`/profile/addresses/${id}/default`, { method: "POST" });
 
-  return { addresses, loading, loadFailed, refresh, save, remove, makeDefault };
+  return { addresses, loading, loadedOnce, loadFailed, refresh, save, remove, makeDefault };
 }

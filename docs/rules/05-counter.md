@@ -80,8 +80,10 @@ Status letters and sources: `docs/business-rules.md`.
 - D A debt sale is revenue and profit on the day of the sale, and its stock leaves then. Its unpaid part is not in
   expected cash or the bank balance until it is paid. Repayment is recorded on the customer card: amount, method
   (cash, card terminal or kartdan karta), who took it. Part payments are allowed and pay the oldest debt first. Only
-  the owner can write a debt off, with a reason; the write-off shows as a loss in reports and the sale stays as it
-  was. No reminders are sent (§1, no automation) [Claude, on Ilkin's yes to the persona's proposal].
+  the owner can write a debt off, with a reason; the write-off shows as a loss in reports (a loss report row on the
+  owner, and a line taken off net profit on the money page; a reversed write-off counts in neither, #782; goods
+  back on a return of a written-off sale lower that loss on the return's day, on the row of whoever wrote it off, #818) and the sale
+  stays as it was. No reminders are sent (§1, no automation) [Claude, on Ilkin's yes to the persona's proposal].
 - D Returns within 14 days, found by receipt or order number. Per line: quantity and reason. A broken item's reason is "faulty"
   (a defect it came with) or "damaged" (broken after the sale); neither goes back to stock (written off at cost),
   and the loss report shows the two apart so a product that keeps coming back faulty is visible [delegated 2026-12-13, stock audit follow-up]. Refund in cash from the box, on the card terminal or by kartdan karta; for an online
@@ -92,9 +94,15 @@ Status letters and sources: `docs/business-rules.md`.
   repaired or exchanged under the consumer law with no 14-day limit. Engraved or personalised items and services
   are not returned for change of mind [delegated 2026-12-13].
 - D A refund goes back the way the customer paid: card to card, cash to cash, kartdan karta to kartdan karta. A
-  return of a debt sale first lowers the debt; only the part already paid goes back as money. A line bought with a
-  coupon refunds what was actually paid for it [delegated 2026-12-13; kartdan karta and debt Ilkin 2026-12-13, persona
-  review].
+  return of a debt sale first lowers the debt; only the part already paid goes back as money. A written-off debt was
+  never paid: the part of the sale the owner wrote off comes off the write-off first (no money), then the debt still
+  owed is lowered, then the rest goes back as money. Repayments and write-offs are matched to the customer's sales
+  oldest first, a sale's own returns taken off it first. The loss drops by the written-off part on the return's day.
+  Each written-off amount is taken off by returns once in all: two returns never both use the same write-off. A
+  write-off or repayment can no longer be reversed once a return of the customer's debt sale counted it (posted
+  after it, or read the debt after it was made, #818) or when that would move a write-off a return already used
+  [#807, Claude at Ilkin's ask 2026-12-28]. A line bought with a coupon refunds what was actually paid for it
+  [delegated 2026-12-13; kartdan karta and debt Ilkin 2026-12-13, persona review].
 - B Built in S11 (returns list, new return, return page; links on the till receipt, the sales list and the order
   page): the rules above, a seller's return waiting for the owner, the debt leg first, cash refunds out of the till
   box, the fee with a whole-order return, a transfer back on a cancelled or refused prepaid order, a voided sale

@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from "express";
 import { getAdminSupabase } from "../lib/supabase";
+import { PLATFORM_SCOPE } from "../lib/service-scope";
 import { logger } from "../lib/logger";
 import { FIRST_STORE_ID } from "../lib/store-scope";
 import { config } from "../lib/config";
@@ -46,8 +47,8 @@ export function isFirstStoreHost(host: string): boolean {
 
 /**
  * Resolves the store for the request from store_domains and sets req.store.
- * Outside production, a request with no host header uses FIRST_STORE_ID so single-store tests keep working.
- * In production an unresolved host is always an error.
+ * When ALLOW_DEFAULT_STORE is explicitly enabled outside production, a request with no host header
+ * falls back to FIRST_STORE_ID. Without it (and always in production), an unresolved host is an error.
  */
 export async function storeContext(req: Request, res: Response, next: NextFunction): Promise<void> {
   if (isStoreExempt(req)) {
@@ -82,7 +83,7 @@ export async function storeContext(req: Request, res: Response, next: NextFuncti
   }
 
   const epochBeforeLookup = getStoreHostCacheEpoch();
-  const { data, error } = await getAdminSupabase()
+  const { data, error } = await getAdminSupabase(PLATFORM_SCOPE)
     .from("store_domains")
     .select("verified_at, stores!inner(id, slug, status)")
     .ilike("hostname", host)

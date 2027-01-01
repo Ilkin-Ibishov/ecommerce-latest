@@ -1,7 +1,7 @@
 {
   // Cloudflare Workers Static Assets configuration for Satio storefront & landing.
-  // Static assets and SPA routes are served directly by Cloudflare Assets (unlimited free tier);
-  // only `/`, `/robots.txt`, and `/sitemap.xml` invoke `cloudflare/worker.ts`.
+  // Existing static files are served directly by Cloudflare Assets (unlimited free tier); the paths in
+  // `run_worker_first`, and requests that match no file, invoke `cloudflare/worker.ts`.
   "name": "satio-storefront",
   "main": "cloudflare/worker.ts",
   "compatibility_date": "2026-12-14",
@@ -19,12 +19,18 @@
   "assets": {
     "directory": "./artifacts/store/dist/public",
     "binding": "ASSETS",
-    "not_found_handling": "single-page-application",
+    // The worker does the SPA fallback (cloudflare/worker.ts), so a missing /assets/* file is a 404, not HTML.
+    "not_found_handling": "none",
     "run_worker_first": [
       "/",
       "/az",
+      "/az/*",
       "/ru",
+      "/ru/*",
       "/en",
+      "/en/*",
+      "/admin",
+      "/admin/*",
       "/robots.txt",
       "/sitemap.xml",
       "/manifest.json",

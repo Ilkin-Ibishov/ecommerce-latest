@@ -4,7 +4,7 @@ import { TableEmptyState } from "@/components/admin/TableEmptyState";
 import { useI18n } from "@/lib/i18n/context";
 import { cn } from "@/lib/utils";
 import { InventoryRow } from "./InventoryRow";
-import { formatMoney } from "./format";
+import { formatAzn as formatMoney } from "@/lib/format-money";
 import { INVENTORY_PAGE_SIZE } from "./types";
 import type { DeadStockVariant, Filter, InventoryProduct, SortDir, SortKey } from "./types";
 

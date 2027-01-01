@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { X } from "lucide-react";
 import { useI18n } from "@/lib/i18n/context";
+import { formatAmount } from "@/lib/format-money";
 import { useSettings } from "@/lib/settings/context";
 
 /** Thin promo line above the header (design D): white, 13 px, one 1 px line under it. */
@@ -14,7 +15,7 @@ export default function AnnouncementBar() {
   return (
     <div data-announcement="" className="relative flex w-full max-w-full items-center justify-center overflow-x-clip border-b border-border bg-background px-11 py-2 text-[13px] leading-snug text-text-2">
       <span className="text-center text-balance">
-        {t("AnnouncementBar.message").replace("{amount}", String(threshold))}
+        {t("AnnouncementBar.message").replace("{amount}", formatAmount(threshold))}
       </span>
       <button
         type="button"

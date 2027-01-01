@@ -22,7 +22,8 @@ function files(dir: string): string[] {
 
 function calledRpcNames(): Map<string, string> {
   const found = new Map<string, string>();
-  const call = /(?:\.rpc|callRpc)\(\s*(?:[A-Za-z_.]+,\s*)?["']([a-z0-9_]+)["']/g;
+  // callAdminRpc(client, "name", ...) too: #785's admin_delete_variant went through it and was missed (500 on test).
+  const call = /(?:\.rpc|callRpc|callAdminRpc)\(\s*(?:[A-Za-z_.]+(?:\([A-Za-z_]*\))?,\s*)?["']([a-z0-9_]+)["']/g;
   for (const path of files(SRC)) {
     const rel = relative(SRC, path);
     if (PLATFORM.some((p) => rel.startsWith(p))) continue;
@@ -35,6 +36,8 @@ describe("RPC registry covers every RPC the API calls", () => {
   it("finds the calls it is meant to check", () => {
     const names = calledRpcNames();
     expect(names.has("set_pickup_order_delivered")).toBe(true);
+    expect(names.has("admin_delete_variant")).toBe(true);
+    expect(names.has("merge_guest_cart")).toBe(true);
     expect(names.size).toBeGreaterThan(40);
   });
 

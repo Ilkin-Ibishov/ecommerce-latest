@@ -16,17 +16,22 @@ const SHOP = {
 export type Shop = typeof SHOP;
 export type ProductId = keyof Shop;
 
+// TILL-1: the left menu's categories, and which products fall under each. A product in none is "Kateqoriyasız".
+const CATEGORIES = [{ id: "cat-saat", title: "Saatlar", products: ["saat"] }, { id: "cat-sam", title: "Şam və ətir", products: ["sam", "lavanda"] }];
+
 export const api = {
   shop: structuredClone(SHOP),
   favorites: [] as ProductId[],
-  fails: new Set<"list" | "lookup" | "save" | "search">(),
+  categories: structuredClone(CATEGORIES),
+  catalogReads: 0,
+  fails: new Set<"list" | "lookup" | "save" | "search" | "catalog">(),
   slow: null as Promise<void> | null,
   lookups: [] as string[],
 };
 /** What the signed-in person holds; the test files' useAdminRole mock reads it. */
 export const access = { keys: [] as string[] };
 export const resetApi = (favorites: ProductId[]) => {
-  Object.assign(api, { shop: structuredClone(SHOP), favorites, slow: null, lookups: [] });
+  Object.assign(api, { shop: structuredClone(SHOP), favorites, categories: structuredClone(CATEGORIES), catalogReads: 0, slow: null, lookups: [] });
   api.fails.clear();
 };
 
@@ -43,8 +48,27 @@ const lookupItems = (id: ProductId) => (api.shop[id]?.variants ?? []).map((v) =>
   reservations: [], box_parts: null,
 }));
 
+const catalog = () => {
+  const ids = (Object.keys(api.shop) as ProductId[]).filter((id) => api.shop[id].variants.length > 0);
+  return json({
+    categories: api.categories.filter((c) => c.products.some((p) => ids.includes(p as ProductId))).map(({ id, title }) => ({ id, title })),
+    products: ids.map((id) => {
+      const vs = api.shop[id].variants;
+      return {
+        product_id: id, title: api.shop[id].title, price_min: Math.min(...vs.map((v) => v.price)), price_max: Math.max(...vs.map((v) => v.price)),
+        available: vs.reduce((n, v) => n + v.available, 0), variant_count: vs.length,
+        category_ids: api.categories.filter((c) => c.products.includes(id)).map((c) => c.id),
+      };
+    }).sort((a, b) => a.title.localeCompare(b.title, "az")),
+  });
+};
+
 export const adminFetch = vi.fn(async (url: string, init: { method?: string; body?: string } = {}): Promise<Response> => {
   const { pathname } = new URL(url, "http://x");
+  if (pathname.endsWith("/counter/catalog")) {
+    api.catalogReads += 1;
+    return api.fails.has("catalog") ? failed() : catalog();
+  }
   if (pathname.endsWith("/counter/lookup")) {
     const query = new URLSearchParams(JSON.parse(init.body!)); // every search sends its text in the body
     api.lookups.push(query.toString());

@@ -1,10 +1,10 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from "vitest";
 import type { Permission } from "@workspace/common";
 import { createFakeDb, OWNER_ID } from "./helpers/rbac-fake-db";
 import { call, startApp, type TestSession } from "./helpers/rbac-app";
 
 /**
- * #542 (rbac-v1.md §13.2, §14.3, §11.1; S3, S15, S16, S20, S27, S45): the role routes of routes/admin/roles.ts against a
+ * #542 (rbac-v1.md §13.2, §11.1; S3, S15, S16, S20, S27, S45): the role routes of routes/admin/roles.ts against a
  * fake database that models the F1 functions' refusals (helpers/rbac-fake-db.ts).
  */
 const h = vi.hoisted(() => ({ session: null as unknown as TestSession }));
@@ -36,7 +36,6 @@ vi.mock("../../src/lib/supabase", () => ({
 const MANAGER_KEYS: Permission[] = ["employees.view", "employees.manage", "orders.view", "orders.manage"];
 let db = createFakeDb();
 let app: { base: string; close: () => Promise<void> };
-const saved = process.env.RBAC_ROLE_EDITOR;
 
 beforeAll(async () => {
   app = await startApp([(await import("../../src/routes/admin/roles")).default]);
@@ -45,11 +44,6 @@ afterAll(async () => app.close());
 beforeEach(() => {
   db = createFakeDb();
   h.session = { userId: OWNER_ID, role: "admin", keys: [], db };
-  process.env.RBAC_ROLE_EDITOR = "all";
-});
-afterEach(() => {
-  if (saved === undefined) delete process.env.RBAC_ROLE_EDITOR;
-  else process.env.RBAC_ROLE_EDITOR = saved;
 });
 const asEmployee = (keys: Permission[]) => {
   h.session = { userId: db.addUser({ role: "staff", store_role_id: db.addRole(`r-${keys.length}`, keys) }), role: "staff", keys, db };
@@ -75,16 +69,6 @@ describe("reads (employees.view)", () => {
     });
   });
 
-  it("offers only the default role when the editor is off (§14.3)", async () => {
-    const def = db.addRole("Satıcı", [], { isDefault: true });
-    db.addRole("Kassir", []);
-    expect((await call(app.base, "GET", "/admin/roles")).body).toHaveLength(2);
-    process.env.RBAC_ROLE_EDITOR = "off";
-    const res = await call(app.base, "GET", "/admin/roles");
-    expect(res.status).toBe(200);
-    expect((res.body as Array<{ id: string }>).map((r) => r.id)).toEqual([def]);
-  });
-
   it("refuses an employee without employees.view, and the Seller (T2)", async () => {
     asEmployee(["orders.view", "orders.manage", "stock.view", "stock.manage", "counter.view", "counter.manage", "reviews.moderate"]);
     for (const path of ["/admin/permissions", "/admin/role-templates", "/admin/roles"]) {
@@ -93,25 +77,7 @@ describe("reads (employees.view)", () => {
   });
 });
 
-describe("writes: owner only, behind RBAC_ROLE_EDITOR", () => {
-  it("answers 404 feature_off to the owner when the flag is off; an employee still gets 403", async () => {
-    process.env.RBAC_ROLE_EDITOR = "off";
-    const id = db.addRole("Kassir", []);
-    expect(await call(app.base, "POST", "/admin/roles", { name: "X", template_key: "seller" })).toEqual({ status: 404, body: { error: "feature_off" } });
-    expect(await call(app.base, "PUT", `/admin/roles/${id}`, { name: "X", permissions: [] })).toEqual({ status: 404, body: { error: "feature_off" } });
-    expect(await call(app.base, "DELETE", `/admin/roles/${id}`)).toEqual({ status: 404, body: { error: "feature_off" } });
-    asEmployee(MANAGER_KEYS);
-    expect((await call(app.base, "POST", "/admin/roles", { name: "X", template_key: "seller" })).body).toEqual({ error: "owner_only" });
-    expect(db.calls).toEqual([]);
-  });
-
-  it("is on only for the listed stores", async () => {
-    process.env.RBAC_ROLE_EDITOR = "store-b";
-    expect((await call(app.base, "POST", "/admin/roles", { name: "X", template_key: "seller" })).status).toBe(404);
-    process.env.RBAC_ROLE_EDITOR = "store-b,store-a";
-    expect((await call(app.base, "POST", "/admin/roles", { name: "X", template_key: "seller" })).status).toBe(201);
-  });
-
+describe("writes: owner only", () => {
   it("T4: a holder of employees.manage cannot create, edit or delete a role (403 owner_only)", async () => {
     const id = db.addRole("Kassir", []);
     asEmployee(MANAGER_KEYS);

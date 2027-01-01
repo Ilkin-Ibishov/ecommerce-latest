@@ -1,7 +1,7 @@
 import { Router, type Request, type Response } from "express";
 import { z } from "zod";
 import { MarkInboxSeenBody } from "@workspace/api-zod";
-import { requireTeam, guard, can } from "../../middlewares/requireTeam";
+import { requireTeam, guard, can, isOwner } from "../../middlewares/requireTeam";
 import { logger } from "../../lib/logger";
 import {
   itemsFor,
@@ -35,18 +35,19 @@ function loadFailed(req: Request, res: Response, err: unknown): void {
 router.get("/admin/inbox/count", requireTeam, guard("GET /admin/inbox/count"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
   // #538 §10.3: needs_you items by permission; the events feed is the owner's only (v1).
-  const owner = req.userRole === "admin";
+  const owner = isOwner(req);
   try {
     const keys = itemsFor((p) => can(req, p));
     const counts = await fetchNeedsYouCounts(admin, keys);
     let total = keys.reduce((sum, key) => sum + counts[key], 0);
 
     if (owner) {
-      const { events } = await fetchAdminEvents(admin, req.user!.id);
+      const { events } = await fetchAdminEvents(admin, req.user!.id, { unreadOnly: true });
       total += events.filter((e) => e.unread).length;
     }
 
-    const parsed = parseOutput(req, res, countResponseSchema, { count: total }, "inbox count");
+    const needs_you = keys.map((key) => ({ key, count: counts[key] }));
+    const parsed = parseOutput(req, res, countResponseSchema, { count: total, needs_you }, "inbox count");
     if (!parsed) return;
     res.json(parsed);
   } catch (err) {
@@ -56,7 +57,7 @@ router.get("/admin/inbox/count", requireTeam, guard("GET /admin/inbox/count"), a
 
 router.get("/admin/inbox", requireTeam, guard("GET /admin/inbox"), async (req: Request, res: Response): Promise<void> => {
   const admin = req.admin!;
-  const owner = req.userRole === "admin";
+  const owner = isOwner(req);
   const rawPage = Number(req.query.page);
   const rawLimit = Number(req.query.limit);
   const page = Number.isFinite(rawPage) && rawPage >= 1 ? Math.floor(rawPage) : 1;

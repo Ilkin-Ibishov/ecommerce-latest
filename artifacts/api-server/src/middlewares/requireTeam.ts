@@ -1,12 +1,11 @@
 import type { Request, Response, NextFunction, RequestHandler } from "express";
 import { isPermission, type Permission } from "@workspace/common";
-import { getAdminSupabase } from "../lib/supabase";
 import { logger } from "../lib/logger";
-import { createStoreDb } from "../lib/store-db";
+import { lazyStoreDb } from "../lib/store-db";
 import { storeIdOf } from "../lib/store-scope";
 import { reportRequestError } from "../lib/observability";
 import { permits, routePermission } from "../lib/route-permissions";
-import { verifyBearerUser } from "./verifyBearerUser";
+import { verifyBearerUserAnd } from "./verifyBearerUser";
 
 /**
  * #538 (docs/design-notes/rbac-v1.md §9.1, S38, S44): team session for the owner and every employee with a store
@@ -17,11 +16,14 @@ import { verifyBearerUser } from "./verifyBearerUser";
  * The route's own check comes after it: guard("METHOD /path") reads the registry (lib/route-permissions.ts).
  */
 export async function requireTeam(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const user = await verifyBearerUser(req, res, { logContext: "team" });
-  if (!user) return;
+  const storeDbOnce = lazyStoreDb(req);
+  const verified = await verifyBearerUserAnd(req, res, { logContext: "team" }, (userId) =>
+    storeDbOnce().rpc("get_team_access", { p_user: userId }).maybeSingle(),
+  );
+  if (!verified) return;
+  const { user, loaded: { data, error } } = verified;
   const storeId = storeIdOf(req);
-  const db = createStoreDb(getAdminSupabase(storeId), storeId);
-  const { data, error } = await db.rpc("get_team_access", { p_user: user.id }).maybeSingle();
+  const db = storeDbOnce();
   if (error) {
     (req.log ?? logger).error({ err: error, userId: user.id }, "Failed to load team access");
     reportRequestError(req, error, "Failed to load team access");
@@ -43,12 +45,20 @@ export async function requireTeam(req: Request, res: Response, next: NextFunctio
 }
 
 /**
+ * The store owner: requireAdmin and requireTeam both set userRole "admin" only for the owner of this store. The one
+ * place a team check reads the role name (#891); routes may call it only where no-role-name-checks allows it.
+ */
+export function isOwner(req: Request): boolean {
+  return req.userRole === "admin";
+}
+
+/**
  * The owner holds every key; anyone else holds the keys of their store role (requireTeam). Route handlers use it for
  * a branch inside a route (§9.2); the route itself is guarded by guard() below (#543: the older requirePermission,
  * requireAll, canAny and ownerOnly helpers had no caller left and were removed).
  */
 export function can(req: Request, permission: Permission): boolean {
-  return req.userRole === "admin" || req.permissions?.has(permission) === true;
+  return isOwner(req) || req.permissions?.has(permission) === true;
 }
 
 function refuse(res: Response, error: "missing_permission" | "owner_only"): void {
@@ -65,7 +75,7 @@ export type RouteGuard = RequestHandler & { routeKey: string };
 export function guard(routeKey: string): RouteGuard {
   const expression = routePermission(routeKey);
   const check = function guard(req: Request, res: Response, next: NextFunction): void {
-    if (permits(expression, { owner: req.userRole === "admin", has: (p) => can(req, p) })) {
+    if (permits(expression, { owner: isOwner(req), has: (p) => can(req, p) })) {
       next();
       return;
     }

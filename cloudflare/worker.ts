@@ -1,8 +1,8 @@
 /**
  * Edge router for Satio storefront & landing on Cloudflare Workers Static Assets.
- * Invoked for `/`, `/az`, `/ru`, `/en`, `/ingest/*`, `/robots.txt`, `/sitemap.xml`, `/manifest.json`,
- * `/pwa-icon.svg`, `/pwa-icon-*.png`, `/apple-touch-icon.png`, `/llms.txt`, and
- * `/.well-known/ard.json` (`run_worker_first`).
+ * Invoked for `/`, `/az`, `/az/*`, `/ru`, `/ru/*`, `/en`, `/en/*`, `/admin`, `/admin/*`, `/ingest/*`,
+ * `/robots.txt`, `/sitemap.xml`, `/manifest.json`, `/pwa-icon.svg`, `/pwa-icon-*.png`,
+ * `/apple-touch-icon.png`, `/llms.txt`, and `/.well-known/ard.json` (`run_worker_first`).
  */
 
 import { isPostHogIngestPath, proxyPostHogIngest } from "./posthog-proxy";
@@ -25,7 +25,34 @@ const DEFAULT_PLATFORM_DOMAIN = "satio.website";
 const DEFAULT_LEGACY_DOMAINS = "";
 const DEFAULT_API_ORIGIN = "https://api-production-df0115cb.up.railway.app";
 const STORE_HOME_PATHS = new Set(["/", "/az", "/ru", "/en"]);
+const STORE_HTML_PREFIXES = ["/az", "/ru", "/en", "/admin"];
 const BOOTSTRAP_TIMEOUT_MS = 800;
+const BOOTSTRAP_REFRESH_TIMEOUT_MS = 5_000;
+const BOOTSTRAP_FRESH_MS = 15_000;
+const BOOTSTRAP_CACHE_MAX_AGE_SECONDS = 600;
+const STATIC_ASSET_EXT_RE =
+  /\.(?:js|mjs|cjs|css|map|png|jpe?g|webp|avif|gif|svg|ico|woff2?|ttf|eot|json|xml|txt|pdf|webmanifest)$/i;
+
+function isStoreHtmlRoute(pathname: string): boolean {
+  if (pathname.startsWith("/assets/")) return false;
+  if (STATIC_ASSET_EXT_RE.test(pathname)) return false;
+  if (pathname === "/") return true;
+  return STORE_HTML_PREFIXES.some(
+    (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
+  );
+}
+
+interface EdgeCache {
+  match(request: RequestInfo | URL): Promise<Response | undefined>;
+  put(request: RequestInfo | URL, response: Response): Promise<void>;
+}
+
+function getDefaultEdgeCache(): EdgeCache | null {
+  if (typeof caches !== "undefined" && "default" in caches) {
+    return (caches as unknown as { default?: EdgeCache }).default ?? null;
+  }
+  return null;
+}
 
 interface PwaPngRouteSpec {
   size: 180 | 192 | 512;
@@ -191,6 +218,10 @@ function buildHeroPreloadTag(rawUrl: string): string {
   return `<link rel="preload" as="image" fetchpriority="high" imagesrcset="${escapeHtmlAttr(srcSet)}" imagesizes="(max-width: 1023px) 100vw, 58vw">`;
 }
 
+export interface ExecutionContextLike {
+  waitUntil(promise: Promise<unknown>): void;
+}
+
 interface StoreBootstrapPayload {
   id?: string;
   slug?: string;
@@ -201,32 +232,136 @@ interface StoreBootstrapPayload {
   hero_image_url?: string | null;
 }
 
-async function fetchStoreBootstrap(
-  host: string,
-  apiOrigin: string,
+interface CachedBootstrapEntry {
+  payload: StoreBootstrapPayload;
+  fetchedAt: number;
+}
+
+const inFlightBootstrapRefresh = new Map<string, Promise<void>>();
+
+async function fetchBootstrapFromOrigin(
+  upstream: string,
   fetchImpl: typeof fetch,
-): Promise<StoreBootstrapPayload | "missing" | null> {
-  const base = apiOrigin.trim().replace(/\/+$/, "");
-  const upstream = `${base}/api/public/store-by-host?host=${encodeURIComponent(host)}`;
+  timeoutMs: number,
+): Promise<{ kind: "ok"; payload: StoreBootstrapPayload } | { kind: "missing" } | { kind: "error" }> {
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), BOOTSTRAP_TIMEOUT_MS) : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
   try {
     const res = await fetchImpl(upstream, {
       headers: { Accept: "application/json" },
       ...(controller ? { signal: controller.signal } : {}),
     });
-    if (res.status === 404) return "missing";
-    if (!res.ok) return null;
+    if (res.status === 404) return { kind: "missing" };
+    if (!res.ok) return { kind: "error" };
     const data = (await res.json()) as StoreBootstrapPayload;
-    return data && typeof data === "object" && data.id ? data : null;
+    if (!(data && typeof data === "object" && data.id)) return { kind: "error" };
+    return { kind: "ok", payload: data };
   } catch {
-    return null;
+    return { kind: "error" };
   } finally {
     if (timer) clearTimeout(timer);
   }
 }
 
-function injectEdgeBootstrap(html: string, host: string, payload: StoreBootstrapPayload): string {
+async function writeBootstrapCache(
+  cache: EdgeCache,
+  cacheKey: Request,
+  payload: StoreBootstrapPayload,
+): Promise<void> {
+  try {
+    const entry: CachedBootstrapEntry = { payload, fetchedAt: Date.now() };
+    await cache.put(
+      cacheKey,
+      new Response(JSON.stringify(entry), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": `public, max-age=${BOOTSTRAP_CACHE_MAX_AGE_SECONDS}`,
+        },
+      }),
+    );
+  } catch {
+    // Ignore cache write failures so bootstrap still succeeds.
+  }
+}
+
+function scheduleBootstrapRefresh(
+  upstream: string,
+  cache: EdgeCache,
+  cacheKey: Request,
+  fetchImpl: typeof fetch,
+  ctx?: ExecutionContextLike,
+): void {
+  let refresh = inFlightBootstrapRefresh.get(upstream);
+  if (!refresh) {
+    refresh = fetchBootstrapFromOrigin(upstream, fetchImpl, BOOTSTRAP_REFRESH_TIMEOUT_MS)
+      .then(async (result) => {
+        if (result.kind === "ok") {
+          await writeBootstrapCache(cache, cacheKey, result.payload);
+        }
+      })
+      .catch(() => {
+        // Keep stale cache entry if background refresh fails.
+      })
+      .finally(() => {
+        inFlightBootstrapRefresh.delete(upstream);
+      });
+    inFlightBootstrapRefresh.set(upstream, refresh);
+  }
+  ctx?.waitUntil(refresh);
+}
+
+async function fetchStoreBootstrap(
+  host: string,
+  apiOrigin: string,
+  fetchImpl: typeof fetch,
+  ctx?: ExecutionContextLike,
+): Promise<StoreBootstrapPayload | "missing" | null> {
+  const base = apiOrigin.trim().replace(/\/+$/, "");
+  const upstream = `${base}/api/public/store-by-host?host=${encodeURIComponent(host)}`;
+  const cache = getDefaultEdgeCache();
+  const cacheKey = cache ? new Request(upstream, { method: "GET" }) : null;
+
+  if (cache && cacheKey) {
+    try {
+      const cached = await cache.match(cacheKey);
+      if (cached) {
+        const raw = (await cached.json()) as Partial<CachedBootstrapEntry> & StoreBootstrapPayload;
+        const payload =
+          raw?.payload && typeof raw.payload === "object" && raw.payload.id
+            ? raw.payload
+            : raw?.id
+              ? raw
+              : null;
+        const fetchedAt = typeof raw?.fetchedAt === "number" ? raw.fetchedAt : 0;
+        if (payload && payload.id) {
+          if (Date.now() - fetchedAt > BOOTSTRAP_FRESH_MS) {
+            scheduleBootstrapRefresh(upstream, cache, cacheKey, fetchImpl, ctx);
+          }
+          return payload;
+        }
+      }
+    } catch {
+      // Ignore cache read failures and fall through to upstream fetch.
+    }
+  }
+
+  const result = await fetchBootstrapFromOrigin(upstream, fetchImpl, BOOTSTRAP_TIMEOUT_MS);
+  if (result.kind === "missing") return "missing";
+  if (result.kind === "error") return null;
+
+  if (cache && cacheKey) {
+    await writeBootstrapCache(cache, cacheKey, result.payload);
+  }
+  return result.payload;
+}
+
+function injectEdgeBootstrap(
+  html: string,
+  host: string,
+  payload: StoreBootstrapPayload,
+  includeHeroPreload: boolean,
+): string {
   const headIdx = html.indexOf("</head>");
   if (headIdx === -1) return html;
 
@@ -240,7 +375,11 @@ function injectEdgeBootstrap(html: string, host: string, payload: StoreBootstrap
   const safeJson = JSON.stringify(clientBootstrap).replace(/</g, "\\u003c");
   const scriptTag = `<script>window.__SATIO_STORE__=${safeJson};</script>`;
   const preloadTag =
-    payload.status === "active" && !payload.paused && typeof payload.hero_image_url === "string" && payload.hero_image_url
+    includeHeroPreload &&
+    payload.status === "active" &&
+    !payload.paused &&
+    typeof payload.hero_image_url === "string" &&
+    payload.hero_image_url
       ? buildHeroPreloadTag(payload.hero_image_url)
       : "";
 
@@ -290,11 +429,34 @@ export function pairRedirect(host: string, platform: boolean, lookup: StoreBoots
   return primary === partner ? primary : null;
 }
 
+/**
+ * The SPA fallback, done here (`not_found_handling` is "none" in wrangler.jsonc): an unknown page gets index.html,
+ * a missing /assets/* file (a chunk of an older build) gets an uncached 404. The built-in fallback would answer that
+ * chunk with index.html under the immutable rule of `_headers`, and a browser would keep the HTML as the chunk for a
+ * year, also after a rollback brings the file back. Only requests that match no file reach the worker for this.
+ */
+function withSpaFallback(assets: AssetFetcher): AssetFetcher {
+  return {
+    async fetch(input, init) {
+      const res = await assets.fetch(input, init);
+      if (res.status !== 404) return res;
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (url.pathname.startsWith("/assets/")) {
+        return new Response("Not found", { status: 404, headers: { "Cache-Control": "no-store" } });
+      }
+      const index = new URL("/", url);
+      return assets.fetch(input instanceof Request ? new Request(index, input) : index);
+    },
+  };
+}
+
 export async function handleRequest(
   request: Request,
-  env: WorkerEnv,
+  bindings: WorkerEnv,
   fetchImpl: typeof fetch = fetch,
+  ctx?: ExecutionContextLike,
 ): Promise<Response> {
+  const env: WorkerEnv = { ...bindings, ASSETS: withSpaFallback(bindings.ASSETS) };
   const url = new URL(request.url);
   if (isPostHogIngestPath(url.pathname)) {
     return proxyPostHogIngest(request, url, fetchImpl);
@@ -388,10 +550,10 @@ export async function handleRequest(
     }
   }
 
-  if (!platform && request.method === "GET" && STORE_HOME_PATHS.has(url.pathname)) {
+  if (!platform && request.method === "GET" && isStoreHtmlRoute(url.pathname)) {
     const [assetRes, bootstrap] = await Promise.all([
       env.ASSETS.fetch(request),
-      fetchStoreBootstrap(host, apiOrigin, fetchImpl),
+      fetchStoreBootstrap(host, apiOrigin, fetchImpl, ctx),
     ]);
     const to = pairRedirect(host, platform, bootstrap);
     if (to) {
@@ -401,7 +563,7 @@ export async function handleRequest(
     }
     if (bootstrap && bootstrap !== "missing") {
       const html = await assetRes.text();
-      const injected = injectEdgeBootstrap(html, host, bootstrap);
+      const injected = injectEdgeBootstrap(html, host, bootstrap, STORE_HOME_PATHS.has(url.pathname));
       if (injected !== html) {
         const headers = new Headers(assetRes.headers);
         headers.delete("content-length");
@@ -420,7 +582,7 @@ export async function handleRequest(
 }
 
 export default {
-  fetch(request: Request, env: WorkerEnv): Promise<Response> {
-    return handleRequest(request, env);
+  fetch(request: Request, env: WorkerEnv, ctx?: ExecutionContextLike): Promise<Response> {
+    return handleRequest(request, env, fetch, ctx);
   },
 };

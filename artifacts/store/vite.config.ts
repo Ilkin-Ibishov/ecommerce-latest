@@ -3,7 +3,6 @@ import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 import { sentryVitePlugin } from "@sentry/vite-plugin";
-import runtimeErrorOverlay from "@replit/vite-plugin-runtime-error-modal";
 
 const rawPort = process.env.PORT ?? "3000";
 const port = Number(rawPort);
@@ -12,13 +11,14 @@ const basePath = process.env.BASE_PATH ?? "/";
 // at build time; Vite reads VITE_* after this file runs.
 process.env.VITE_SENTRY_RELEASE ??=
   process.env.WORKERS_CI_COMMIT_SHA ?? process.env.CF_PAGES_COMMIT_SHA;
+// Lets the app drop cached data of another build (lib/settings/context.tsx).
+process.env.VITE_BUILD_ID ??= process.env.VITE_SENTRY_RELEASE ?? String(Date.now());
 
 export default defineConfig({
   base: basePath,
   plugins: [
     react(),
     tailwindcss(),
-    runtimeErrorOverlay(),
     {
       name: "preconnect-api-origins",
       transformIndexHtml() {
@@ -41,19 +41,6 @@ export default defineConfig({
         }));
       },
     },
-    ...(process.env.NODE_ENV !== "production" &&
-    process.env.REPL_ID !== undefined
-      ? [
-          await import("@replit/vite-plugin-cartographer").then((m) =>
-            m.cartographer({
-              root: path.resolve(import.meta.dirname, ".."),
-            }),
-          ),
-          await import("@replit/vite-plugin-dev-banner").then((m) =>
-            m.devBanner(),
-          ),
-        ]
-      : []),
     // Upload source maps only when the deploy has a token; otherwise the build is untouched.
     ...(process.env.SENTRY_AUTH_TOKEN
       ? [
@@ -70,7 +57,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "src"),
-      "@assets": path.resolve(import.meta.dirname, "..", "..", "attached_assets"),
     },
     dedupe: ["react", "react-dom"],
   },
@@ -82,11 +68,13 @@ export default defineConfig({
     sourcemap: process.env.SENTRY_AUTH_TOKEN ? "hidden" : false,
     rollupOptions: {
       output: {
-        manualChunks: {
-          vendor: ["react", "react-dom"],
-          "vendor-query": ["@tanstack/react-query"],
-          "vendor-icons": ["lucide-react"],
-          "vendor-supabase": ["@supabase/supabase-js", "@supabase/ssr"],
+        // By path, not by entry name: listing "react-dom" caught only its index, so react-dom/client
+        // (~170 KB) landed in the app's entry chunk and every deploy made visitors download it again.
+        manualChunks(id) {
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) return "vendor";
+          if (/[\\/]node_modules[\\/]@tanstack[\\/]/.test(id)) return "vendor-query";
+          if (/[\\/]node_modules[\\/]lucide-react[\\/]/.test(id)) return "vendor-icons";
+          if (/[\\/]node_modules[\\/]@supabase[\\/]/.test(id)) return "vendor-supabase";
         },
       },
     },

@@ -1,7 +1,9 @@
-import { useState, useRef } from "react";
+import { useEffect, useState, useRef } from "react";
 import { apiUrl } from "@/lib/api";
 import { adminFetch } from "@/lib/admin-fetch";
 import { useI18n } from "@/lib/i18n/context";
+import { toast } from "@/hooks/use-toast";
+import { formatAzn } from "@/lib/format-money";
 
 interface PriceCellProps {
   productId: string;
@@ -17,7 +19,14 @@ export function PriceCell({ productId, initialPrice, onSaved, readOnly = false }
   const [value, setValue] = useState(String(initialPrice));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const savingRef = useRef(false);
+
+  useEffect(() => {
+    if (!status) return;
+    const timer = setTimeout(() => setStatus(null), 3000);
+    return () => clearTimeout(timer);
+  }, [status]);
 
   const save = async () => {
     if (savingRef.current) return;
@@ -26,32 +35,42 @@ export function PriceCell({ productId, initialPrice, onSaved, readOnly = false }
     if (!trimmed || !Number.isFinite(newPrice) || newPrice <= 0 || newPrice > 9999999) {
       setValue(String(initialPrice));
       setEditing(false);
+      setStatus(null);
       setError(t("Admin.StockCell.priceInvalid"));
       return;
     }
     if (newPrice === initialPrice) {
       setValue(String(initialPrice));
       setEditing(false);
+      setError(null);
+      setStatus(t("Admin.StockCell.priceUnchanged"));
       return;
     }
     savingRef.current = true;
     setSaving(true);
     setError(null);
+    setStatus(null);
+    let logged = false;
     try {
       const res = await adminFetch(apiUrl(`/admin/products/${productId}/price`), {
         method: "PATCH",
         body: JSON.stringify({ price: newPrice }),
       });
       if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error ?? `${t("Admin.StockCell.priceFailed")} (${res.status})`);
+        console.error("PriceCell update failed", { productId, status: res.status });
+        logged = true;
+        throw new Error(t("Admin.StockCell.priceFailed"));
       }
       setEditing(false);
       onSaved(productId, newPrice);
+      toast({ title: t("Admin.StockCell.priceSaved").replace("{price}", formatAzn(newPrice)) });
     } catch (err) {
+      if (!logged) {
+        console.error("PriceCell update failed", err);
+      }
       setValue(String(initialPrice));
       setEditing(false);
-      setError(err instanceof Error ? err.message : t("Admin.StockCell.priceFailed"));
+      setError(t("Admin.StockCell.priceFailed"));
     } finally {
       savingRef.current = false;
       setSaving(false);
@@ -97,6 +116,7 @@ export function PriceCell({ productId, initialPrice, onSaved, readOnly = false }
         onClick={() => {
           setValue(String(initialPrice));
           setError(null);
+          setStatus(null);
           setEditing(true);
         }}
         title={t("Admin.StockCell.priceTitle")}
@@ -107,6 +127,11 @@ export function PriceCell({ productId, initialPrice, onSaved, readOnly = false }
       {error && (
         <span role="alert" className="text-[11px] text-destructive mt-0.5 text-right">
           {error}
+        </span>
+      )}
+      {!error && status && (
+        <span role="status" className="text-[11px] text-muted-foreground mt-0.5 text-right">
+          {status}
         </span>
       )}
     </div>

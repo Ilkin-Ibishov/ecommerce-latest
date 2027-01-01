@@ -1,4 +1,3 @@
-import { isProductionRuntime } from "./lib/runtime-env";
 import express, { type Express } from "express";
 import cors from "cors";
 import helmet from "helmet";
@@ -18,8 +17,9 @@ import { jsonBodyLimit } from "./middlewares/jsonBodyLimit";
 import { config } from "./lib/config";
 import {
   TILL_LOOKUP_PATH,
+  apiRateLimits,
   evolutionWebhookRateLimit,
-  globalRateLimit,
+  sentryTunnelRateLimit,
   tillLookupRateLimit,
 } from "./middlewares/rateLimits";
 
@@ -36,7 +36,7 @@ const allowedOrigins = config.allowedOrigins;
 app.use(
   cors({
     origin:
-      isProductionRuntime()
+      config.isProductionRuntime
         ? (origin, callback) => {
             if (isAllowedOrigin(origin, allowedOrigins, config.platformDomain)) {
               callback(null, true);
@@ -50,6 +50,8 @@ app.use(
           }
         : true,
     credentials: true,
+    // #702: the storefront reads Retry-After on a 429 to wait before one retry.
+    exposedHeaders: ["Retry-After"],
     maxAge: 86_400,
   }),
 );
@@ -57,7 +59,7 @@ app.use(
 app.use(corsRejection);
 
 app.use(TILL_LOOKUP_PATH, tillLookupRateLimit);
-app.use(globalRateLimit);
+app.use(apiRateLimits);
 
 app.use(
   pinoHttp({
@@ -98,7 +100,7 @@ app.use(nameRequestSpan);
 
 // Proxy browser Sentry envelopes before JSON parsing and storeContext so ad-blockers cannot drop them.
 // 2mb accommodates error-triggered Session Replay segment envelopes without opening a large DoS surface.
-app.post("/api/sentry-tunnel", express.raw({ type: "*/*", limit: "2mb" }), sentryTunnelHandler);
+app.post("/api/sentry-tunnel", sentryTunnelRateLimit, express.raw({ type: "*/*", limit: "2mb" }), sentryTunnelHandler);
 
 // Inbound Evolution API v2 webhooks arrive from the private service without a store Host header.
 // Rate-limited, header-gated before body parsing, and capped at 16 KB to resist unauthenticated floods.
@@ -112,7 +114,7 @@ app.post(
 
 // SEC-012 / CNT-021: Explicit JSON body size limit
 app.use(jsonBodyLimit);
-app.use(express.urlencoded({ extended: true }));
+app.use(express.urlencoded({ extended: true, limit: "100kb" }));
 
 app.use("/api", storeContext, router);
 

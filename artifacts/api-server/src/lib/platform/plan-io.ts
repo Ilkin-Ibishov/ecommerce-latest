@@ -1,8 +1,9 @@
 /**
  * Reads a store's plan rows from the shared database (design note s15-plans-and-trial §3).
- * Platform data: every query names the store id; stores and store_plan_invoices are not store-scoped tables.
+ * Platform data: every query names the store id, and one store's reads run under that store's client (#367).
  */
 import { getAdminSupabase } from "../supabase";
+import { PLATFORM_SCOPE } from "../service-scope";
 import { planState, type PlanInvoiceRow, type PlanState } from "./plan-state";
 import { paidPlansByStore, type PaidPlan } from "./paid-plans";
 
@@ -13,8 +14,6 @@ export class PlanReadError extends Error {
   }
 }
 
-const db = () => getAdminSupabase();
-
 export const INVOICE_COLUMNS =
   "id, store_id, plan, billing_interval, amount, currency, status, claimed_at, decided_at, period_start, period_end, created_at";
 
@@ -24,14 +23,14 @@ export interface StorePlanRecord {
 }
 
 export async function loadStorePlan(storeId: string): Promise<StorePlanRecord | null> {
-  const { data: store, error } = await db()
+  const { data: store, error } = await getAdminSupabase(storeId)
     .from("stores")
     .select("id, slug, status, trial_ends_at, trial_expired_at")
     .eq("id", storeId)
     .maybeSingle();
   if (error) throw new PlanReadError(`store read failed: ${error.message}`);
   if (!store) return null;
-  const { data: invoices, error: invErr } = await db()
+  const { data: invoices, error: invErr } = await getAdminSupabase(storeId)
     .from("store_plan_invoices")
     .select(INVOICE_COLUMNS)
     .eq("store_id", storeId)
@@ -52,7 +51,8 @@ export async function loadPlanState(storeId: string, now: Date = new Date()): Pr
  */
 export async function loadPaidPlans(now: Date = new Date(), storeIds?: readonly string[]): Promise<Map<string, PaidPlan>> {
   if (storeIds && storeIds.length === 0) return new Map();
-  let q = db()
+  // Across stores: a read, so a platform client (#367).
+  let q = getAdminSupabase(PLATFORM_SCOPE)
     .from("store_plan_invoices")
     .select("store_id, plan, billing_interval, amount, status, period_start, period_end")
     .eq("status", "paid")
@@ -71,11 +71,11 @@ export type UsageResource = "products" | "staff_seats";
  */
 export async function countPlanUsage(storeId: string, resource: UsageResource): Promise<number> {
   if (resource === "products") {
-    const { data, error } = await db().rpc("plan_product_count", { p_store_id: storeId });
+    const { data, error } = await getAdminSupabase(storeId).rpc("plan_product_count", { p_store_id: storeId });
     if (error) throw new PlanReadError(`product count failed: ${error.message}`);
     return Number(data ?? 0);
   }
-  const { count, error } = await db()
+  const { count, error } = await getAdminSupabase(storeId)
     .from("users")
     .select("id", { count: "exact", head: true })
     .eq("store_id", storeId)
@@ -89,7 +89,7 @@ export async function countPlanUsage(storeId: string, resource: UsageResource): 
  * product or staff seat is added (#325). NULL is no limit. Called before every create that a limit covers.
  */
 export async function writePlanLimits(storeId: string, limits: { products: number | null; staff: number | null } | null): Promise<void> {
-  const { error } = await db()
+  const { error } = await getAdminSupabase(storeId)
     .from("store_plan_limits")
     .upsert({ store_id: storeId, products: limits?.products ?? null, staff: limits?.staff ?? null, updated_at: new Date().toISOString() });
   if (error) throw new PlanReadError(`plan limits write failed: ${error.message}`);

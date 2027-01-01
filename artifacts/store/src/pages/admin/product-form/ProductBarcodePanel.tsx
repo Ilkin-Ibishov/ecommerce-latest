@@ -133,8 +133,8 @@ export function ProductBarcodePanel({
   return (
     <Panel title={t("Admin.Barcode.panelTitle")} description={t("Admin.Barcode.panelHint")}>
       <div className="space-y-3">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <div className="min-w-0 flex-1">
+        <div className="flex flex-col gap-2.5">
+          <div className="min-w-0">
             <Field label={t("Admin.Variants.barcode")} error={error} hint={barcodeSource === "internal" && barcode.trim() ? t("Admin.Barcode.internalBadge") : undefined}>
               <Input
                 value={barcode}
