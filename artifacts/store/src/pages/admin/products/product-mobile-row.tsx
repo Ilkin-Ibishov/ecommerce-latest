@@ -63,8 +63,15 @@ export function productMobileRow(o: ProductMobileRowOptions): (p: ProductListIte
       amount: <Money value={Number(p.price)} />,
       aside: status === "hidden"
         ? <Badge size="sm" variant="warning">{t("Admin.Products.status.hiddenPill")}</Badge>
-        : status === "archived" ? <Badge size="sm" variant="info">{t("Admin.Products.status.archivedPill")}</Badge> : undefined,
-      meta: [p.sku, p.brand, `${t("Admin.Products.colStock")}: ${Number(p.on_hand ?? 0)}`],
+        : status === "archived" ? <Badge size="sm" variant="neutral">{t("Admin.Products.status.archivedPill")}</Badge> : undefined,
+      meta: [
+        p.sku ? `${t("Admin.Products.colSku")} ${p.sku}` : null,
+        p.brand,
+        `${t("Admin.Products.colStock")}: ${Number(p.on_hand ?? 0)}`,
+        p.is_on_sale ? t("Admin.Products.flagSale") : null,
+        p.is_featured ? t("Admin.Products.flagFeatured") : null,
+        p.is_deal_of_day ? t("Admin.Products.flagDeal") : null,
+      ],
       actionsTitle: title,
       actions,
     };

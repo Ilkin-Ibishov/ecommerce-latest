@@ -135,9 +135,8 @@ export function createMemberColumns(o: MemberColumnsOptions): Column<AdminUser>[
  * #943 A1: a team member on a phone: name and phone, then the same role and sign-in controls as the table (one
  * source for both), and rename or remove behind "⋯".
  */
-export function createMemberMobileRow(o: MemberColumnsOptions): (u: AdminUser) => MobileRow {
+export function createMemberMobileRow(o: MemberColumnsOptions, cols: Column<AdminUser>[]): (u: AdminUser) => MobileRow {
   const { t, actor, roles, canManage } = o;
-  const cols = createMemberColumns(o);
   const cell = (key: string) => cols.find((c) => c.key === key)?.cell;
   const role = cell("role");
   const signIn = cell("signin");

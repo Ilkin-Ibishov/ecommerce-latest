@@ -40,7 +40,6 @@ export interface ReceiptListItem {
 
 const PAGE_SIZE = 25;
 
-/** "12 sətir, cəmi miqdar 340"; a list row does not know the units. */
 // #943 A5: a draft waits on someone (amber), posted is done (green), reversed is undone (red).
 const RECEIPT_TONE: Record<string, Tone> = { draft: "warning", posted: "success" };
 const RECEIPT_LABEL: Record<string, string> = { draft: "Admin.Receipts.draftBadge", posted: "Admin.Receipts.postedBadge" };
@@ -49,6 +48,7 @@ function ReceiptStatus({ t, status }: { t: (key: string) => string; status: stri
   return <Badge variant={RECEIPT_TONE[status] ?? "danger"}>{t(RECEIPT_LABEL[status] ?? "Admin.Receipts.reversedBadge")}</Badge>;
 }
 
+/** "12 sətir, cəmi miqdar 340"; a list row does not know the units. */
 function goodsOf(t: (key: string) => string, { line_count: lines, total_quantity: quantity }: ReceiptListItem): string {
   if (!quantity) return "—";
   if (lines === undefined) return String(quantity);
@@ -184,7 +184,8 @@ export default function ReceiptsPage() {
             href: `/admin/receipts/${r.id}`,
             amount: seesCost ? formatAzn(r.total_cost) : undefined,
             aside: <ReceiptStatus t={t} status={r.status} />,
-            meta: [r.supplier_name, r.reference_note, formatDate(r.posting_date), goodsOf(t, r)],
+            meta: [r.supplier_name, r.reference_note, formatDate(r.posting_date), r.total_quantity ? goodsOf(t, r) : null],
+            struck: r.status === "reversed",
           })}
         />
       ) : (

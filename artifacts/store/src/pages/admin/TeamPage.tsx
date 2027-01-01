@@ -97,7 +97,7 @@ export default function TeamPage() {
     onPick, onRename: setRenaming, onRemove, onResendInvite: (u: AdminUser) => void actions.resend(u), canSeeAudit: state.isOwner,
   }), [t, actor, roles, ability.manageMembers, actions, onPick, onRemove, state.isOwner]);
   const columns = useMemo(() => createMemberColumns(memberOptions), [memberOptions]);
-  const mobileRow = useMemo(() => createMemberMobileRow(memberOptions), [memberOptions]);
+  const mobileRow = useMemo(() => createMemberMobileRow(memberOptions, columns), [memberOptions, columns]);
 
   const pending = list.rows.filter((u) => u.role !== "admin" && !u.has_password);
 
