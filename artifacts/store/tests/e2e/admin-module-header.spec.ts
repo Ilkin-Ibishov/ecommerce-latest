@@ -3,7 +3,7 @@ import { ADMIN_STATE, loginAsAdmin } from "../helpers/admin-auth";
 
 /**
  * E2E: NAV-1 module header. English labels (the admin locale is pinned to "en").
- * Sidebar nav "Shop admin", tab row "Section pages" (the desktop and phone rows share the label; only one is visible).
+ * Sidebar nav "Shop admin", tab row "Section pages" (one underlined row on every width since #943).
  */
 test.describe("Admin module header", () => {
   test.use({ storageState: ADMIN_STATE });
@@ -36,7 +36,7 @@ test.describe("Admin module header", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(0);
   });
 
-  test("AC8: phone shows the chip row with the active chip on screen", async ({ page }) => {
+  test("AC8: phone shows the tab row with the active tab on screen", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/admin/inventory/reorder");
     const chips = page.getByRole("navigation", { name: "Section pages" }).locator("visible=true");

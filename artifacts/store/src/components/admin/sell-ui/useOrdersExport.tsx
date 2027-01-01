@@ -47,5 +47,5 @@ export function useOrdersExport({ status, q, fromIso, toIso }: { status: string;
     </button>
   );
   const error = exportError ? <Notice tone="danger">{exportError}</Notice> : null;
-  return { button, error };
+  return { button, error, run, exporting };
 }

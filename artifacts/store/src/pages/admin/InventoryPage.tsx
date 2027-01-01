@@ -12,6 +12,7 @@ import { Notice } from "@/components/ui/notice";
 import { FilterTabs } from "./inventory/FilterTabs";
 import { InventoryHeader } from "./inventory/InventoryHeader";
 import { InventorySummary } from "./inventory/InventorySummary";
+import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
 import { InventoryTable } from "./inventory/InventoryTable";
 import { useDeadStock } from "./inventory/useDeadStock";
 import { useInventoryData } from "./inventory/useInventoryData";
@@ -27,6 +28,8 @@ const VALID_FILTERS: ReadonlyArray<Filter> = [
   "deficit",
   "not_selling",
 ];
+
+const TILE_FILTERS: ReadonlySet<Filter> = new Set<Filter>(["out_of_stock", "low_stock", "healthy", "deficit"]);
 
 function parseInventoryFilter(rawSearch: string): Filter | null {
   const f = new URLSearchParams(rawSearch).get("filter");
@@ -163,6 +166,8 @@ export default function AdminInventoryPage() {
     setSortDir(dir);
   };
 
+  // #943 A2: on a phone the figures above are the filters, so the chip row keeps only All and Not selling.
+  const phone = usePhoneLayout();
   const FILTERS: { key: Filter; label: string }[] = [
     { key: "all", label: t("Admin.Inventory.filterAll") },
     { key: "out_of_stock", label: t("Admin.Inventory.filterOutOfStock") },
@@ -222,11 +227,13 @@ export default function AdminInventoryPage() {
         lowStock={lowStock}
         healthyStock={healthyStock}
         deficitCount={deficitCount}
+        filter={filter}
+        onFilter={phone ? handleFilterChange : undefined}
       />
 
       {/* Filter tabs */}
       <FilterTabs
-        filters={FILTERS}
+        filters={phone ? FILTERS.filter((f) => !TILE_FILTERS.has(f.key)) : FILTERS}
         filter={filter}
         setFilter={handleFilterChange}
         loading={loading}

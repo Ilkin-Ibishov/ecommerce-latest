@@ -152,6 +152,10 @@ const part = {
     imageFailed: "Failed",
     candidateImage: "Candidate image",
     moreActions: "More actions",
+    filter: "Filter",
+    filterClear: "Clear filter",
+    filterRemove: "Remove filter {name}",
+    filterDates: "Date",
   },
   Dashboard: {
     tileSalesToday: "Sales today",

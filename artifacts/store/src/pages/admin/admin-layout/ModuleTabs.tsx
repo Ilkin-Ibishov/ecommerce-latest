@@ -1,11 +1,13 @@
 import { useI18n } from "@/lib/i18n/context";
 import { UnderlineTabs } from "@/components/ui/underline-tabs";
-import { ChipLinks } from "@/components/ui/chip-links";
 import { CountPill } from "@/components/ui/count-pill";
 import type { NavModule, NavTab } from "./modules";
 import { useNeedsYouCounts } from "./useNeedsYouCounts";
 
-/** The module's pages: an underline row from tablet up, a scrolling chip row on a phone. */
+/**
+ * The module's pages as an underline row that scrolls sideways on a phone. #943 A2: section tabs are underlined
+ * everywhere, so they never look like the filter chips under them.
+ */
 export function ModuleTabs({ module, active, borderless = false }: { module: NavModule; active: NavTab; borderless?: boolean }) {
   const { t } = useI18n();
   const counts = useNeedsYouCounts();
@@ -23,12 +25,10 @@ export function ModuleTabs({ module, active, borderless = false }: { module: Nav
     };
   });
   const ariaLabel = t("Admin.Nav.moduleTabsAria");
+  // The plain box is the row the header sizes (#777); keep it.
   return (
-    <>
-      <div className="hidden md:block">
-        <UnderlineTabs items={items} active={active.href} ariaLabel={ariaLabel} borderless={borderless} />
-      </div>
-      <ChipLinks items={items} active={active.href} ariaLabel={ariaLabel} className="md:hidden" />
-    </>
+    <div>
+      <UnderlineTabs items={items} active={active.href} ariaLabel={ariaLabel} borderless={borderless} />
+    </div>
   );
 }

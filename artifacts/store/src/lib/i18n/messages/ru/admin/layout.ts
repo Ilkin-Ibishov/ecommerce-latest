@@ -152,6 +152,10 @@ const part = {
     imageFailed: "Ошибка",
     candidateImage: "Изображение-кандидат",
     moreActions: "Другие действия",
+    filter: "Фильтр",
+    filterClear: "Сбросить фильтр",
+    filterRemove: "Убрать фильтр {name}",
+    filterDates: "Дата",
   },
   Dashboard: {
     tileSalesToday: "Продажи сегодня",

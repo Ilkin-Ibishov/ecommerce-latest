@@ -25,6 +25,7 @@ import { deleteErrorText } from "./products/delete-errors";
 import { ProductRow, type ProductListItem } from "./products/ProductRow";
 import { productMobileRow } from "./products/product-mobile-row";
 import { MobileRows } from "@/components/admin/MobileRows";
+import { LazyRowActions } from "@/components/admin/LazyRowActions";
 import { usePhoneLayout } from "@/lib/hooks/usePhoneLayout";
 import { changeProductStatus, statusFailureText, type ProductStatus } from "./products/product-status";
 import { isHistoryRefusal } from "./products/delete-errors";
@@ -375,13 +376,14 @@ export default function AdminProductsPage() {
             {searchQuery && ` ${t("Admin.Products.matchingSearch").replace("{query}", searchQuery)}`}
           </>
         }
-        actions={canManage && (
-          <>
-            <Link href="/admin/products/import" className={dButtonVariants({ variant: "outline" })}>
-              <FileSpreadsheet aria-hidden="true" /> {t("Admin.ProductImport.importButton")}
-            </Link>
-          </>
-        )}
+        actions={canManage && (phone ? (
+          // #943 A2: on a phone the import sits behind "⋯"; adding a product is the bottom menu's "+".
+          <LazyRowActions title={t("Admin.Products.title")} actions={[{ label: t("Admin.ProductImport.importButton"), onSelect: () => navigate("/admin/products/import") }]} />
+        ) : (
+          <Link href="/admin/products/import" className={dButtonVariants({ variant: "outline" })}>
+            <FileSpreadsheet aria-hidden="true" /> {t("Admin.ProductImport.importButton")}
+          </Link>
+        ))}
       />
 
       <div className="space-y-3">
