@@ -1717,6 +1717,17 @@ export const UpdateStoreSettingsRequestRecipientPaysEnabled = {
   false: 'false',
 } as const;
 
+/**
+ * #958. Staff results and bonus. On unless the value is false. A missing row means on.
+ */
+export type UpdateStoreSettingsRequestStaffEarningsEnabled = typeof UpdateStoreSettingsRequestStaffEarningsEnabled[keyof typeof UpdateStoreSettingsRequestStaffEarningsEnabled];
+
+
+export const UpdateStoreSettingsRequestStaffEarningsEnabled = {
+  true: 'true',
+  false: 'false',
+} as const;
+
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
   /** @pattern ^[1-9][0-9]*$ */
@@ -1766,6 +1777,8 @@ export interface UpdateStoreSettingsRequest {
      * @pattern ^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$
      */
   recipient_wrap_product_id?: string;
+  /** #958. Staff results and bonus. On unless the value is false. A missing row means on. */
+  staff_earnings_enabled?: UpdateStoreSettingsRequestStaffEarningsEnabled;
 }
 
 export interface WhatsappCredentialsInput {

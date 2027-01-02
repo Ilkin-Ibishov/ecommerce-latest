@@ -11772,6 +11772,10 @@ components:
           type: string
           pattern: "^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$"
           description: "#913. The product whose active variants are a gift order's packaging choices; empty for none."
+        staff_earnings_enabled:
+          type: string
+          enum: ["true", "false"]
+          description: "#958. Staff results and bonus. On unless the value is false. A missing row means on."
     WhatsappCredentialsInput:
       type: object
       properties:

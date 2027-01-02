@@ -3074,7 +3074,8 @@ export const UpdateStoreSettingsBody = zod.object({
   "delivery_slot_lead_minutes": zod.string().regex(updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp).optional().describe('#617. Minutes from now before a window may start, 0 to 720. 120 when unset.'),
   "recipient_orders_enabled": zod.enum(['true', 'false']).optional().describe('#287. Shoppers can send an order as a gift. Off when unset.'),
   "recipient_pays_enabled": zod.enum(['true', 'false']).optional().describe('#287. The recipient of a gift may pay at the door. Off when unset.'),
-  "recipient_wrap_product_id": zod.string().regex(updateStoreSettingsBodyRecipientWrapProductIdRegExp).optional().describe('#913. The product whose active variants are a gift order\'s packaging choices; empty for none.')
+  "recipient_wrap_product_id": zod.string().regex(updateStoreSettingsBodyRecipientWrapProductIdRegExp).optional().describe('#913. The product whose active variants are a gift order\'s packaging choices; empty for none.'),
+  "staff_earnings_enabled": zod.enum(['true', 'false']).optional().describe('#958. Staff results and bonus. On unless the value is false. A missing row means on.')
 })
 
 export const UpdateStoreSettingsResponse = zod.object({
