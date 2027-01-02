@@ -15,7 +15,7 @@ vi.mock("./helpers/session-stub", () => ({
   session: (req: Record<string, unknown>, _res: unknown, next: () => void): void => {
     req.user = { id: "actor-1" };
     req.userRole = h.state.role;
-    req.permissions = new Set(["money.view"]);
+    req.permissions = h.state.role === "staff" ? new Set(["orders.view", "orders.manage"]) : new Set(["money.view"]);
     req.admin = {
       storeId: "store-1",
       async rpc(fn: string) {

@@ -93,6 +93,11 @@ const NEW_ROUTES: Record<string, string> = {
   "GET /admin/today": "money.view",
   // #939: the product page's "Alış" panel reads posted goods receipts, which a Seller already reads on GET /admin/receipts.
   "GET /admin/products/:id/purchases": "stock.view",
+  // #958: staff results and bonuses. A Seller has no money.view; every team member may read their own results.
+  "GET /admin/team/results": "money.view",
+  "GET /admin/team/bonuses": "money.view",
+  "GET /admin/team/bonus-rules": "OWNER",
+  "GET /admin/me/results": "TEAM",
 };
 
 describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
@@ -115,7 +120,7 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
       Object.entries(NEW_ROUTES).map(([k, e]) => `${k}: ${e === "§13.1 session, TEAM" ? "TEAM" : e}`),
     );
     const opened = Object.keys(NEW_ROUTES).filter((k) => permits(ROUTE_PERMISSIONS[k], holder(SELLER)));
-    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "GET /admin/counter/catalog", "POST /admin/counter/lookup", "POST /admin/receipts/:id/copy", "PATCH /admin/orders/:id/delivery-window", "GET /admin/orders/:id/delivery-window/history", "GET /admin/products/:id/purchases"]);
+    expect(opened).toEqual(["GET /admin/me", "GET /admin/counter/favorites", "GET /admin/counter/catalog", "POST /admin/counter/lookup", "POST /admin/receipts/:id/copy", "PATCH /admin/orders/:id/delivery-window", "GET /admin/orders/:id/delivery-window/history", "GET /admin/products/:id/purchases", "GET /admin/me/results"]);
   });
 
   it("loses no route a staff member could call (0 losses)", () => {
@@ -137,7 +142,7 @@ describe("Seller = pre-F2 staff on every route (#538 T2)", () => {
 
   it("gives a member without keys only the TEAM routes", () => {
     const open = Object.entries(ROUTE_PERMISSIONS).filter(([, e]) => permits(e, holder(new Set()))).map(([k]) => k);
-    expect(open.sort()).toEqual(["GET /admin/inbox", "GET /admin/inbox/count", "GET /admin/me", "POST /admin/inbox/seen"]);
+    expect(open.sort()).toEqual(["GET /admin/inbox", "GET /admin/inbox/count", "GET /admin/me", "GET /admin/me/results", "POST /admin/inbox/seen"]);
   });
 
   it("refuses every OWNER route to every template", () => {

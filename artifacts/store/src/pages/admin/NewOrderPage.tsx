@@ -40,6 +40,7 @@ export default function NewOrderPage() {
   // Four chips fit one row on a wide screen. On a phone, two columns keep "Telefon zəngi" on one line.
   const [chipColumns, setChipColumns] = useState(4);
   useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
     const narrow = window.matchMedia("(max-width: 639px)");
     const apply = () => setChipColumns(narrow.matches ? 2 : 4);
     apply();
