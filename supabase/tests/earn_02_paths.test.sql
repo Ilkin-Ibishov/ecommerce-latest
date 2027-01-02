@@ -2,7 +2,7 @@
 -- Ids use prefix 00000000-0000-4000-8000-0000000e04. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(17);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e0401', 'earn02-path-owner@example.invalid'),
@@ -124,6 +124,36 @@ select throws_ok($$select public.change_counter_sale_seller(
     '00000000-0000-4000-8000-0000000e04b2', '00000000-0000-4000-8000-0000000e0402',
     'other store', '00000000-0000-4000-8000-0000000e0401')$$,
   'ST185', null, 'a sale of another store is refused');
+
+set local session_replication_role = replica;
+insert into public.orders (
+  id, store_id, user_id, status, source, entered_by, seller_id, customer_name, customer_phone, delivery_address,
+  subtotal_azn, discount_azn, delivery_fee_azn, total_azn, carrier_user_id, courier_id, delivery_kind
+) values
+  ('00000000-0000-4000-8000-0000000e04b4', '00000000-0000-4000-8000-0000000e04b0',
+   '00000000-0000-4000-8000-0000000e04b1', 'phone_verified', 'phone',
+   '00000000-0000-4000-8000-0000000e04b1', '00000000-0000-4000-8000-0000000e04b1',
+   'Other', '+994500000406', 'Baku', 10, 0, 0, 10, null, null, 'own_courier'),
+  ('00000000-0000-4000-8000-0000000e04b5', '00000000-0000-4000-8000-0000000e04b0',
+   '00000000-0000-4000-8000-0000000e04b1', 'phone_verified', 'online',
+   null, null, 'Other', '+994500000407', 'Baku', 10, 0, 0, 10, null, null, 'own_courier'),
+  ('00000000-0000-4000-8000-0000000e04b6', '00000000-0000-4000-8000-0000000e04b0',
+   '00000000-0000-4000-8000-0000000e04b1', 'delivered', 'online',
+   null, null, 'Other', '+994500000408', 'Baku', 10, 0, 0, 10,
+   '00000000-0000-4000-8000-0000000e04b1', null, 'own_courier');
+set local session_replication_role = origin;
+select throws_ok($$select public.change_order_seller(
+    '00000000-0000-4000-8000-0000000e04b4', '00000000-0000-4000-8000-0000000e0402',
+    'other store', '00000000-0000-4000-8000-0000000e0401')$$,
+  'ST186', null, 'an order of another store cannot change seller');
+select throws_ok($$select public.assign_order_seller(
+    '00000000-0000-4000-8000-0000000e04b5', '00000000-0000-4000-8000-0000000e0402',
+    'other store', '00000000-0000-4000-8000-0000000e0401')$$,
+  'ST186', null, 'an order of another store cannot be assigned a seller');
+select throws_ok($$select public.change_order_carrier(
+    '00000000-0000-4000-8000-0000000e04b6', '00000000-0000-4000-8000-0000000e0404',
+    'other store', '00000000-0000-4000-8000-0000000e0401')$$,
+  'ST189', null, 'a delivered order of another store cannot change carrier');
 
 set local session_replication_role = replica;
 insert into public.orders (
