@@ -27,6 +27,8 @@ export const ROUTE_OWNER_CHECKS = new Map([
 export const SQL_ALLOWLIST = new Map([
   // Eligibility: what a person IS (carrier, assignee, person in a cash movement), not what they may do.
   ['assign_order_carrier', 'eligibility: who can carry an order'],
+  ['earn_require_seller', 'eligibility: a seller is staff or the owner'],
+  ['change_order_carrier', 'eligibility: who can carry a delivered order'],
   ['assign_order_courier', 'eligibility: the target must be a courier'],
   ['guard_order_courier', 'eligibility trigger'],
   ['guard_pickup_payment', 'eligibility: the owner as carrier'],

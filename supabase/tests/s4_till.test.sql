@@ -71,7 +71,7 @@ returns void language sql as $$
 select has_column('public', 'counter_sales', 'deposit_amount', 'a counter sale records the deposit paid before it');
 select col_default_is('public', 'counter_sales', 'deposit_amount', '0', 'a sale with no deposit has deposit 0');
 select has_column('public', 'reservations', 'counter_sale_id', 'a hold links to the sale that collected it');
-select has_function('public', 'fulfil_reservation', array['uuid', 'uuid', 'numeric', 'text'],
+select has_function('public', 'fulfil_reservation', array['uuid', 'uuid', 'numeric', 'text', 'uuid'],
   'fulfil_reservation takes the payment method of the final payment');
 
 -- AC11: on hand 1, no reservation, a cart of 3: "there are 3" writes +2 by the seller and the sale, in one step.

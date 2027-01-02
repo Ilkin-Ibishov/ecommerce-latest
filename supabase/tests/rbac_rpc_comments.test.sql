@@ -12,13 +12,17 @@ insert into expected (fn, expr) values
 -- BEGIN RPC_PERMISSIONS
   ('approve_cash_close', 'money.manage'),
   ('approve_customer_return', 'refunds.approve'),
+  ('assign_order_seller', 'sales.attribute'),
   ('assign_store_role', 'employees.manage'),
   ('bank_state', 'money.view'),
   ('break_bundles', 'stock.adjust'),
   ('cancel_failed_delivery', 'orders.cancel'),
   ('cancel_order', 'orders.cancel'),
   ('cash_box_state', 'counter.view'),
+  ('change_counter_sale_seller', 'sales.attribute'),
   ('change_order_address', 'orders.manage'),
+  ('change_order_carrier', 'sales.attribute'),
+  ('change_order_seller', 'sales.attribute'),
   ('change_team_member', 'employees.manage'),
   ('close_cash_box', 'counter.manage'),
   ('confirm_assembly', 'stock.manage'),
@@ -99,7 +103,7 @@ select is_empty(
     where n.nspname in ('public', 'private', 'control_plane')
       and p.prosrc ~ '(require_permission|has_permission|has_my_permission)\s*\('
       and coalesce(obj_description(p.oid, 'pg_proc'), '') not like 'perm:%'
-      and p.proname not in ('has_my_permission', 'require_permission', 'rbac_assert_team_change', 'lock_courier_line')$$,
+      and p.proname not in ('has_my_permission', 'require_permission', 'rbac_assert_team_change', 'lock_courier_line', 'earn_require_change')$$,
   'every function that checks a permission names it in a perm: comment');
 select hasnt_function('public', 'money_role', 'money_role is dropped');
 select hasnt_function('public', 'cash_box_role', 'cash_box_role is dropped');

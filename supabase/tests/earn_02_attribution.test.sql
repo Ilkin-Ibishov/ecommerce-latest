@@ -2,7 +2,7 @@
 -- 00000000-0000-4000-8000-0000000e02. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(16);
+select plan(18);
 
 select has_column('public', 'counter_sales', 'seller_id', 'counter_sales.seller_id exists');
 select has_column('public', 'orders', 'seller_id', 'orders.seller_id exists');
@@ -88,6 +88,16 @@ select is(
   (select seller_id from public.counter_sales where id = '00000000-0000-4000-8000-0000000e0221'),
   '00000000-0000-4000-8000-0000000e0202'::uuid,
   'the posted sale now names the new seller');
+select is(
+  (select count(*) from public.sale_attribution_changes
+    where entity_id = '00000000-0000-4000-8000-0000000e0221' and field = 'seller'),
+  1::bigint,
+  'the seller change writes one change row');
+select is(
+  (select count(*) from public.audit_log
+    where entity_id = '00000000-0000-4000-8000-0000000e0221' and action = 'change_counter_sale_seller'),
+  1::bigint,
+  'the seller change writes one audit row');
 
 select * from finish();
 rollback;

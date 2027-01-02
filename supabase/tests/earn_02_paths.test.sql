@@ -2,7 +2,7 @@
 -- Ids use prefix 00000000-0000-4000-8000-0000000e04. Every row is rolled back.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(18);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('00000000-0000-4000-8000-0000000e0401', 'earn02-path-owner@example.invalid'),
