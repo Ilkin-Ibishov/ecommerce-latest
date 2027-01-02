@@ -92,6 +92,7 @@ export const EXPORT_TABLES: ReadonlyArray<readonly [string, readonly string[]]> 
   ["products", ["id"]],
   ["reservation_payments", ["id"]],
   ["reservations", ["id"]],
+  ["sale_attribution_changes", ["id"]],
   ["sale_line_parts", ["id"]],
   ["site_settings", ["id"]],
   ["size_guides", ["id"]],

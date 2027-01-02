@@ -400,6 +400,7 @@ column | counter_sales.posting_date | timestamp with time zone not null
 column | counter_sales.resolved_at | timestamp with time zone
 column | counter_sales.resolved_by | uuid
 column | counter_sales.sale_number | bigint not null default nextval('public.counter_sale_number_seq'::regclass)
+column | counter_sales.seller_id | uuid not null
 column | counter_sales.sold_at | timestamp with time zone not null
 column | counter_sales.status | text not null
 column | counter_sales.store_id | uuid not null default public.default_store_id()
@@ -782,6 +783,7 @@ column | orders.order_number | bigint not null
 column | orders.place_id | text
 column | orders.promised_from | date
 column | orders.promised_to | date
+column | orders.seller_id | uuid
 column | orders.source | text not null default 'online'::text
 column | orders.status | public.order_status not null default 'pending'::public.order_status
 column | orders.stock_taken_at_placement | boolean not null default false
@@ -953,6 +955,16 @@ column | role_templates.description_key | text
 column | role_templates.key | text not null
 column | role_templates.label_key | text not null
 column | role_templates.sort_order | integer not null
+column | sale_attribution_changes.changed_at | timestamp with time zone not null default now()
+column | sale_attribution_changes.changed_by | uuid not null
+column | sale_attribution_changes.entity_id | uuid not null
+column | sale_attribution_changes.entity_type | text not null
+column | sale_attribution_changes.field | text not null
+column | sale_attribution_changes.id | uuid not null default gen_random_uuid()
+column | sale_attribution_changes.new_user_id | uuid not null
+column | sale_attribution_changes.old_user_id | uuid
+column | sale_attribution_changes.reason | text not null
+column | sale_attribution_changes.store_id | uuid not null default public.default_store_id()
 column | sale_line_parts.cost_weight | numeric(12,4) not null
 column | sale_line_parts.created_at | timestamp with time zone not null default now()
 column | sale_line_parts.id | uuid not null default gen_random_uuid()
@@ -1460,6 +1472,7 @@ constraint | counter_sales.counter_sales_payment_method_check | CHECK ((payment_
 constraint | counter_sales.counter_sales_pkey | PRIMARY KEY (id)
 constraint | counter_sales.counter_sales_posted_by_fkey | FOREIGN KEY (store_id, posted_by) REFERENCES public.users(store_id, id)
 constraint | counter_sales.counter_sales_resolved_by_fkey | FOREIGN KEY (store_id, resolved_by) REFERENCES public.users(store_id, id)
+constraint | counter_sales.counter_sales_seller_id_fkey | FOREIGN KEY (store_id, seller_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | counter_sales.counter_sales_status_check | CHECK ((status = ANY (ARRAY['posted'::text, 'needs_owner'::text, 'voided'::text])))
 constraint | counter_sales.counter_sales_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | counter_sales.counter_sales_store_id_id_key | UNIQUE (store_id, id)
@@ -1783,6 +1796,7 @@ constraint | orders.orders_delivery_method_id_fkey | FOREIGN KEY (store_id, deli
 constraint | orders.orders_delivery_slot_id_fkey | FOREIGN KEY (store_id, delivery_slot_id) REFERENCES public.delivery_slots(store_id, id) ON DELETE SET NULL (delivery_slot_id)
 constraint | orders.orders_entered_by_fkey | FOREIGN KEY (store_id, entered_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | orders.orders_pkey | PRIMARY KEY (id)
+constraint | orders.orders_seller_id_fkey | FOREIGN KEY (store_id, seller_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
 constraint | orders.orders_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | orders.orders_store_id_id_key | UNIQUE (store_id, id)
 constraint | orders.orders_store_order_number_key | UNIQUE (store_id, order_number)
@@ -1899,6 +1913,14 @@ constraint | role_template_permissions.role_template_permissions_pkey | PRIMARY 
 constraint | role_template_permissions.role_template_permissions_template_key_fkey | FOREIGN KEY (template_key) REFERENCES public.role_templates(key) ON DELETE CASCADE
 constraint | role_templates.chk_role_templates_key | CHECK ((key ~ '^[a-z_]+$'::text))
 constraint | role_templates.role_templates_pkey | PRIMARY KEY (key)
+constraint | sale_attribution_changes.sale_attribution_changes_changed_by_fkey | FOREIGN KEY (store_id, changed_by) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | sale_attribution_changes.sale_attribution_changes_entity_type_check | CHECK ((entity_type = ANY (ARRAY['counter_sale'::text, 'order'::text])))
+constraint | sale_attribution_changes.sale_attribution_changes_field_check | CHECK ((field = ANY (ARRAY['seller'::text, 'carrier'::text])))
+constraint | sale_attribution_changes.sale_attribution_changes_new_user_fkey | FOREIGN KEY (store_id, new_user_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | sale_attribution_changes.sale_attribution_changes_old_user_fkey | FOREIGN KEY (store_id, old_user_id) REFERENCES public.users(store_id, id) ON DELETE RESTRICT
+constraint | sale_attribution_changes.sale_attribution_changes_pkey | PRIMARY KEY (id)
+constraint | sale_attribution_changes.sale_attribution_changes_reason_check | CHECK (((char_length(btrim(reason)) >= 1) AND (char_length(btrim(reason)) <= 200)))
+constraint | sale_attribution_changes.sale_attribution_changes_store_id_fkey | FOREIGN KEY (store_id) REFERENCES public.stores(id)
 constraint | sale_line_parts.chk_sale_line_parts_amounts | CHECK (((list_price >= (0)::numeric) AND (price_share >= (0)::numeric) AND (cost_weight >= (0)::numeric)))
 constraint | sale_line_parts.chk_sale_line_parts_quantity | CHECK (((quantity >= 1) AND (quantity <= 99)))
 constraint | sale_line_parts.chk_sale_line_parts_source | CHECK ((((sale_id IS NOT NULL) AND (line_no IS NOT NULL) AND (order_item_id IS NULL)) OR ((sale_id IS NULL) AND (line_no IS NULL) AND (order_item_id IS NOT NULL))))
@@ -3582,6 +3604,36 @@ BEGIN
 END;
 $function$
 
+function | assign_order_seller(p_order uuid, p_seller uuid, p_reason text, p_actor uuid) | CREATE OR REPLACE FUNCTION public.assign_order_seller(p_order uuid, p_seller uuid, p_reason text, p_actor uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_reason text;
+  v_order public.orders%ROWTYPE;
+BEGIN
+  v_reason := public.earn_require_change(p_actor, p_reason);
+  PERFORM public.assert_row_in_store('orders', p_order);
+  SELECT * INTO v_order FROM public.orders AS o
+  WHERE o.id = p_order AND o.store_id = v_store FOR UPDATE;
+  IF NOT FOUND OR v_order.seller_id IS NOT NULL THEN
+    RAISE EXCEPTION 'This order cannot be assigned a seller' USING ERRCODE = 'ST186';
+  END IF;
+  PERFORM public.earn_require_seller(v_store, p_seller);
+  UPDATE public.orders SET seller_id = p_seller WHERE id = p_order;
+  INSERT INTO public.sale_attribution_changes (
+    store_id, entity_type, entity_id, field, old_user_id, new_user_id, changed_by, reason
+  ) VALUES (v_store, 'order', p_order, 'seller', NULL, p_seller, p_actor, v_reason);
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (v_store, p_actor, 'assign_order_seller', 'order', p_order,
+    jsonb_build_object('old_user_id', NULL, 'new_user_id', p_seller, 'reason', v_reason));
+  RETURN jsonb_build_object('id', p_order, 'seller_id', p_seller);
+END;
+$function$
+
 function | assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid) | CREATE OR REPLACE FUNCTION public.assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid)
  RETURNS void
  LANGUAGE plpgsql
@@ -4418,6 +4470,36 @@ AS $function$
   group by c.id
 $function$
 
+function | change_counter_sale_seller(p_sale uuid, p_seller uuid, p_reason text, p_actor uuid) | CREATE OR REPLACE FUNCTION public.change_counter_sale_seller(p_sale uuid, p_seller uuid, p_reason text, p_actor uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_reason text;
+  v_sale public.counter_sales%ROWTYPE;
+BEGIN
+  v_reason := public.earn_require_change(p_actor, p_reason);
+  PERFORM public.assert_row_in_store('counter_sales', p_sale);
+  SELECT * INTO v_sale FROM public.counter_sales AS s
+  WHERE s.id = p_sale AND s.store_id = v_store FOR UPDATE;
+  IF NOT FOUND OR v_sale.status NOT IN ('posted', 'needs_owner') THEN
+    RAISE EXCEPTION 'This sale cannot change seller' USING ERRCODE = 'ST185';
+  END IF;
+  PERFORM public.earn_require_seller(v_store, p_seller);
+  UPDATE public.counter_sales SET seller_id = p_seller WHERE id = p_sale;
+  INSERT INTO public.sale_attribution_changes (
+    store_id, entity_type, entity_id, field, old_user_id, new_user_id, changed_by, reason
+  ) VALUES (v_store, 'counter_sale', p_sale, 'seller', v_sale.seller_id, p_seller, p_actor, v_reason);
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (v_store, p_actor, 'change_counter_sale_seller', 'counter_sale', p_sale,
+    jsonb_build_object('old_user_id', v_sale.seller_id, 'new_user_id', p_seller, 'reason', v_reason));
+  RETURN jsonb_build_object('id', p_sale, 'seller_id', p_seller);
+END;
+$function$
+
 function | change_order_address(p_order uuid, p_actor uuid, p_address jsonb, p_reason text) | CREATE OR REPLACE FUNCTION public.change_order_address(p_order uuid, p_actor uuid, p_address jsonb, p_reason text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -4508,6 +4590,83 @@ BEGIN
   VALUES (p_order, p_actor, CASE WHEN v_role = 'admin' THEN 'owner' ELSE 'staff' END, left(v_reason, 500), v_old, v_new);
   RETURN jsonb_build_object('changed', true, 'courier_id', v_order.courier_id,
     'notify_courier', v_order.courier_id IS NOT NULL);
+END;
+$function$
+
+function | change_order_carrier(p_order uuid, p_carrier uuid, p_reason text, p_actor uuid) | CREATE OR REPLACE FUNCTION public.change_order_carrier(p_order uuid, p_carrier uuid, p_reason text, p_actor uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_reason text;
+  v_order public.orders%ROWTYPE;
+  v_role text;
+BEGIN
+  v_reason := public.earn_require_change(p_actor, p_reason);
+  PERFORM public.assert_row_in_store('orders', p_order);
+  PERFORM public.assert_row_in_store('users', p_carrier);
+  SELECT * INTO v_order FROM public.orders AS o
+  WHERE o.id = p_order AND o.store_id = v_store FOR UPDATE;
+  IF NOT FOUND OR v_order.status <> 'delivered'::public.order_status THEN
+    RAISE EXCEPTION 'Only a delivered order can change carrier' USING ERRCODE = 'ST189';
+  END IF;
+  SELECT u.role INTO v_role FROM public.users AS u WHERE u.id = p_carrier AND u.store_id = v_store;
+  IF v_role IS NULL OR v_role NOT IN ('courier', 'staff', 'admin') THEN
+    RAISE EXCEPTION 'Not someone of this store who can deliver: %', p_carrier USING ERRCODE = 'DL020';
+  END IF;
+  IF v_order.is_pickup THEN
+    RAISE EXCEPTION 'A pickup order takes no courier' USING ERRCODE = 'DL021';
+  END IF;
+  IF v_order.delivery_kind IN ('external', 'post') THEN
+    RAISE EXCEPTION 'A service or the post carries this order, not a person' USING ERRCODE = 'DL026';
+  END IF;
+  IF v_role IN ('staff', 'admin') AND NOT public.self_delivery_enabled(v_store) THEN
+    RAISE EXCEPTION 'This store has the owner and sellers delivering turned off' USING ERRCODE = 'DL027';
+  END IF;
+  UPDATE public.orders
+  SET carrier_user_id = p_carrier,
+      courier_id = CASE WHEN v_role = 'courier' THEN p_carrier ELSE NULL END
+  WHERE id = p_order;
+  INSERT INTO public.sale_attribution_changes (
+    store_id, entity_type, entity_id, field, old_user_id, new_user_id, changed_by, reason
+  ) VALUES (v_store, 'order', p_order, 'carrier', v_order.carrier_user_id, p_carrier, p_actor, v_reason);
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (v_store, p_actor, 'change_order_carrier', 'order', p_order,
+    jsonb_build_object('old_user_id', v_order.carrier_user_id, 'new_user_id', p_carrier, 'reason', v_reason));
+  RETURN jsonb_build_object('id', p_order, 'carrier_user_id', p_carrier);
+END;
+$function$
+
+function | change_order_seller(p_order uuid, p_seller uuid, p_reason text, p_actor uuid) | CREATE OR REPLACE FUNCTION public.change_order_seller(p_order uuid, p_seller uuid, p_reason text, p_actor uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_store uuid := public.default_store_id();
+  v_reason text;
+  v_order public.orders%ROWTYPE;
+BEGIN
+  v_reason := public.earn_require_change(p_actor, p_reason);
+  PERFORM public.assert_row_in_store('orders', p_order);
+  SELECT * INTO v_order FROM public.orders AS o
+  WHERE o.id = p_order AND o.store_id = v_store FOR UPDATE;
+  IF NOT FOUND OR v_order.seller_id IS NULL THEN
+    RAISE EXCEPTION 'This order cannot change seller' USING ERRCODE = 'ST186';
+  END IF;
+  PERFORM public.earn_require_seller(v_store, p_seller);
+  UPDATE public.orders SET seller_id = p_seller WHERE id = p_order;
+  INSERT INTO public.sale_attribution_changes (
+    store_id, entity_type, entity_id, field, old_user_id, new_user_id, changed_by, reason
+  ) VALUES (v_store, 'order', p_order, 'seller', v_order.seller_id, p_seller, p_actor, v_reason);
+  INSERT INTO public.audit_log (store_id, actor_id, action, entity, entity_id, changes)
+  VALUES (v_store, p_actor, 'change_order_seller', 'order', p_order,
+    jsonb_build_object('old_user_id', v_order.seller_id, 'new_user_id', p_seller, 'reason', v_reason));
+  RETURN jsonb_build_object('id', p_order, 'seller_id', p_seller);
 END;
 $function$
 
@@ -5536,7 +5695,24 @@ AS $function$
     AND (u.role = 'courier'
          OR (u.role = 'staff' AND EXISTS (SELECT 1 FROM public.orders AS o
                                           WHERE o.store_id = u.store_id AND o.carrier_user_id = u.id
-                                            AND o.courier_id IS NULL)))
+                                            AND o.courier_id IS NULL))
+         OR EXISTS (SELECT 1 FROM public.courier_handovers AS x
+                    WHERE x.store_id = u.store_id AND x.courier_id = u.id AND x.status <> 'reopened')
+         OR EXISTS (
+           SELECT 1 FROM public.orders AS o
+           WHERE o.store_id = u.store_id
+             AND o.status = 'delivered'::public.order_status
+             AND COALESCE(o.delivery_kind, 'own_courier') = 'own_courier'
+             AND NOT o.is_pickup
+             AND NOT EXISTS (SELECT 1 FROM public.pickup_payments pp
+                             WHERE pp.store_id = o.store_id AND pp.order_id = o.id)
+             AND NOT EXISTS (SELECT 1 FROM public.courier_handover_orders ho
+                             WHERE ho.order_id = o.id AND ho.active)
+             AND (SELECT c.old_user_id FROM public.sale_attribution_changes c
+                  WHERE c.store_id = o.store_id AND c.entity_type = 'order'
+                    AND c.entity_id = o.id AND c.field = 'carrier'
+                  ORDER BY c.changed_at, c.id LIMIT 1) = u.id
+         ))
 $function$
 
 function | courier_fix_pin(p_order uuid, p_courier uuid, p_lat numeric, p_lng numeric) | CREATE OR REPLACE FUNCTION public.courier_fix_pin(p_order uuid, p_courier uuid, p_lat numeric, p_lng numeric)
@@ -5645,8 +5821,26 @@ BEGIN
       FROM public.orders o
       JOIN public.order_marks m ON m.order_id = o.id
       WHERE o.store_id = v_store AND o.status = 'delivered'::public.order_status
-        AND (o.courier_id = p_courier_id OR o.carrier_user_id = p_courier_id
+        AND (
+          CASE WHEN EXISTS (
+            SELECT 1 FROM public.sale_attribution_changes c
+            WHERE c.store_id = o.store_id AND c.entity_type = 'order'
+              AND c.entity_id = o.id AND c.field = 'carrier'
+          ) AND (
+            SELECT c.old_user_id FROM public.sale_attribution_changes c
+            WHERE c.store_id = o.store_id AND c.entity_type = 'order'
+              AND c.entity_id = o.id AND c.field = 'carrier'
+            ORDER BY c.changed_at, c.id LIMIT 1
+          ) IS NOT NULL THEN p_courier_id = (
+            SELECT c.old_user_id FROM public.sale_attribution_changes c
+            WHERE c.store_id = o.store_id AND c.entity_type = 'order'
+              AND c.entity_id = o.id AND c.field = 'carrier'
+            ORDER BY c.changed_at, c.id LIMIT 1
+          )
+          ELSE (o.courier_id = p_courier_id OR o.carrier_user_id = p_courier_id
              OR (v_role_of = 'courier' AND o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))
+          END
+        )
         -- A service or post order has no courier's cash; one paid at hand-over (pickup_payments) is already counted.
         AND COALESCE(o.delivery_kind, 'own_courier') = 'own_courier'
         AND NOT EXISTS (SELECT 1 FROM public.pickup_payments pp WHERE pp.store_id = o.store_id AND pp.order_id = o.id)
@@ -6757,6 +6951,42 @@ AS $function$
                      AND s.value ~ '^[1-7](,[1-7])*$'), ARRAY[1,2,3,4,5,6,7]);
 $function$
 
+function | earn_require_change(p_actor uuid, p_reason text) | CREATE OR REPLACE FUNCTION public.earn_require_change(p_actor uuid, p_reason text)
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_reason text := btrim(coalesce(p_reason, ''));
+BEGIN
+  PERFORM public.require_permission(p_actor, ARRAY['sales.attribute']);
+  IF NOT public.staff_earnings_enabled(public.default_store_id()) THEN
+    RAISE EXCEPTION 'Staff earnings are off' USING ERRCODE = 'ST187';
+  END IF;
+  IF char_length(v_reason) < 1 OR char_length(v_reason) > 200 THEN
+    RAISE EXCEPTION 'A change needs a reason of 1 to 200 characters' USING ERRCODE = 'ST184';
+  END IF;
+  RETURN v_reason;
+END;
+$function$
+
+function | earn_require_seller(p_store uuid, p_user uuid) | CREATE OR REPLACE FUNCTION public.earn_require_seller(p_store uuid, p_user uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF p_user IS NULL OR NOT EXISTS (
+    SELECT 1 FROM public.users AS u
+    WHERE u.id = p_user AND u.store_id = p_store AND u.role IN ('staff', 'admin')
+  ) THEN
+    RAISE EXCEPTION 'A seller is a staff member or the owner of this store' USING ERRCODE = 'ST183';
+  END IF;
+END;
+$function$
+
 function | edit_order(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric) | CREATE OR REPLACE FUNCTION public.edit_order(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7332,7 +7562,7 @@ BEGIN
 END;
 $function$
 
-function | fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric, p_payment_method text) | CREATE OR REPLACE FUNCTION public.fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric DEFAULT 0, p_payment_method text DEFAULT 'cash'::text)
+function | fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric, p_payment_method text, p_seller_id uuid) | CREATE OR REPLACE FUNCTION public.fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric DEFAULT 0, p_payment_method text DEFAULT 'cash'::text, p_seller_id uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -7347,10 +7577,9 @@ DECLARE
   v_now timestamptz := now();
   v_price numeric(10,2);
   v_track boolean;
+  v_seller uuid;
 BEGIN
-  -- Stock audit AR-18: the reservation must belong to the caller's store.
   PERFORM public.assert_row_in_store('reservations', p_reservation_id);
-  -- 1. Lock the reservation row.
   SELECT * INTO v_res
   FROM public.reservations
   WHERE id = p_reservation_id
@@ -7374,7 +7603,6 @@ BEGIN
     RAISE EXCEPTION 'Reservation % holds a quantity that is not whole', p_reservation_id USING ERRCODE = 'ST018';
   END IF;
 
-  -- 2. The final payment must make up the agreed price.
   v_new_paid := v_res.paid_amount + v_final;
 
   IF v_new_paid <> v_res.agreed_price THEN
@@ -7383,23 +7611,33 @@ BEGIN
       v_shortfall, v_new_paid, v_res.agreed_price USING ERRCODE = 'ST015';
   END IF;
 
-  -- 3. Lock the variant before any movement.
+  IF p_seller_id IS NOT NULL THEN
+    v_seller := p_seller_id;
+  ELSE
+    BEGIN
+      PERFORM public.earn_require_seller(v_res.store_id, v_res.created_by);
+      v_seller := v_res.created_by;
+    EXCEPTION
+      WHEN SQLSTATE 'ST183' THEN
+        v_seller := p_actor_id;
+    END;
+  END IF;
+  PERFORM public.earn_require_seller(v_res.store_id, v_seller);
+
   SELECT pv.price, pv.track_stock INTO v_price, v_track
   FROM public.product_variants pv
   WHERE pv.id = v_res.variant_id
   FOR UPDATE;
 
-  -- 4. The sale: the deposit paid before counts toward the price and is not a payment of this day.
   INSERT INTO public.counter_sales (
     id, store_id, payload_hash, sold_at, posting_date, payment_method, total_amount, displayed_total,
-    total_mismatch, note, cashier_id, posted_by, status, deposit_amount
+    total_mismatch, note, cashier_id, posted_by, status, deposit_amount, seller_id
   ) VALUES (
     v_sale_id, v_res.store_id, 'reservation:' || p_reservation_id, v_now, v_now, p_payment_method,
     v_res.agreed_price, v_res.agreed_price, false, v_res.reservation_number, p_actor_id, p_actor_id, 'posted',
-    v_res.paid_amount
+    v_res.paid_amount, v_seller
   );
 
-  -- 5. The hold is fulfilled and linked to its sale before the movement (C6).
   UPDATE public.reservations
   SET status = 'fulfilled',
       paid_amount = v_new_paid,
@@ -7419,14 +7657,11 @@ BEGIN
     round(v_res.agreed_price / v_res.quantity, 2) <> v_price, false
   );
 
-  -- A payment row for the final amount; also a 0.00 row when nothing was paid at all (agreed price 0), as
-  -- post_counter_sale writes for a 0 total, so payments + deposit = total holds (S4 audit finding 5).
   IF v_final > 0 OR v_res.agreed_price = 0 THEN
     INSERT INTO public.counter_sale_payments (store_id, sale_id, method, amount, created_at)
     VALUES (v_res.store_id, v_sale_id, p_payment_method, v_final, v_now);
   END IF;
 
-  -- 6. The sale's own movement, as post_counter_sale writes it.
   IF v_track THEN
     INSERT INTO public.stock_movements (
       store_id, variant_id, quantity_delta, reason, reference_type, reference_id, transaction_id, posting_date,
@@ -9538,10 +9773,10 @@ BEGIN
   FOR UPDATE;
 
   INSERT INTO public.orders (
-    id, user_id, status, source, entered_by, customer_name, customer_phone, delivery_address, notes,
+    id, user_id, status, source, entered_by, seller_id, customer_name, customer_phone, delivery_address, notes,
     subtotal_azn, discount_azn, delivery_fee_azn, total_azn, coupon_id, stock_taken_at_placement
   ) VALUES (
-    p_order_id, p_user_id, 'phone_verified', p_source, p_actor, p_customer_name, p_customer_phone,
+    p_order_id, p_user_id, 'phone_verified', p_source, p_actor, p_actor, p_customer_name, p_customer_phone,
     p_delivery_address, p_notes, p_subtotal, 0, p_delivery_fee, p_subtotal + COALESCE(p_delivery_fee, 0), NULL, false
   );
 
@@ -9902,6 +10137,7 @@ DECLARE
   v_cost numeric;
   v_reasons text[] := ARRAY[]::text[];
   v_debt_row record;
+  v_seller uuid;
 BEGIN
   -- Lock order (design note S4): 1. the sale is its own insert; 2. every variant of the sale, by id, before any
   -- movement; 3. cost rows (counter_sale_line_costs, variant_costs) only after, through the line and movement triggers.
@@ -9916,6 +10152,11 @@ BEGIN
     END IF;
     RETURN public.counter_sale_json(v_id) || jsonb_build_object('replayed', true);
   END IF;
+  v_seller := NULLIF(p_sale->>'seller_id', '')::uuid;
+  IF v_seller IS NULL THEN
+    v_seller := p_session_user;
+  END IF;
+  PERFORM public.earn_require_seller(v_store, v_seller);
   IF jsonb_array_length(COALESCE(p_sale->'lines', '[]'::jsonb)) = 0 THEN
     RAISE EXCEPTION 'A counter sale needs at least one line' USING ERRCODE = 'ST024';
   END IF;
@@ -10123,13 +10364,15 @@ BEGIN
   END IF;
   INSERT INTO public.counter_sales (
     id, payload_hash, sold_at, posting_date, payment_method, bundle_discount, owner_discount,
-    total_amount, displayed_total, total_mismatch, note, cashier_id, posted_by, status, customer_id, approval_reasons
+    total_amount, displayed_total, total_mismatch, note, cashier_id, posted_by, status, customer_id, approval_reasons,
+    seller_id
   ) VALUES (
     v_id, p_payload_hash, (p_sale->>'sold_at')::timestamptz, v_posting, v_header_method,
     COALESCE((p_sale->>'bundle_discount')::numeric, 0), COALESCE((p_sale->>'owner_discount')::numeric, 0),
     v_total, (p_sale->>'displayed_total')::numeric, (p_sale->>'displayed_total')::numeric <> v_total,
     NULLIF(trim(p_sale->>'note'), ''), p_session_user, p_session_user, 'posted', v_customer,
-    NULLIF(v_reasons, ARRAY[]::text[])
+    NULLIF(v_reasons, ARRAY[]::text[]),
+    v_seller
   )
   ON CONFLICT (id) DO NOTHING;
   GET DIAGNOSTICS v_inserted = ROW_COUNT;
@@ -11813,8 +12056,26 @@ BEGIN
       RAISE EXCEPTION 'Order % is not delivered since the cash box start', v_line.order_id USING ERRCODE = 'ST141';
     END IF;
     IF NOT EXISTS (SELECT 1 FROM public.orders o WHERE o.id = v_line.order_id
-                   AND (o.courier_id = p_courier_id OR o.carrier_user_id = p_courier_id
+                   AND (
+                     CASE WHEN EXISTS (
+                       SELECT 1 FROM public.sale_attribution_changes c
+                       WHERE c.store_id = o.store_id AND c.entity_type = 'order'
+                         AND c.entity_id = o.id AND c.field = 'carrier'
+                     ) AND (
+                       SELECT c.old_user_id FROM public.sale_attribution_changes c
+                       WHERE c.store_id = o.store_id AND c.entity_type = 'order'
+                         AND c.entity_id = o.id AND c.field = 'carrier'
+                       ORDER BY c.changed_at, c.id LIMIT 1
+                     ) IS NOT NULL THEN p_courier_id = (
+                       SELECT c.old_user_id FROM public.sale_attribution_changes c
+                       WHERE c.store_id = o.store_id AND c.entity_type = 'order'
+                         AND c.entity_id = o.id AND c.field = 'carrier'
+                       ORDER BY c.changed_at, c.id LIMIT 1
+                     )
+                     ELSE (o.courier_id = p_courier_id OR o.carrier_user_id = p_courier_id
                         OR (v_role_of = 'courier' AND o.courier_id IS NULL AND o.carrier_user_id IS NULL AND NOT o.is_pickup))
+                     END
+                   )
                    AND COALESCE(o.delivery_kind, 'own_courier') = 'own_courier'
                    AND NOT EXISTS (SELECT 1 FROM public.pickup_payments pp
                                    WHERE pp.store_id = o.store_id AND pp.order_id = o.id)) THEN
@@ -14823,6 +15084,19 @@ BEGIN
 END;
 $function$
 
+function | trg_counter_sales_seller_default() | CREATE OR REPLACE FUNCTION public.trg_counter_sales_seller_default()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  IF NEW.seller_id IS NULL THEN
+    NEW.seller_id := NEW.cashier_id;
+  END IF;
+  RETURN NEW;
+END;
+$function$
+
 function | trg_courier_debt_writeoffs_append_only() | CREATE OR REPLACE FUNCTION public.trg_courier_debt_writeoffs_append_only()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -15026,13 +15300,13 @@ BEGIN
       v_allowed := ARRAY['status', 'voided_by', 'voided_at', 'void_reason'];
     ELSIF v_step = 'needs_owner->posted' THEN
       v_allowed := ARRAY['status', 'resolved_by', 'resolved_at'];
-    -- S3 open item 14: only in the transaction that wrote the sale (created_at is that transaction's now()), so a
-    -- sale posted earlier cannot be set back to needs_owner and repriced at approval.
     ELSIF v_step = 'posted->needs_owner' AND OLD.created_at = pg_catalog.now() AND NOT EXISTS (
       SELECT 1 FROM public.stock_movements AS sm
       WHERE sm.reference_type = 'counter_sale' AND sm.reference_id = OLD.id::text
     ) THEN
       v_allowed := ARRAY['status', 'needs_owner_reason'];
+    ELSIF v_step IN ('posted->posted', 'needs_owner->needs_owner') THEN
+      v_allowed := ARRAY['seller_id'];
     END IF;
   ELSE
     RAISE EXCEPTION 'Unexpected table % for trg_guard_document_header_update', TG_TABLE_NAME
@@ -15756,6 +16030,16 @@ function | trg_s8_money_append_only() | CREATE OR REPLACE FUNCTION public.trg_s8
 AS $function$
 BEGIN
   RAISE EXCEPTION '% rows are written once and never changed', TG_TABLE_NAME USING ERRCODE = 'ST179';
+END;
+$function$
+
+function | trg_sale_attribution_changes_append_only() | CREATE OR REPLACE FUNCTION public.trg_sale_attribution_changes_append_only()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'sale_attribution_changes rows are written once and never changed' USING ERRCODE = 'ST190';
 END;
 $function$
 
@@ -16536,6 +16820,7 @@ grant function | assert_row_in_store(p_table text, p_id uuid) | postgres:EXECUTE
 grant function | assert_rows_in_store(p_table text, p_ids uuid[]) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_carrier(p_order uuid, p_carrier uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_courier(p_order uuid, p_courier uuid, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | assign_order_seller(p_order uuid, p_seller uuid, p_reason text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | assign_order_stock(p_order_id uuid, p_store_id uuid, p_actor_id uuid) | postgres:EXECUTE
 grant function | assign_store_role(p_actor uuid, p_user uuid, p_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | audit_discounted_counter_sale() | postgres:EXECUTE, service_role:EXECUTE
@@ -16565,7 +16850,10 @@ grant function | cash_box_state(p_session_user uuid) | postgres:EXECUTE, service
 grant function | cash_box_totals(p_store_id uuid) | postgres:EXECUTE
 grant function | cash_count_amount(p_counts jsonb) | postgres:EXECUTE
 grant function | category_product_counts() | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | change_counter_sale_seller(p_sale uuid, p_seller uuid, p_reason text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | change_order_address(p_order uuid, p_actor uuid, p_address jsonb, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | change_order_carrier(p_order uuid, p_carrier uuid, p_reason text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | change_order_seller(p_order uuid, p_seller uuid, p_reason text, p_actor uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | change_team_member(p_actor uuid, p_user uuid, p_role text, p_store_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | chk_counter_sale_payments_sum() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
 grant function | chk_counter_sales_has_payments() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -16622,6 +16910,8 @@ grant function | delivery_slot_lead_minutes(p_store uuid) | postgres:EXECUTE, se
 grant function | delivery_slot_taken(p_store uuid, p_slot uuid, p_day date) | postgres:EXECUTE, service_role:EXECUTE
 grant function | delivery_slots_enabled(p_store uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | delivery_working_weekdays(p_store uuid) | authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | earn_require_change(p_actor uuid, p_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | earn_require_seller(p_store uuid, p_user uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | edit_order(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | edit_order_with_delivery(p_order uuid, p_actor uuid, p_contact jsonb, p_items jsonb, p_subtotal numeric, p_discount numeric, p_city text, p_method uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | edit_packed_order(p_order uuid, p_actor uuid, p_items jsonb, p_subtotal numeric, p_discount numeric, p_set_fee boolean, p_fee numeric, p_reason text, p_stock_reason text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
@@ -16633,7 +16923,7 @@ grant function | exchange_needs(p_return uuid) | postgres:EXECUTE, service_role:
 grant function | find_auth_user_id_by_email(p_email text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | find_auth_user_id_by_phone(p_phone text) | postgres:EXECUTE, service_role:EXECUTE
 grant function | fn_update_search_text() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
-grant function | fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric, p_payment_method text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
+grant function | fulfil_reservation(p_reservation_id uuid, p_actor_id uuid, p_final_payment numeric, p_payment_method text, p_seller_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | get_dashboard_summary(p_from timestamp with time zone, p_to timestamp with time zone, p_compare_from timestamp with time zone, p_compare_to timestamp with time zone, p_tz text) | service_role:EXECUTE, store_api:EXECUTE
 grant function | get_dead_stock_signals(p_days integer) | service_role:EXECUTE, store_api:EXECUTE
 grant function | get_loss_report(p_from date, p_to date) | service_role:EXECUTE, store_api:EXECUTE
@@ -16789,6 +17079,7 @@ grant function | trg_counter_line_parts() | postgres:EXECUTE, service_role:EXECU
 grant function | trg_counter_sale_exchange_no_void() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_line_product_on_sale() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_counter_sale_payments_immutable() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
+grant function | trg_counter_sales_seller_default() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_courier_debt_writeoffs_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_courier_handover_orders_guard() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_courier_handovers_status_path() | postgres:EXECUTE, service_role:EXECUTE
@@ -16832,6 +17123,7 @@ grant function | trg_reservation_box_price_check() | postgres:EXECUTE, service_r
 grant function | trg_reservation_payments_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_resnapshot_stocktake_line() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_s8_money_append_only() | postgres:EXECUTE, service_role:EXECUTE
+grant function | trg_sale_attribution_changes_append_only() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_sale_line_cost_immutable() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_sale_line_keep_cost() | postgres:EXECUTE, service_role:EXECUTE
 grant function | trg_stock_movement_costs_append_only() | anon:EXECUTE, authenticated:EXECUTE, postgres:EXECUTE, service_role:EXECUTE, public:EXECUTE
@@ -16964,6 +17256,7 @@ grant relation | reservations | anon:SELECT, authenticated:SELECT, postgres:DELE
 grant relation | reservations_view | authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | role_template_permissions | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:SELECT, store_api:SELECT
 grant relation | role_templates | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:SELECT, store_api:SELECT
+grant relation | sale_attribution_changes | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | sale_line_parts | authenticated:SELECT, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:SELECT
 grant relation | site_settings | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
 grant relation | size_guides | anon:DELETE, anon:INSERT, anon:SELECT, anon:UPDATE, authenticated:DELETE, authenticated:INSERT, authenticated:SELECT, authenticated:UPDATE, postgres:DELETE, postgres:INSERT, postgres:MAINTAIN, postgres:REFERENCES, postgres:SELECT, postgres:TRIGGER, postgres:TRUNCATE, postgres:UPDATE, service_role:DELETE, service_role:INSERT, service_role:MAINTAIN, service_role:REFERENCES, service_role:SELECT, service_role:TRIGGER, service_role:TRUNCATE, service_role:UPDATE, store_api:DELETE, store_api:INSERT, store_api:SELECT, store_api:UPDATE
@@ -17354,6 +17647,8 @@ index | reservations.reservations_store_reservation_number_key | CREATE UNIQUE I
 index | reservations.uq_reservations_active_order_item | CREATE UNIQUE INDEX uq_reservations_active_order_item ON public.reservations USING btree (order_item_id) WHERE (status = 'active'::text)
 index | role_template_permissions.role_template_permissions_pkey | CREATE UNIQUE INDEX role_template_permissions_pkey ON public.role_template_permissions USING btree (template_key, permission_key)
 index | role_templates.role_templates_pkey | CREATE UNIQUE INDEX role_templates_pkey ON public.role_templates USING btree (key)
+index | sale_attribution_changes.sale_attribution_changes_entity_idx | CREATE INDEX sale_attribution_changes_entity_idx ON public.sale_attribution_changes USING btree (store_id, entity_type, entity_id, changed_at)
+index | sale_attribution_changes.sale_attribution_changes_pkey | CREATE UNIQUE INDEX sale_attribution_changes_pkey ON public.sale_attribution_changes USING btree (id)
 index | sale_line_parts.idx_sale_line_parts_variant | CREATE INDEX idx_sale_line_parts_variant ON public.sale_line_parts USING btree (store_id, variant_id)
 index | sale_line_parts.sale_line_parts_item_part_key | CREATE UNIQUE INDEX sale_line_parts_item_part_key ON public.sale_line_parts USING btree (order_item_id, part_no)
 index | sale_line_parts.sale_line_parts_line_part_key | CREATE UNIQUE INDEX sale_line_parts_line_part_key ON public.sale_line_parts USING btree (sale_id, line_no, part_no)
@@ -17718,6 +18013,9 @@ policy | public.reservations.store_api_scope | PERMISSIVE | ALL | store_api | us
 policy | public.reservations.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.role_template_permissions.RoleTemplatePermissions: read | PERMISSIVE | SELECT | authenticated,store_api | using true
 policy | public.role_templates.RoleTemplates: read | PERMISSIVE | SELECT | authenticated,store_api | using true
+policy | public.sale_attribution_changes.SaleAttributionChanges: team read | PERMISSIVE | SELECT | authenticated | using ( SELECT public.has_my_permission('sales.attribute'::text) AS has_my_permission)
+policy | public.sale_attribution_changes.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
+policy | public.sale_attribution_changes.store_isolation | RESTRICTIVE | SELECT | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.sale_line_parts.sale_line_parts: admin read | PERMISSIVE | SELECT | authenticated | using public.is_admin()
 policy | public.sale_line_parts.store_api_scope | PERMISSIVE | SELECT | store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id))
 policy | public.sale_line_parts.store_isolation | RESTRICTIVE | ALL | anon,authenticated,store_api | using (store_id = ( SELECT public.current_store_id() AS current_store_id)) | check (store_id = ( SELECT public.current_store_id() AS current_store_id))
@@ -17925,6 +18223,7 @@ table | reservation_payments | rls=true forced=false replica=d
 table | reservations | rls=true forced=false replica=d
 table | role_template_permissions | rls=true forced=false replica=d
 table | role_templates | rls=true forced=false replica=d
+table | sale_attribution_changes | rls=true forced=false replica=d
 table | sale_line_parts | rls=true forced=false replica=d
 table | site_settings | rls=true forced=false replica=d
 table | size_guides | rls=true forced=false replica=d
@@ -18049,6 +18348,7 @@ trigger | public.counter_sales.counter_sales_guard_header_update | CREATE TRIGGE
 trigger | public.counter_sales.trg_counter_sale_exchange_no_void | CREATE TRIGGER trg_counter_sale_exchange_no_void BEFORE UPDATE OF status ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_counter_sale_exchange_no_void() enabled=O
 trigger | public.counter_sales.trg_counter_sales_guard_store_id | CREATE TRIGGER trg_counter_sales_guard_store_id BEFORE UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_sales.trg_counter_sales_has_payments | CREATE CONSTRAINT TRIGGER trg_counter_sales_has_payments AFTER INSERT OR UPDATE OF total_amount ON public.counter_sales DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.chk_counter_sales_has_payments() enabled=O
+trigger | public.counter_sales.trg_counter_sales_seller_default | CREATE TRIGGER trg_counter_sales_seller_default BEFORE INSERT ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_counter_sales_seller_default() enabled=O
 trigger | public.counter_sales.trg_counter_sales_store_api_guard | CREATE TRIGGER trg_counter_sales_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_sales FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.counter_settings.trg_counter_settings_guard_store_id | CREATE TRIGGER trg_counter_settings_guard_store_id BEFORE UPDATE ON public.counter_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.counter_settings.trg_counter_settings_store_api_guard | CREATE TRIGGER trg_counter_settings_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.counter_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
@@ -18220,6 +18520,9 @@ trigger | public.reservations.trg_reservations_box_price_check | CREATE TRIGGER 
 trigger | public.reservations.trg_reservations_guard_assembly | CREATE TRIGGER trg_reservations_guard_assembly BEFORE INSERT OR DELETE OR UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_assembly_reservation() enabled=O
 trigger | public.reservations.trg_reservations_guard_store_id | CREATE TRIGGER trg_reservations_guard_store_id BEFORE UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.reservations.trg_reservations_store_api_guard | CREATE TRIGGER trg_reservations_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.reservations FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
+trigger | public.sale_attribution_changes.trg_sale_attribution_changes_append_only | CREATE TRIGGER trg_sale_attribution_changes_append_only BEFORE DELETE OR UPDATE ON public.sale_attribution_changes FOR EACH ROW EXECUTE FUNCTION public.trg_sale_attribution_changes_append_only() enabled=O
+trigger | public.sale_attribution_changes.trg_sale_attribution_changes_guard_store_id | CREATE TRIGGER trg_sale_attribution_changes_guard_store_id BEFORE UPDATE ON public.sale_attribution_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
+trigger | public.sale_attribution_changes.trg_sale_attribution_changes_store_api_guard | CREATE TRIGGER trg_sale_attribution_changes_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.sale_attribution_changes FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.sale_line_parts.trg_sale_line_parts_guard_store_id | CREATE TRIGGER trg_sale_line_parts_guard_store_id BEFORE UPDATE ON public.sale_line_parts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O
 trigger | public.sale_line_parts.trg_sale_line_parts_store_api_guard | CREATE TRIGGER trg_sale_line_parts_store_api_guard BEFORE INSERT OR DELETE OR UPDATE ON public.sale_line_parts FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_api_write() enabled=O
 trigger | public.site_settings.trg_site_settings_guard_store_id | CREATE TRIGGER trg_site_settings_guard_store_id BEFORE UPDATE ON public.site_settings FOR EACH ROW EXECUTE FUNCTION public.trg_guard_store_id_immutable() enabled=O

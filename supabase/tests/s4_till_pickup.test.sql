@@ -185,9 +185,9 @@ select is((select count(*) from public.product_variants where id::text like '000
            and on_hand < 0), 0::bigint, 'no on hand below 0');
 
 -- Grants: the changed functions stay with the API roles only.
-select is(has_function_privilege('authenticated', 'public.fulfil_reservation(uuid, uuid, numeric, text)', 'EXECUTE'),
+select is(has_function_privilege('authenticated', 'public.fulfil_reservation(uuid, uuid, numeric, text, uuid)', 'EXECUTE'),
   false, 'a client cannot call fulfil_reservation');
-select is(has_function_privilege('store_api', 'public.fulfil_reservation(uuid, uuid, numeric, text)', 'EXECUTE'),
+select is(has_function_privilege('store_api', 'public.fulfil_reservation(uuid, uuid, numeric, text, uuid)', 'EXECUTE'),
   true, 'the store API calls fulfil_reservation');
 select hasnt_function('public', 'fulfil_reservation', array['uuid', 'uuid', 'numeric'],
   'the three-argument fulfil_reservation is gone');

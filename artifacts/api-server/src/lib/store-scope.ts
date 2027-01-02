@@ -8,7 +8,7 @@ export const STORE_SCOPED_TABLES_AFTER_T1: readonly string[] = [
   "cash_closes", "cash_movements", "counter_customers", "counter_debt_entries", "counter_favorites", "counter_settings",
   "courier_handovers", "customer_addresses", "customer_returns", "delivery_closed_days",
   "delivery_method_cities", "delivery_methods", "delivery_slots", "order_address_changes", "order_cancellations", "order_delivery_attempts", "order_failed_cancels", "order_recipients", "order_transfers", "order_window_changes",
-  "sale_line_parts", "staff_invites", "store_role_permissions", "store_roles", "variant_cost_corrections",
+  "sale_attribution_changes", "sale_line_parts", "staff_invites", "store_role_permissions", "store_roles", "variant_cost_corrections",
 ];
 // Tables that carry store_id (T1 migration 20261206130100_t1_add_store_id_columns.sql), plus the ones above.
 // storeDb() refuses any table not listed here. tests/unit/store-scope-list.test.ts keeps this list

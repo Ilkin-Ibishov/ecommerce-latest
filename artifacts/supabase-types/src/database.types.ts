@@ -1549,6 +1549,7 @@ export type Database = {
           resolved_at: string | null;
           resolved_by: string | null;
           sale_number: number;
+          seller_id: string;
           sold_at: string;
           status: string;
           store_id: string;
@@ -1578,6 +1579,7 @@ export type Database = {
           resolved_at?: string | null;
           resolved_by?: string | null;
           sale_number?: number;
+          seller_id?: string;
           sold_at: string;
           status: string;
           store_id?: string;
@@ -1606,6 +1608,7 @@ export type Database = {
           resolved_at?: string | null;
           resolved_by?: string | null;
           sale_number?: number;
+          seller_id?: string;
           sold_at?: string;
           status?: string;
           store_id?: string;
@@ -1640,6 +1643,13 @@ export type Database = {
           {
             foreignKeyName: "counter_sales_resolved_by_fkey";
             columns: ["store_id", "resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "counter_sales_seller_id_fkey";
+            columns: ["store_id", "seller_id"];
             isOneToOne: false;
             referencedRelation: "users";
             referencedColumns: ["store_id", "id"];
@@ -3642,6 +3652,7 @@ export type Database = {
           notes: string | null;
           order_number: number;
           place_id: string | null;
+          seller_id: string | null;
           source: string;
           status: Database["public"]["Enums"]["order_status"];
           stock_taken_at_placement: boolean;
@@ -3692,6 +3703,7 @@ export type Database = {
           notes?: string | null;
           order_number?: number;
           place_id?: string | null;
+          seller_id?: string | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];
           stock_taken_at_placement?: boolean;
@@ -3741,6 +3753,7 @@ export type Database = {
           notes?: string | null;
           order_number?: number;
           place_id?: string | null;
+          seller_id?: string | null;
           source?: string;
           status?: Database["public"]["Enums"]["order_status"];
           stock_taken_at_placement?: boolean;
@@ -3782,6 +3795,13 @@ export type Database = {
           {
             foreignKeyName: "orders_entered_by_fkey";
             columns: ["store_id", "entered_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "orders_seller_id_fkey";
+            columns: ["store_id", "seller_id"];
             isOneToOne: false;
             referencedRelation: "users";
             referencedColumns: ["store_id", "id"];
@@ -4822,6 +4842,75 @@ export type Database = {
           sort_order?: number;
         };
         Relationships: [];
+      };
+      sale_attribution_changes: {
+        Row: {
+          changed_at: string;
+          changed_by: string;
+          entity_id: string;
+          entity_type: string;
+          field: string;
+          id: string;
+          new_user_id: string;
+          old_user_id: string | null;
+          reason: string;
+          store_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          changed_at?: string;
+          changed_by: string;
+          entity_id: string;
+          entity_type: string;
+          field: string;
+          id?: string;
+          new_user_id: string;
+          old_user_id?: string | null;
+          reason: string;
+          store_id?: string;
+        };
+        Update: {
+          changed_at?: string;
+          changed_by?: string;
+          entity_id?: string;
+          entity_type?: string;
+          field?: string;
+          id?: string;
+          new_user_id?: string;
+          old_user_id?: string | null;
+          reason?: string;
+          store_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "sale_attribution_changes_changed_by_fkey";
+            columns: ["store_id", "changed_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "sale_attribution_changes_new_user_fkey";
+            columns: ["store_id", "new_user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "sale_attribution_changes_old_user_fkey";
+            columns: ["store_id", "old_user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["store_id", "id"];
+          },
+          {
+            foreignKeyName: "sale_attribution_changes_store_id_fkey";
+            columns: ["store_id"];
+            isOneToOne: false;
+            referencedRelation: "stores";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       sale_line_parts: {
         Row: {
@@ -6603,6 +6692,10 @@ export type Database = {
         Args: { p_actor: string; p_carrier: string; p_order: string };
         Returns: Json;
       };
+      assign_order_seller: {
+        Args: { p_actor: string; p_order: string; p_reason: string; p_seller: string };
+        Returns: Json;
+      };
       assign_order_courier: {
         Args: { p_actor: string; p_courier: string; p_order: string };
         Returns: Json;
@@ -6646,6 +6739,10 @@ export type Database = {
           product_count: number;
         }[];
       };
+      change_counter_sale_seller: {
+        Args: { p_actor: string; p_reason: string; p_sale: string; p_seller: string };
+        Returns: Json;
+      };
       change_order_address: {
         Args: {
           p_actor: string;
@@ -6653,6 +6750,14 @@ export type Database = {
           p_order: string;
           p_reason?: string;
         };
+        Returns: Json;
+      };
+      change_order_carrier: {
+        Args: { p_actor: string; p_carrier: string; p_order: string; p_reason: string };
+        Returns: Json;
+      };
+      change_order_seller: {
+        Args: { p_actor: string; p_order: string; p_reason: string; p_seller: string };
         Returns: Json;
       };
       change_team_member: {
@@ -6916,6 +7021,14 @@ export type Database = {
         Args: { p_actor: string; p_role_id: string };
         Returns: undefined;
       };
+      earn_require_change: {
+        Args: { p_actor: string; p_reason: string };
+        Returns: string;
+      };
+      earn_require_seller: {
+        Args: { p_store: string; p_user: string };
+        Returns: undefined;
+      };
       delivery_cities: {
         Args: Record<PropertyKey, never>;
         Returns: {
@@ -7015,6 +7128,7 @@ export type Database = {
           p_final_payment?: number;
           p_payment_method?: string;
           p_reservation_id: string;
+          p_seller_id?: string;
         };
         Returns: Json;
       };
