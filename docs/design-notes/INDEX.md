@@ -4,13 +4,14 @@
 
 The implementer's proposal for a phase, written and reviewed before any code.
 
-5 files. The subject column is the file's own first sentence, so a
+6 files. The subject column is the file's own first sentence, so a
 file that opens with a banner reads as one — fix the file, not the index.
 
 | File | Title | Subject | Size |
 |---|---|---|---|
 | [`data-map-and-flows.md`](data-map-and-flows.md) | Design note: data map and main business flows | What the system stores, area by area, and how the main jobs of a shop move through it. | 13 KB |
 | [`earn-01.md`](earn-01.md) | Design note: EARN-01 (#958, epic #957) | This note confirms the EARN data model so later notes can stay short. | 9 KB |
+| [`earn-02.md`](earn-02.md) | Design note: EARN-02 (#959, epic #957) | This note says how EARN-02 credits a seller and a carrier. | 5 KB |
 | [`pul-v2.md`](pul-v2.md) | Design note: Pul v2, the money module made simpler | The owner should see in a few seconds what needs them, where their money is and what the month has earned, with forms behind buttons and the details one tap away. | 4 KB |
 | [`roles-and-permissions.md`](roles-and-permissions.md) | Design note: roles and permissions (#276; store roles since #544) | Who may do what in a store's admin. | 10 KB |
 | [`storefront-themes.md`](storefront-themes.md) | Design note: storefront themes | Every shop picks the look of its own shop window from a set of themes, as on dukanim.az (Ilkin, 2026-12-23). | 5 KB |
