@@ -7611,7 +7611,17 @@ BEGIN
       v_shortfall, v_new_paid, v_res.agreed_price USING ERRCODE = 'ST015';
   END IF;
 
-  v_seller := COALESCE(p_seller_id, v_res.created_by);
+  IF p_seller_id IS NOT NULL THEN
+    v_seller := p_seller_id;
+  ELSE
+    BEGIN
+      PERFORM public.earn_require_seller(v_res.store_id, v_res.created_by);
+      v_seller := v_res.created_by;
+    EXCEPTION
+      WHEN SQLSTATE 'ST183' THEN
+        v_seller := p_actor_id;
+    END;
+  END IF;
   PERFORM public.earn_require_seller(v_res.store_id, v_seller);
 
   SELECT pv.price, pv.track_stock INTO v_price, v_track
