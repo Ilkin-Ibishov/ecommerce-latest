@@ -5,7 +5,7 @@ description: "Moves merged work's docs (spec, note, audits) to docs/archive/ to 
 
 # Archiving finished docs
 
-`pnpm run docs:size` caps non-archive Markdown at 350 KB in total, `AGENTS.md` and `docs/STATUS.md` at 5 KB, other
+`pnpm run docs:size` caps non-archive Markdown at 358192 B in total, `AGENTS.md` and `docs/STATUS.md` at 5 KB, other
 `AGENTS.md` at 4 KB and each skill or agent file at 7 KB (`scripts/docs/check-size.mjs`). Never raise a budget
 without the owner's yes: archive what is finished instead. A feature branch counts its own new docs too, so it
 can be over the limit while `main` is not; check both before you add a doc.
