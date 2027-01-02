@@ -11,7 +11,9 @@ const menu = (access: AdminAccess) =>
 
 describe("#541 module map by permission (§9.5)", () => {
   it("each template sees exactly the modules and tabs its keys allow", () => {
-    expect(TEMPLATES.manager).toHaveLength(21);
+    expect(TEMPLATES.manager).toHaveLength(22);
+    expect(TEMPLATES.manager).toContain("sales.attribute");
+    expect(Object.entries(TEMPLATES).filter(([name]) => name !== "manager").every(([, keys]) => !keys.includes("sales.attribute"))).toBe(true);
     expect(menu(role(TEMPLATES.seller))).toEqual({
       till: ["/admin/counter", "/admin/counter/sales"],
       orders: ["/admin/orders", "/admin/reservations", "/admin/returns", "/admin/courier-units"],

@@ -13,7 +13,7 @@ Status letters and sources: `docs/business-rules.md`.
   ready step reads "ready for pickup".
 - D The shop confirms every online order by phone before dispatch. The customer is told it will be confirmed "as soon
   as possible", with no time named [Ilkin 2026-12-13].
-- B An order taken by phone or WhatsApp is entered by a seller in admin and starts as `phone_verified`, with no
+- B An order taken by Instagram, WhatsApp, phone or other is entered by a seller in admin and starts as `phone_verified`, with no
   confirmation call [Ilkin 2026-12-13; built S9, `/admin/orders/new`].
 - D Every order is named by a running number per store from #1001 (`orders.order_number`, given by the database at
   insert from the store's counter, never changed), on every screen, print, export and message. Links keep the id, so

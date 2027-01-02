@@ -3074,7 +3074,8 @@ export const UpdateStoreSettingsBody = zod.object({
   "delivery_slot_lead_minutes": zod.string().regex(updateStoreSettingsBodyDeliverySlotLeadMinutesRegExp).optional().describe('#617. Minutes from now before a window may start, 0 to 720. 120 when unset.'),
   "recipient_orders_enabled": zod.enum(['true', 'false']).optional().describe('#287. Shoppers can send an order as a gift. Off when unset.'),
   "recipient_pays_enabled": zod.enum(['true', 'false']).optional().describe('#287. The recipient of a gift may pay at the door. Off when unset.'),
-  "recipient_wrap_product_id": zod.string().regex(updateStoreSettingsBodyRecipientWrapProductIdRegExp).optional().describe('#913. The product whose active variants are a gift order\'s packaging choices; empty for none.')
+  "recipient_wrap_product_id": zod.string().regex(updateStoreSettingsBodyRecipientWrapProductIdRegExp).optional().describe('#913. The product whose active variants are a gift order\'s packaging choices; empty for none.'),
+  "staff_earnings_enabled": zod.enum(['true', 'false']).optional().describe('#958. Staff results and bonus. On unless the value is false. A missing row means on.')
 })
 
 export const UpdateStoreSettingsResponse = zod.object({
@@ -3509,7 +3510,7 @@ export const GetAdminSessionResponse = zod.object({
 
 /**
  * #542 (rbac-v1.md §13.2, §4). Every key with its module, kind, the key it requires and its label key, in catalog order. Needs employees.view.
- * @summary The permission catalog (24 keys) for the role editor
+ * @summary The permission catalog for the role editor
  */
 export const ListPermissionCatalogResponseItem = zod.object({
   "key": zod.string(),
@@ -3922,7 +3923,7 @@ export const CreateManualOrderBody = zod.object({
   "start": zod.string().regex(createManualOrderBodyDeliveryWindowStartRegExp).nullish(),
   "end": zod.string().regex(createManualOrderBodyDeliveryWindowEndRegExp).nullish()
 }).optional().describe('#614. Agreed delivery or pickup day (Asia\/Baku YYYY-MM-DD) and optional time range (HH:MM).'),
-  "source": zod.enum(['phone', 'whatsapp']),
+  "source": zod.enum(['phone', 'whatsapp', 'instagram', 'other']),
   "customer_name": zod.string().min(1).max(createManualOrderBodyCustomerNameMax),
   "customer_phone": zod.string().min(1).max(createManualOrderBodyCustomerPhoneMax),
   "delivery_address": zod.string().min(1).max(createManualOrderBodyDeliveryAddressMax).optional().describe('Required unless the chosen method is pickup (400 address_required).'),

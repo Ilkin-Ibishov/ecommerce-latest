@@ -4978,11 +4978,78 @@ paths:
               schema:
                 $ref: "#/components/schemas/ErrorResponse"
 
+  /admin/me/results:
+    get:
+      operationId: getMyStaffResults
+      tags: [users]
+      summary: The signed-in team member's own staff results
+      description: "#958. Answers 404 { error: not_found } while staff_earnings_enabled is off. The body lands in a later EARN slice."
+      responses:
+        "404":
+          description: not_found while the store switch is off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: The switch is on; the results body is not built yet
+  /admin/team/results:
+    get:
+      operationId: getTeamResults
+      tags: [users]
+      summary: Staff results for the store
+      description: "#958. Needs money.view. Answers 404 { error: not_found } while staff_earnings_enabled is off. The body lands in a later EARN slice."
+      responses:
+        "403":
+          description: missing_permission
+        "404":
+          description: not_found while the store switch is off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: The switch is on; the results body is not built yet
+  /admin/team/bonuses:
+    get:
+      operationId: getTeamBonuses
+      tags: [users]
+      summary: Staff bonuses for the store
+      description: "#958. Needs money.view. Answers 404 { error: not_found } while staff_earnings_enabled is off. The body lands in a later EARN slice."
+      responses:
+        "403":
+          description: missing_permission
+        "404":
+          description: not_found while the store switch is off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: The switch is on; the bonus body is not built yet
+  /admin/team/bonus-rules:
+    get:
+      operationId: getTeamBonusRules
+      tags: [users]
+      summary: Staff bonus rules for the store
+      description: "#958. Owner only. Answers 404 { error: not_found } while staff_earnings_enabled is off. The body lands in a later EARN slice."
+      responses:
+        "403":
+          description: owner_only
+        "404":
+          description: not_found while the store switch is off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "501":
+          description: The switch is on; the rules body is not built yet
+
   /admin/permissions:
     get:
       operationId: listPermissionCatalog
       tags: [users]
-      summary: The permission catalog (24 keys) for the role editor
+      summary: The permission catalog for the role editor
       description: >-
         #542 (rbac-v1.md §13.2, §4). Every key with its module, kind, the key it requires and its label key, in catalog
         order. Needs employees.view.
@@ -11043,7 +11110,7 @@ components:
           $ref: "#/components/schemas/DeliveryWindowInput"
         source:
           type: string
-          enum: [phone, whatsapp]
+          enum: [phone, whatsapp, instagram, other]
         customer_name:
           type: string
           minLength: 1
@@ -11705,6 +11772,10 @@ components:
           type: string
           pattern: "^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$"
           description: "#913. The product whose active variants are a gift order's packaging choices; empty for none."
+        staff_earnings_enabled:
+          type: string
+          enum: ["true", "false"]
+          description: "#958. Staff results and bonus. On unless the value is false. A missing row means on."
     WhatsappCredentialsInput:
       type: object
       properties:

@@ -605,6 +605,7 @@ export * from './updateStoreSettingsRequestDeliverySelfDelivery';
 export * from './updateStoreSettingsRequestDeliverySlotsEnabled';
 export * from './updateStoreSettingsRequestRecipientOrdersEnabled';
 export * from './updateStoreSettingsRequestRecipientPaysEnabled';
+export * from './updateStoreSettingsRequestStaffEarningsEnabled';
 export * from './updateUserRoleRequest';
 export * from './updateUserRoleRequestRole';
 export * from './updateVariantRequest';

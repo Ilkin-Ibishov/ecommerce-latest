@@ -118,7 +118,7 @@ describe("T4: the owner", () => {
     for (const probe of PROBES) expect(`${probe.path}: ${(await call(owner, "GET", probe.path)).status}`).not.toMatch(/: 403$/);
     const me = (await (await call(owner, "GET", "/admin/me")).json()) as { role: string; permissions: string[]; store_role: unknown };
     expect(me.role).toBe("admin");
-    expect(me.permissions).toHaveLength(24);
+    expect(me.permissions).toHaveLength(25);
     expect(me.store_role).toBeNull();
   });
 });

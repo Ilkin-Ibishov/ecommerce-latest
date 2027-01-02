@@ -38,6 +38,7 @@ export const PERMISSION_LABEL_KEYS: Record<Permission, MessageKey> = {
   "orders.cancel": "Admin.Team.perm.orders_cancel",
   "orders.delivery_fee": "Admin.Team.perm.orders_delivery_fee",
   "reviews.moderate": "Admin.Team.perm.reviews_moderate",
+  "sales.attribute": "Admin.Team.perm.sales_attribute",
 };
 
 export const SENSITIVE_TEXT_KEYS: Partial<Record<Permission, MessageKey>> = {
@@ -48,6 +49,7 @@ export const SENSITIVE_TEXT_KEYS: Partial<Record<Permission, MessageKey>> = {
   "orders.cancel": "Admin.Team.sens.orders_cancel",
   "orders.delivery_fee": "Admin.Team.sens.orders_delivery_fee",
   "reviews.moderate": "Admin.Team.sens.reviews_moderate",
+  "sales.attribute": "Admin.Team.sens.sales_attribute",
 };
 
 export const MODULE_KEYS: Record<EditorModule, { label: MessageKey; help: MessageKey }> = {

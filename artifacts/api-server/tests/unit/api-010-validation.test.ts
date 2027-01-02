@@ -144,6 +144,27 @@ describe("API-010: admin input validation boundaries", () => {
     expect(rBadInt.status).toBe(400);
   });
 
+  it("PATCH /admin/settings writes staff_earnings_enabled false and rejects any other value", async () => {
+    const upsert = vi.fn(async () => ({ error: null }));
+    mocks.mockAdmin = { from: () => ({ upsert }) };
+
+    const saved = await invoke(settingsRouter, "patch", "/admin/settings", {
+      body: { staff_earnings_enabled: "false" },
+    });
+    expect(saved.status).toBe(200);
+    expect(upsert).toHaveBeenCalledWith(
+      [expect.objectContaining({ key: "staff_earnings_enabled", value: "false" })],
+      { onConflict: "store_id,key" },
+    );
+
+    expect((await invoke(settingsRouter, "patch", "/admin/settings", {
+      body: { staff_earnings_enabled: "true" },
+    })).status).toBe(200);
+    expect((await invoke(settingsRouter, "patch", "/admin/settings", {
+      body: { staff_earnings_enabled: "off" },
+    })).status).toBe(400);
+  });
+
   it("PATCH /admin/comments/:id requires boolean approved", async () => {
     const res = await invoke(commentsRouter, "patch", "/admin/comments/:id", {
       params: { id: "c-1" },

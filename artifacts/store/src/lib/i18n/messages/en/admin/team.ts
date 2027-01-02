@@ -168,6 +168,7 @@ const part = {
       orders_cancel: "Cancel orders",
       orders_delivery_fee: "Change the delivery fee",
       reviews_moderate: "Moderate reviews",
+      sales_attribute: "Change the seller",
     },
     sens: {
       refunds_approve: "Approves refunds and the release of expired reservations, voids till sales.",
@@ -177,6 +178,7 @@ const part = {
       orders_cancel: "Cancels orders, changes orders on their way, records who was at fault in a failed order.",
       orders_delivery_fee: "Changes an order's delivery fee, which changes the order total and money.",
       reviews_moderate: "Approves or hides customer reviews.",
+      sales_attribute: "Changes the seller of a posted sale or order, and assigns a seller to a storefront order.",
       no_requires: "Needs no section",
     },
     templates: {

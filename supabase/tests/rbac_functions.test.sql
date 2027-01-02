@@ -35,8 +35,8 @@ select ok(not public.has_permission('00000000-0000-4000-8000-000005370a02', 'ord
 select ok(not public.has_permission('00000000-0000-4000-8000-000005370a03', 'orders.view'), 'a customer has no key');
 select ok(not public.has_permission('00000000-0000-4000-8000-000005370a01', 'no.such_key'),
   'an unknown key is simply false');
-select is((select cardinality(permissions) from public.get_team_access(current_setting('k537.owner')::uuid)), 24,
-  'get_team_access gives the owner all 24 keys');
+select is((select cardinality(permissions) from public.get_team_access(current_setting('k537.owner')::uuid)), 25,
+  'get_team_access gives the owner all 25 keys');
 select is((select row(role, store_role_name, cardinality(permissions))::text
   from public.get_team_access('00000000-0000-4000-8000-000005370a01')), '(staff,Satıcı,7)',
   'get_team_access gives a seller the default role and its 7 keys');

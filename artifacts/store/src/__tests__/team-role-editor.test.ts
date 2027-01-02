@@ -11,17 +11,17 @@ import { freeRoleName, roleNameProblem } from "@/lib/team/team-rules";
 import { TEMPLATES } from "./helpers/rbac-templates";
 
 /** #542 (rbac-v1.md §4, §8.1, S45): the role editor keeps every set closed under `requires`, like the database. */
-const seed = readFileSync(join(__dirname, "../../../../supabase/migrations/20261221100000_rbac_catalog.sql"), "utf8");
+const seed = readFileSync(join(__dirname, "../../../../supabase/migrations/20261221100000_rbac_catalog.sql"), "utf8")
+  + readFileSync(join(__dirname, "../../../../supabase/migrations/20270102120000_sales_attribute.sql"), "utf8");
 const role = (name: string, permissions: Permission[], id = name) => ({
   id, name, description: null, source_template_key: null, is_default: false, permissions, member_count: 0, members: [],
 });
 
 describe("#542 permission catalog mirror", () => {
-  it("has the seed's module, kind and required key for each of the 24 keys", () => {
-    const block = seed.slice(seed.indexOf("INSERT INTO public.permissions"), seed.indexOf("INSERT INTO public.role_templates"));
-    const rows = [...block.matchAll(/\('([a-z_.]+)',\s*'([a-z]+)',\s*'([a-z]+)',\s*(NULL|'[a-z_.]+'),/g)]
+  it("has the seed's module, kind and required key for each catalog key", () => {
+    const rows = [...seed.matchAll(/\('([a-z_.]+)',\s*'([a-z]+)',\s*'([a-z]+)',\s*(NULL|'[a-z_.]+'),/g)]
       .map(([, key, module, kind, requires]) => ({ key, module, kind, requires: requires === "NULL" ? null : requires.slice(1, -1) }));
-    expect(rows).toHaveLength(24);
+    expect(rows).toHaveLength(25);
     expect(PERMISSION_CATALOG.map((e) => ({ ...e }))).toEqual(rows);
     expect(PERMISSION_CATALOG.map((e) => e.key)).toEqual([...PERMISSIONS]);
   });
@@ -93,6 +93,7 @@ describe("#542 closed-set editing", () => {
   it("only the sensitive keys get switches", () => {
     expect(SENSITIVE_KEYS).toEqual([
       "refunds.approve", "money.out", "discounts.override", "stock.adjust", "orders.cancel", "orders.delivery_fee", "reviews.moderate",
+      "sales.attribute",
     ]);
   });
 });

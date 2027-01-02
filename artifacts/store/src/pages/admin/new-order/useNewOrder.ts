@@ -12,7 +12,7 @@ import { addressDetailsBody, EMPTY_ADDRESS_DETAILS, type AddressDetails } from "
 import type { MapPoint } from "@/lib/maps/map-links";
 import { EMPTY_DELIVERY_WINDOW, validateDeliveryWindow, type DeliveryTimeAnswer, type DeliveryWindowInput } from "@/lib/delivery-time";
 
-export type ManualSource = "phone" | "whatsapp";
+export type ManualSource = "instagram" | "whatsapp" | "phone" | "other";
 
 /** The server's figures after it answered total_changed: staff tell the customer these, then save again. */
 export interface ServerTotals {

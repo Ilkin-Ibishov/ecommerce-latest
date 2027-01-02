@@ -24,3 +24,4 @@ choices without asking; they count as D and the owner may veto any of them. Reas
 | §9 | [`09-design.md`](rules/09-design.md) | design system |
 | §10 | [`10-customers-and-their-data.md`](rules/10-customers-and-their-data.md) | customer accounts and data removal |
 | §11 | [`11-bundles.md`](rules/11-bundles.md) | bundles (gift boxes): model, preparing, selling, refunds |
+| §12 | [`12-staff-results-and-bonus.md`](rules/12-staff-results-and-bonus.md) | staff results, attribution and bonus |

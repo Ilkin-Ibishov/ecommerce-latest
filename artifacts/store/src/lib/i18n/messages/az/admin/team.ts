@@ -1,5 +1,5 @@
 // #542 (docs/design-notes/rbac-v1.md §11, §13, S14–S27): the Team module, roles and the permission editor.
-// Texts follow the owner's UI mockup (rbac-maket); the catalog follows the spec's 24 keys.
+// Texts follow the owner's UI mockup (rbac-maket); the catalog follows the permission seed.
 export default {
   Team: {
     membersSubtitle: "Hər işçinin bir rolu var. Sahibkar işçi yerinə sayılmır.",
@@ -168,6 +168,7 @@ export default {
       orders_cancel: "Sifarişi ləğv etmək",
       orders_delivery_fee: "Çatdırılma haqqını dəyişmək",
       reviews_moderate: "Rəyləri idarə etmək",
+      sales_attribute: "Satıcını dəyiş",
     },
     sens: {
       refunds_approve: "Geri ödənişi və vaxtı keçmiş rezervin buraxılmasını təsdiqləyir, kassa satışını ləğv edir.",
@@ -177,6 +178,7 @@ export default {
       orders_cancel: "Sifarişi ləğv edir, yolda olan sifarişi dəyişir, uğursuz sifarişdə kimin səhvi olduğunu yazır.",
       orders_delivery_fee: "Sifarişin çatdırılma haqqını dəyişir, sifariş cəminə və pula təsir edir.",
       reviews_moderate: "Müştəri rəylərini təsdiqləyir və ya gizlədir.",
+      sales_attribute: "Yazılmış satışın və ya sifarişin satıcısını dəyişir, sayt sifarişinə satıcı təyin edir.",
       no_requires: "Ayrıca bölmə tələb etmir",
     },
     templates: {

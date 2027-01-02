@@ -22,7 +22,7 @@ select lives_ok($$insert into k select 'mgr', public.create_store_role(pg_temp.o
   'the owner copies a template');
 select is((select row(name, source_template_key, is_default)::text from public.store_roles where id = (select id from k where n = 'mgr')),
   '(Menecer,manager,f)', 'the name is trimmed and the template is the label');
-select is((select count(*)::int from public.store_role_permissions where role_id = (select id from k where n = 'mgr')), 21,
+select is((select count(*)::int from public.store_role_permissions where role_id = (select id from k where n = 'mgr')), 22,
   'the copy holds the template''s keys');
 select lives_ok($$insert into k select 'copy', public.create_store_role(pg_temp.o(), 'Menecer 2', null, null, (select id from k where n = 'mgr'))$$,
   'the owner copies another role');
@@ -68,7 +68,7 @@ select lives_ok($$select public.delete_store_role(pg_temp.o(), pg_temp.r('R1'))$
 select is((select changes ->> 'name' from public.audit_log where action = 'delete_store_role' order by created_at desc limit 1),
   'R1', 'the audit keeps the deleted role''s name');
 
--- Team changes (§11.2). u1: Menecer (21 keys, no employees.manage yet); give it employees.manage.
+-- Team changes (§11.2). u1: Menecer (22 keys, no employees.manage yet); give it employees.manage.
 select public.save_store_role(pg_temp.o(), (select id from k where n = 'mgr'), 'Menecer', null,
   array(select permission_key from public.store_role_permissions where role_id = (select id from k where n = 'mgr'))
   || array['employees.manage']);

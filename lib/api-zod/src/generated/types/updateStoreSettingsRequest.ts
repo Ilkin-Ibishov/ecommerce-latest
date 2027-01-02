@@ -12,6 +12,7 @@ import type { UpdateStoreSettingsRequestDeliverySelfDelivery } from './updateSto
 import type { UpdateStoreSettingsRequestDeliverySlotsEnabled } from './updateStoreSettingsRequestDeliverySlotsEnabled';
 import type { UpdateStoreSettingsRequestRecipientOrdersEnabled } from './updateStoreSettingsRequestRecipientOrdersEnabled';
 import type { UpdateStoreSettingsRequestRecipientPaysEnabled } from './updateStoreSettingsRequestRecipientPaysEnabled';
+import type { UpdateStoreSettingsRequestStaffEarningsEnabled } from './updateStoreSettingsRequestStaffEarningsEnabled';
 
 export interface UpdateStoreSettingsRequest {
   brand_banner_enabled?: UpdateStoreSettingsRequestBrandBannerEnabled;
@@ -62,4 +63,6 @@ export interface UpdateStoreSettingsRequest {
      * @pattern ^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$
      */
   recipient_wrap_product_id?: string;
+  /** #958. Staff results and bonus. On unless the value is false. A missing row means on. */
+  staff_earnings_enabled?: UpdateStoreSettingsRequestStaffEarningsEnabled;
 }

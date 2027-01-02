@@ -2,7 +2,7 @@ import { getAdminSupabase } from "./supabase";
 
 /**
  * #542 (docs/design-notes/rbac-v1.md §4, §5.1, §13.2): reads of the global role catalog. `permissions`,
- * `role_templates` and `role_template_permissions` have no store_id (every store reads the same 24 keys and 7
+ * `role_templates` and `role_template_permissions` have no store_id (every store reads the same catalog keys and 7
  * templates, D1), so the store-scoped handle refuses them; they are read-only for every role and hold no store data.
  */
 
@@ -19,7 +19,7 @@ export type CatalogEntry = {
 
 export type TemplateEntry = { key: string; label_key: string; description_key: string | null; permissions: string[] };
 
-/** The 24 keys in catalog order (GET /admin/permissions). */
+/** The catalog keys in catalog order (GET /admin/permissions). */
 export async function readPermissionCatalog(storeId: string): Promise<{ data: CatalogEntry[]; error: DbFailure | null }> {
   const { data, error } = await getAdminSupabase(storeId)
     .from("permissions")
