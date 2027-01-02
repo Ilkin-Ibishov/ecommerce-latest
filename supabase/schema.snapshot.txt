@@ -5695,7 +5695,24 @@ AS $function$
     AND (u.role = 'courier'
          OR (u.role = 'staff' AND EXISTS (SELECT 1 FROM public.orders AS o
                                           WHERE o.store_id = u.store_id AND o.carrier_user_id = u.id
-                                            AND o.courier_id IS NULL)))
+                                            AND o.courier_id IS NULL))
+         OR EXISTS (SELECT 1 FROM public.courier_handovers AS x
+                    WHERE x.store_id = u.store_id AND x.courier_id = u.id AND x.status <> 'reopened')
+         OR EXISTS (
+           SELECT 1 FROM public.orders AS o
+           WHERE o.store_id = u.store_id
+             AND o.status = 'delivered'::public.order_status
+             AND COALESCE(o.delivery_kind, 'own_courier') = 'own_courier'
+             AND NOT o.is_pickup
+             AND NOT EXISTS (SELECT 1 FROM public.pickup_payments pp
+                             WHERE pp.store_id = o.store_id AND pp.order_id = o.id)
+             AND NOT EXISTS (SELECT 1 FROM public.courier_handover_orders ho
+                             WHERE ho.order_id = o.id AND ho.active)
+             AND (SELECT c.old_user_id FROM public.sale_attribution_changes c
+                  WHERE c.store_id = o.store_id AND c.entity_type = 'order'
+                    AND c.entity_id = o.id AND c.field = 'carrier'
+                  ORDER BY c.changed_at, c.id LIMIT 1) = u.id
+         ))
 $function$
 
 function | courier_fix_pin(p_order uuid, p_courier uuid, p_lat numeric, p_lng numeric) | CREATE OR REPLACE FUNCTION public.courier_fix_pin(p_order uuid, p_courier uuid, p_lat numeric, p_lng numeric)
@@ -5809,7 +5826,12 @@ BEGIN
             SELECT 1 FROM public.sale_attribution_changes c
             WHERE c.store_id = o.store_id AND c.entity_type = 'order'
               AND c.entity_id = o.id AND c.field = 'carrier'
-          ) THEN p_courier_id = (
+          ) AND (
+            SELECT c.old_user_id FROM public.sale_attribution_changes c
+            WHERE c.store_id = o.store_id AND c.entity_type = 'order'
+              AND c.entity_id = o.id AND c.field = 'carrier'
+            ORDER BY c.changed_at, c.id LIMIT 1
+          ) IS NOT NULL THEN p_courier_id = (
             SELECT c.old_user_id FROM public.sale_attribution_changes c
             WHERE c.store_id = o.store_id AND c.entity_type = 'order'
               AND c.entity_id = o.id AND c.field = 'carrier'
@@ -12029,7 +12051,12 @@ BEGIN
                        SELECT 1 FROM public.sale_attribution_changes c
                        WHERE c.store_id = o.store_id AND c.entity_type = 'order'
                          AND c.entity_id = o.id AND c.field = 'carrier'
-                     ) THEN p_courier_id = (
+                     ) AND (
+                       SELECT c.old_user_id FROM public.sale_attribution_changes c
+                       WHERE c.store_id = o.store_id AND c.entity_type = 'order'
+                         AND c.entity_id = o.id AND c.field = 'carrier'
+                       ORDER BY c.changed_at, c.id LIMIT 1
+                     ) IS NOT NULL THEN p_courier_id = (
                        SELECT c.old_user_id FROM public.sale_attribution_changes c
                        WHERE c.store_id = o.store_id AND c.entity_type = 'order'
                          AND c.entity_id = o.id AND c.field = 'carrier'
