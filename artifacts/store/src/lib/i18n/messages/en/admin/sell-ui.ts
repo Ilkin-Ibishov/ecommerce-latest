@@ -5,7 +5,7 @@ export default {
     orderNotFoundHint: "The order was removed or the link is wrong. Go back to the list and search again.",
     orderRoad: "Order progress",
     itemsCount: "{count} items",
-    newOrderSubtitle: "If a customer called or wrote on WhatsApp, enter the order here. It then runs like any other order.",
+    newOrderSubtitle: "If a customer wrote on Instagram or WhatsApp, called, or ordered another way, enter the order here. It then runs like any other order.",
     customerSection: "Customer and delivery",
     summarySection: "Summary",
     counterSubtitle: "Scan a barcode or type a name — the item lands on the receipt.",

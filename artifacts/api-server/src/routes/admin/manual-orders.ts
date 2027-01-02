@@ -14,7 +14,7 @@ import { storeIdOf } from "../../lib/store-scope";
 import { addressArg } from "../../lib/address-details";
 import { DELIVERY_TIME_REQUIRED, isDeliveryTimeOk, isDeliveryWindowOk, lacksDeliveryTime, scheduleArg, windowArg } from "../../lib/delivery-time";
 
-// S9 (rules §4, design note s9-manual-orders §3): staff type a phone or WhatsApp order. Priced like checkout with the
+// S9 (rules §4, design note s9-manual-orders §3): staff type an Instagram, WhatsApp, phone or other order. Priced like checkout with the
 // current list prices and the store's fee rule or the chosen delivery method (S10) (no coupon), placed by place_manual_order in one transaction that holds
 // the stock. The customer gets the same order message as checkout sends.
 const router = Router();

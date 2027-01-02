@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { useLocation } from "wouter";
 import { useI18n } from "@/lib/i18n/context";
 import { Field } from "@/components/ui/field";
@@ -23,7 +24,7 @@ import { StickyActionBar } from "@/components/ui/sticky-action-bar";
 
 import { dButtonVariants } from "@/components/ui/button";
 import { D_PANEL, D_PANEL_MUTED, D_PANEL_TITLE } from "@/lib/design/d-classes";
-/** S9: a seller types a phone or WhatsApp order. It is saved confirmed, with stock held for it. */
+/** S9: a seller types a manual order. It is saved confirmed, with stock held for it. */
 export default function NewOrderPage() {
   const { t, locale } = useI18n();
   const [, navigate] = useLocation();
@@ -36,6 +37,15 @@ export default function NewOrderPage() {
     : form.method ? feeOf(form.method, form.subtotal).fee : undefined;
   const { delivery } = form;
   const priceMoved = form.serverTotals !== null && Math.round(form.serverTotals.subtotal * 100) !== Math.round(form.subtotal * 100);
+  // Four chips fit one row on a wide screen. On a phone, two columns keep "Telefon zəngi" on one line.
+  const [chipColumns, setChipColumns] = useState(4);
+  useEffect(() => {
+    const narrow = window.matchMedia("(max-width: 639px)");
+    const apply = () => setChipColumns(narrow.matches ? 2 : 4);
+    apply();
+    narrow.addEventListener("change", apply);
+    return () => narrow.removeEventListener("change", apply);
+  }, []);
 
   return (
     <div className="space-y-5 md:space-y-6">
@@ -61,12 +71,15 @@ export default function NewOrderPage() {
             <SegmentedControl<ManualSource>
               aria-label={t("Admin.OrderDesk.source")}
               options={[
-                { value: "phone", label: t("Admin.OrderDesk.sourcePhone") },
+                { value: "instagram", label: t("Admin.OrderDesk.sourceInstagram") },
                 { value: "whatsapp", label: t("Admin.OrderDesk.sourceWhatsapp") },
+                { value: "phone", label: t("Admin.OrderDesk.sourcePhone") },
+                { value: "other", label: t("Admin.OrderDesk.sourceOther") },
               ]}
               value={form.source}
               onValueChange={form.setSource}
-              className="max-w-sm"
+              columns={chipColumns}
+              className="max-w-xl"
             />
           </div>
           {/* #930: a repeat customer is picked from the store's earlier orders; the fields stay editable. */}

@@ -1768,7 +1768,7 @@ constraint | orders.chk_orders_place_id_len | CHECK (((char_length(place_id) >= 
 constraint | orders.chk_orders_promised | CHECK ((((promised_from IS NULL) = (promised_to IS NULL)) AND ((promised_from IS NULL) OR (promised_to >= promised_from))))
 constraint | orders.chk_orders_slot | CHECK ((((delivery_slot_start IS NULL) = (delivery_slot_end IS NULL)) AND ((delivery_slot_id IS NULL) OR (delivery_slot_start IS NOT NULL)) AND ((delivery_slot_start IS NULL) OR (NOT (delivery_time_choice IS DISTINCT FROM 'date'::text)))))
 constraint | orders.chk_orders_slot_order | CHECK (((delivery_slot_start IS NULL) OR (delivery_slot_end > delivery_slot_start)))
-constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text])))
+constraint | orders.chk_orders_source | CHECK ((source = ANY (ARRAY['online'::text, 'phone'::text, 'whatsapp'::text, 'instagram'::text, 'other'::text])))
 constraint | orders.chk_orders_subtotal_azn_non_negative | CHECK ((subtotal_azn >= (0)::numeric))
 constraint | orders.chk_orders_time_choice | CHECK ((delivery_time_choice = ANY (ARRAY['asap'::text, 'date'::text])))
 constraint | orders.chk_orders_total_azn_non_negative | CHECK ((total_azn >= (0)::numeric))
@@ -9499,8 +9499,8 @@ BEGIN
   IF p_actor IS NULL THEN
     RAISE EXCEPTION 'Actor id is required' USING ERRCODE = 'ST054';
   END IF;
-  IF p_source IS NULL OR p_source NOT IN ('phone', 'whatsapp') THEN
-    RAISE EXCEPTION 'A manual order comes by phone or whatsapp' USING ERRCODE = '22023';
+  IF p_source IS NULL OR p_source NOT IN ('phone', 'whatsapp', 'instagram', 'other') THEN
+    RAISE EXCEPTION 'A manual order comes by phone, whatsapp, instagram or other' USING ERRCODE = '22023';
   END IF;
   IF p_items IS NULL OR jsonb_typeof(p_items) <> 'array' OR jsonb_array_length(p_items) = 0 THEN
     RAISE EXCEPTION 'order_has_no_items' USING ERRCODE = 'P0001';
@@ -14141,6 +14141,16 @@ BEGIN
 END;
 $function$
 
+function | staff_earnings_enabled(p_store_id uuid) | CREATE OR REPLACE FUNCTION public.staff_earnings_enabled(p_store_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE((SELECT ss.value <> 'false' FROM public.store_settings AS ss
+                   WHERE ss.store_id = p_store_id AND ss.key = 'staff_earnings_enabled'), true)
+$function$
+
 function | start_bank(p_balance numeric, p_session_user uuid) | CREATE OR REPLACE FUNCTION public.start_bank(p_balance numeric, p_session_user uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -16756,6 +16766,7 @@ grant function | set_updated_at() | anon:EXECUTE, authenticated:EXECUTE, postgre
 grant function | set_user_role(p_actor uuid, p_user uuid, p_role text, p_store_role_id uuid) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | set_variant_stock_safe(p_variant_id uuid, p_target_stock numeric, p_actor_id uuid, p_reason text, p_note text) | postgres:EXECUTE, service_role:EXECUTE, store_api:EXECUTE
 grant function | split_box_price(p_price numeric, p_list numeric[], p_qty integer[]) | postgres:EXECUTE, service_role:EXECUTE
+grant function | staff_earnings_enabled(p_store_id uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | start_bank(p_balance numeric, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | start_cash_box(p_counts jsonb, p_session_user uuid) | postgres:EXECUTE, service_role:EXECUTE
 grant function | stocktake_apply_costs(p_stocktake_id uuid, p_moves jsonb) | postgres:EXECUTE, service_role:EXECUTE

@@ -77,7 +77,7 @@ afterAll(async () => {
 
 describe("role endpoints (§13.2)", () => {
   it("reads the catalog, the templates and the roles; the Seller is refused", async () => {
-    expect(((await call(owner, "GET", "/admin/permissions")).body as unknown as unknown[]).length).toBe(24);
+    expect(((await call(owner, "GET", "/admin/permissions")).body as unknown as unknown[]).length).toBe(25);
     expect(((await call(owner, "GET", "/admin/role-templates")).body as unknown as unknown[]).length).toBe(7);
     const list = (await call(owner, "GET", "/admin/roles")).body as unknown as Array<{ id: string; is_default: boolean }>;
     expect(list[0].is_default).toBe(true);

@@ -3509,7 +3509,7 @@ export const GetAdminSessionResponse = zod.object({
 
 /**
  * #542 (rbac-v1.md §13.2, §4). Every key with its module, kind, the key it requires and its label key, in catalog order. Needs employees.view.
- * @summary The permission catalog (24 keys) for the role editor
+ * @summary The permission catalog for the role editor
  */
 export const ListPermissionCatalogResponseItem = zod.object({
   "key": zod.string(),
@@ -3922,7 +3922,7 @@ export const CreateManualOrderBody = zod.object({
   "start": zod.string().regex(createManualOrderBodyDeliveryWindowStartRegExp).nullish(),
   "end": zod.string().regex(createManualOrderBodyDeliveryWindowEndRegExp).nullish()
 }).optional().describe('#614. Agreed delivery or pickup day (Asia\/Baku YYYY-MM-DD) and optional time range (HH:MM).'),
-  "source": zod.enum(['phone', 'whatsapp']),
+  "source": zod.enum(['phone', 'whatsapp', 'instagram', 'other']),
   "customer_name": zod.string().min(1).max(createManualOrderBodyCustomerNameMax),
   "customer_phone": zod.string().min(1).max(createManualOrderBodyCustomerPhoneMax),
   "delivery_address": zod.string().min(1).max(createManualOrderBodyDeliveryAddressMax).optional().describe('Required unless the chosen method is pickup (400 address_required).'),

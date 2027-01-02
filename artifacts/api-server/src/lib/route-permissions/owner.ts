@@ -60,4 +60,9 @@ export const TEAM_AND_OWNER_ROUTES: Record<string, string> = {
   "POST /site-settings/upload/favicon": "OWNER",
   // admin/me.ts
   "GET /admin/me": "TEAM", // §13.1
+  // admin/staff-earnings.ts (#958). Bodies land in later EARN slices.
+  "GET /admin/team/results": "money.view",
+  "GET /admin/team/bonuses": "money.view",
+  "GET /admin/team/bonus-rules": "OWNER",
+  "GET /admin/me/results": "TEAM",
 };

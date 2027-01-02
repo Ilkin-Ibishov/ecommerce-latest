@@ -5,7 +5,7 @@ export default {
     orderNotFoundHint: "Sifariş silinib və ya link səhvdir. Siyahıya qayıdıb yenidən axtarın.",
     orderRoad: "Sifarişin yolu",
     itemsCount: "{count} məhsul",
-    newOrderSubtitle: "Müştəri zəng və ya WhatsApp ilə yazıbsa, sifarişi burada yazın. Sonra adi sifariş kimi gedir.",
+    newOrderSubtitle: "Müştəri Instagram, WhatsApp, telefon və ya başqa yolla yazıbsa, sifarişi burada yazın. Sonra adi sifariş kimi gedir.",
     customerSection: "Müştəri və çatdırılma",
     summarySection: "Yekun",
     counterSubtitle: "Barkodu oxudun və ya adı yazın — məhsul çekə düşür.",

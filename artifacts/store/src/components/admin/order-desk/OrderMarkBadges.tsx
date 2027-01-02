@@ -60,6 +60,8 @@ export function OrderMarkBadges({ mark, gift }: { mark: OrderMarkRow | undefined
       {short > 0 && <span className={`${BADGE} bg-destructive/10 text-destructive`}>{t("Admin.OrderDesk.markShort").replace("{count}", String(short))}</span>}
       {mark.source === "phone" && <span className={`${BADGE} bg-secondary text-muted-foreground`}>{t("Admin.OrderDesk.markPhone")}</span>}
       {mark.source === "whatsapp" && <span className={`${BADGE} bg-secondary text-muted-foreground`}>{t("Admin.OrderDesk.markWhatsapp")}</span>}
+      {mark.source === "instagram" && <span className={`${BADGE} bg-secondary text-muted-foreground`}>{t("Admin.OrderDesk.markInstagram")}</span>}
+      {mark.source === "other" && <span className={`${BADGE} bg-secondary text-muted-foreground`}>{t("Admin.OrderDesk.markOther")}</span>}
       {mark.no_answer && <span className={`${BADGE} bg-warning/10 text-warning-text`}>{t("Admin.OrderDesk.markNoAnswer")}</span>}
       {mark.reconfirm && <span className={`${BADGE} bg-destructive/10 text-destructive`}>{t("Admin.OrderDesk.markReconfirm")}</span>}
       {mark.overpaid && <span className={`${BADGE} bg-destructive/10 text-destructive`}>{t("Admin.OrderDesk.markOverpaid")}</span>}

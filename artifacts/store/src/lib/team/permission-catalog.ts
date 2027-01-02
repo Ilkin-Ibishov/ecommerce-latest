@@ -2,7 +2,8 @@ import { PERMISSIONS, type Permission } from "@workspace/common";
 
 /**
  * #542 (docs/design-notes/rbac-v1.md §4, §8.1, S45): the permission catalog as the role editor needs it. It mirrors
- * the seed of supabase/migrations/20261221100000_rbac_catalog.sql (module, kind and the one key each key requires);
+ * the seed of supabase/migrations/20261221100000_rbac_catalog.sql and 20270102120000_sales_attribute.sql
+ * (module, kind and the one key each key requires);
  * src/__tests__/team-role-editor.test.ts keeps the two equal. The server refuses a set that is not closed under
  * `requires` (422 invalid_permission_set), so the editor closes it: turning a key on turns on what it requires,
  * turning a key off turns off every key that needs it.
@@ -37,6 +38,7 @@ export const PERMISSION_CATALOG: readonly CatalogEntry[] = [
   { key: "orders.cancel", module: "orders", kind: "sensitive", requires: "orders.manage" },
   { key: "orders.delivery_fee", module: "orders", kind: "sensitive", requires: "orders.manage" },
   { key: "reviews.moderate", module: "reviews", kind: "sensitive", requires: null },
+  { key: "sales.attribute", module: "orders", kind: "sensitive", requires: null },
 ];
 
 const BY_KEY = new Map<Permission, CatalogEntry>(PERMISSION_CATALOG.map((e) => [e.key, e]));

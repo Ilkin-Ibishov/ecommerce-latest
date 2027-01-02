@@ -115,6 +115,7 @@ const STORE_AWARE: Record<string, boolean> = {
   reassign_courier_orders: true,
   delivery_max_attempts: true,
   self_delivery_enabled: true,
+  staff_earnings_enabled: true,
   courier_set_order_status: true,
   // S16 review A7: S7 pickup hand-over; asserts the order's store first, then set_order_status. It was missing here,
   // so every pickup hand-over answered 500.

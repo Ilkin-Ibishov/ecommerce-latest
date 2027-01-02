@@ -67,7 +67,7 @@ test.describe("JRN-006 seller takes a phone order and sends it out", () => {
 
     await test.step("1. Create a phone order with the active and the hidden product and paste a Google Maps link", async () => {
       await openAsSeller(page, w, "/admin/orders/new");
-      await expect(page.getByRole("radio", { name: "Phone" })).toBeChecked();
+      await expect(page.getByRole("radio", { name: "Phone call" })).toBeChecked();
       await page.getByRole("textbox", { name: "Customer name" }).fill("Leyla Phone");
       await page.getByRole("textbox", { name: "Phone number" }).fill(w.customer.phone);
       await page.getByRole("combobox", { name: "City or district" }).selectOption({ label: "Bakı" });

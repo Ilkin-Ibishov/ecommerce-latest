@@ -7826,6 +7826,7 @@ export type Database = {
         Args: { p_list: number[]; p_price: number; p_qty: number[] };
         Returns: number[];
       };
+      staff_earnings_enabled: { Args: { p_store_id: string }; Returns: boolean };
       start_cash_box: {
         Args: { p_counts: Json; p_session_user: string };
         Returns: Json;

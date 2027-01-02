@@ -1232,6 +1232,8 @@ export type ManualOrderRequestSource = typeof ManualOrderRequestSource[keyof typ
 export const ManualOrderRequestSource = {
   phone: 'phone',
   whatsapp: 'whatsapp',
+  instagram: 'instagram',
+  other: 'other',
 } as const;
 
 /**
